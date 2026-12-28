@@ -52,6 +52,14 @@ Password recovery is disabled pending verified email delivery. Campus verificati
 moderation, deletion and dedicated detail pages are planned. Discovery requires
 login and returns up to 24 available listings per page with q and before parameters.
 
+### Backend TypeScript
+
+Node 24 runs backend/src/server.ts directly. Use npm run dev in backend/
+for watch mode. Node strips types at runtime. For a separate strict check,
+run npm run setup:types after npm ci, then npm run typecheck. The setup
+command requires npm registry access and installs compiler tools locally
+without changing the runtime lockfile.
+
 ## Implemented features
 
 ### Student Features
@@ -86,14 +94,13 @@ login and returns up to 24 available listings per page with q and before paramet
 
 ### Frontend
 
-* HTML5
-* CSS3
-* JavaScript
+* React 19, TypeScript and Vite
+* HTML and CSS for static pages
 
 ### Backend
 
-* Node.js
-* Express.js
+* Node.js 24 and TypeScript
+* Express 5
 
 ### Database
 
@@ -124,8 +131,9 @@ PassItOn
 │   ├── models
 │   ├── routes
 │   ├── database
-│   ├── uploads
-│   └── server.js
+?   ??? src/server.ts
+??? uploads
+??? web
 │
 ├── frontend
 │   ├── assets

@@ -1,4 +1,4 @@
-const mongoose = require("mongoose");
+import mongoose, { type InferSchemaType } from "mongoose";
 
 const ItemSchema = new mongoose.Schema(
   {
@@ -27,4 +27,6 @@ const ItemSchema = new mongoose.Schema(
   { timestamps: true },
 );
 
-module.exports = mongoose.model("Item", ItemSchema);
+// In a type, "typeof" reads the schema type so Mongoose can infer the fields.
+export type ItemRecord = InferSchemaType<typeof ItemSchema>;
+export default mongoose.model("Item", ItemSchema);

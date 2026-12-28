@@ -1,25 +1,37 @@
-const bcrypt = require("bcrypt");
-const jwt = require("jsonwebtoken");
-const User = require("../models/User.js");
+import { isText, type Handler } from "../src/http.ts";
+import bcrypt from "bcrypt";
+import jwt from "jsonwebtoken";
+import type { Types } from "mongoose";
+import User from "../models/User.ts";
 
-const JWT_SECRET = require("../src/secret");
+import JWT_SECRET from "../src/secret.ts";
 const JWT_EXPIRES = "7d";
 
-const createToken = (user) =>
-  jwt.sign({ id: user._id, name: user.name, email: user.email }, JWT_SECRET, {
-    expiresIn: JWT_EXPIRES,
-  });
+// Only these fields enter the token. MongoDB uses ObjectId for a user's ID.
+type TokenUser = {
+  _id: Types.ObjectId;
+  name: string;
+  email: string;
+};
 
-exports.register = async (req, res) => {
+// The first colon types the parameter. The second gives the return type.
+function createToken(user: TokenUser): string {
+  const payload = { id: user._id, name: user.name, email: user.email };
+  return jwt.sign(payload, JWT_SECRET, { expiresIn: JWT_EXPIRES });
+}
+
+// ": Handler" lets TypeScript infer the types of req and res.
+export const register: Handler = async (req, res) => {
   try {
-    const { name, email, password } = req.body;
-    if (!name || !email || !password) {
+    // "??" uses the empty object only when the request body is null or undefined.
+    const { name, email, password } = req.body ?? {};
+    if (!isText(name) || !isText(email) || typeof password !== "string" || !password) {
       return res
         .status(400)
         .json({ message: "Name, email, and password are required." });
     }
 
-    const existingUser = await User.findOne({ email: email.toLowerCase() });
+    const existingUser = await User.findOne({ email: email.trim().toLowerCase() });
     if (existingUser) {
       return res
         .status(409)
@@ -29,7 +41,7 @@ exports.register = async (req, res) => {
     const hashedPassword = await bcrypt.hash(password, 10);
     const user = await User.create({
       name: name.trim(),
-      email: email.toLowerCase().trim(),
+      email: email.trim().toLowerCase(),
       password: hashedPassword,
     });
 
@@ -44,16 +56,16 @@ exports.register = async (req, res) => {
   }
 };
 
-exports.login = async (req, res) => {
+export const login: Handler = async (req, res) => {
   try {
-    const { email, password } = req.body;
-    if (!email || !password) {
+    const { email, password } = req.body ?? {};
+    if (!isText(email) || typeof password !== "string" || !password) {
       return res
         .status(400)
         .json({ message: "Email and password are required." });
     }
 
-    const user = await User.findOne({ email: email.toLowerCase() });
+    const user = await User.findOne({ email: email.trim().toLowerCase() });
     if (!user) {
       return res.status(401).json({ message: "Invalid credentials." });
     }
@@ -74,9 +86,9 @@ exports.login = async (req, res) => {
   }
 };
 
-exports.getMe = async (req, res) => {
+export const getMe: Handler = async (req, res) => {
   try {
-    const user = await User.findById(req.user.id).select("-password");
+    const user = await User.findById(res.locals.user.id).select("-password");
     if (!user) {
       return res.status(404).json({ message: "User not found." });
     }
@@ -91,20 +103,20 @@ exports.getMe = async (req, res) => {
   }
 };
 
-exports.updateMe = async (req, res) => {
+export const updateMe: Handler = async (req, res) => {
   try {
-    const { name, email } = req.body;
-    if (!name || !email) {
+    const { name, email } = req.body ?? {};
+    if (!isText(name) || !isText(email)) {
       return res.status(400).json({ message: "Name and email are required." });
     }
 
-    const user = await User.findById(req.user.id);
+    const user = await User.findById(res.locals.user.id);
     if (!user) {
       return res.status(404).json({ message: "User not found." });
     }
 
     const existingEmail = await User.findOne({
-      email: email.toLowerCase(),
+      email: email.trim().toLowerCase(),
       _id: { $ne: user._id },
     });
     if (existingEmail) {
@@ -114,7 +126,7 @@ exports.updateMe = async (req, res) => {
     }
 
     user.name = name.trim();
-    user.email = email.toLowerCase().trim();
+    user.email = email.trim().toLowerCase();
     await user.save();
 
     return res.json({ id: user._id, name: user.name, email: user.email, token: createToken(user) });

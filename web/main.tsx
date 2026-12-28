@@ -1,7 +1,8 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { createRoot } from "react-dom/client";
-import { api, logout, tokenKey, type Profile } from "./api";
-import { Dashboard, Account } from "./market";
+import { api, errorMessage, logout, tokenKey, type Profile } from "./api";
+import { Dashboard } from "./Dashboard";
+import { Account } from "./Account";
 import "../frontend/css/common.css";
 
 const page = location.pathname.split("/").pop()?.split(".")[0] || "login";
@@ -18,6 +19,7 @@ function Auth() {
   const register = page === "register";
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  // FormEvent<HTMLFormElement> makes event.currentTarget an HTML form.
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const { name, email, password, confirm } = Object.fromEntries(new FormData(event.currentTarget));
@@ -28,10 +30,11 @@ function Auth() {
       localStorage.setItem(tokenKey, result.token);
       location.replace("/pages/dashboard.html");
     } catch (err) {
-      setError((err as Error).message);
+      setError(errorMessage(err));
       setBusy(false);
     }
   }
+  const passwordHint = register ? "new-password" : "current-password";
   const fields = register ? ["name", "email", "password", "confirm"] : ["email", "password"];
   return <>
     <h1 className="topbar">{register ? "Create an account" : "Sign in"}</h1>
@@ -39,9 +42,10 @@ function Auth() {
       <form onSubmit={submit}>
         {fields.map(field => {
           const secret = field === "password" || field === "confirm";
+          const inputType = field === "name" ? "text" : field;
           return <div key={field} className="form-group">
-            <input id={field} name={field} type={secret ? "password" : field === "email" ? "email" : "text"}
-              autoComplete={secret ? register ? "new-password" : "current-password" : field}
+            <input id={field} name={field} type={secret ? "password" : inputType}
+              autoComplete={secret ? passwordHint : field}
               required minLength={secret ? 6 : undefined} placeholder=" " />
             <label htmlFor={field}>{field === "confirm" ? "Confirm password" : field[0].toUpperCase() + field.slice(1)}</label>
           </div>;
@@ -57,11 +61,20 @@ function Auth() {
 }
 
 function App() {
+  // With no initial value, profile is undefined until the request finishes.
   const [profile, setProfile] = useState<Profile>();
   const [error, setError] = useState("");
   useEffect(() => {
-    if (!guest) api<Profile>("auth/me").then(setProfile).catch(err => setError(err.message));
+    if (!guest) api<Profile>("auth/me").then(setProfile).catch(err => setError(errorMessage(err)));
   }, []);
+
+  function renderPage() {
+    if (guest) return <Auth />;
+    if (!profile) return <p role="status">{error || "Loading account..."}</p>;
+    if (page === "dashboard") return <Dashboard profile={profile} />;
+    return <Account page={page} profile={profile} onProfile={setProfile} />;
+  }
+
   return <div className="container">
     <aside className="sidebar">
       <div className="logo">PassItOn</div>
@@ -73,11 +86,7 @@ function App() {
           <a href="login.html" onClick={e => { e.preventDefault(); logout(); }}>Sign out</a>}
       </nav>
     </aside>
-    <main className="main">
-      {guest ? <Auth /> : !profile ? <p role="status">{error || "Loading account?"}</p> :
-        page === "dashboard" ? <Dashboard profile={profile} /> :
-        <Account page={page} profile={profile} onProfile={setProfile} />}
-    </main>
+    <main className="main">{renderPage()}</main>
   </div>;
 }
 
@@ -85,6 +94,8 @@ async function start() {
   if (guest) await import("../frontend/css/login.css");
   else if (page === "dashboard") await import("../frontend/css/dashboard.css");
   else await import("../frontend/css/account.css");
-  createRoot(document.getElementById("root")!).render(<App />);
+  const root = document.getElementById("root");
+  if (!root) throw new Error("Missing root element.");
+  createRoot(root).render(<App />);
 }
 void start();

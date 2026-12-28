@@ -1,8 +1,10 @@
-const jwt = require("jsonwebtoken");
+import type { RequestHandler } from "express";
+import { isSession } from "../src/http.ts";
+import jwt from "jsonwebtoken";
 
-const JWT_SECRET = require("../src/secret");
+import JWT_SECRET from "../src/secret.ts";
 
-module.exports = (req, res, next) => {
+const auth: RequestHandler = (req, res, next) => {
   const authHeader = req.headers.authorization;
   if (!authHeader || !authHeader.startsWith("Bearer ")) {
     return res.status(401).json({ message: "Authorization token missing" });
@@ -12,9 +14,14 @@ module.exports = (req, res, next) => {
 
   try {
     const payload = jwt.verify(token, JWT_SECRET);
-    req.user = payload;
+    if (!isSession(payload)) {
+      return res.status(401).json({ message: "Invalid token payload" });
+    }
+    res.locals.user = payload;
     next();
   } catch (error) {
     return res.status(401).json({ message: "Invalid or expired token" });
   }
 };
+
+export default auth;

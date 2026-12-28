@@ -3,7 +3,7 @@ const assert = require("node:assert/strict");
 const mongoose = require("mongoose");
 const { randomUUID } = require("node:crypto");
 process.env.JWT_SECRET = randomUUID();
-const app = require("../src/app");
+const app = require("../src/app.ts").default;
 
 test("marketplace workflow", async t => {
   const db = "passiton_test_" + randomUUID().replaceAll("-", "");
@@ -38,6 +38,24 @@ test("marketplace workflow", async t => {
     assert.equal((await request("items")).status, 401);
   });
   const listing = { title: "Book", description: "Good", price: 0 };
+  await t.test("invalid request fields return 400", async () => {
+    const login = { email: ["owner@example.org"], password: "test-password" };
+    assert.equal((await request("auth/login", null, login)).status, 400);
+    assert.equal((await request("items", owner, { ...listing, title: 123 })).status, 400);
+    assert.equal((await request("items", owner, { ...listing, price: false })).status, 400);
+    assert.equal((await request("items?before=bad", owner)).status, 400);
+  });
+  await t.test("updated profile issues a usable session", async () => {
+    const updated = await request("auth/me", a, { name: "Student A", email: "a@example.org" }, "PUT");
+    assert.equal(updated.status, 200);
+    const profile = await request("auth/me", updated.data.token);
+    assert.equal(profile.data.name, "Student A");
+    assert.equal(profile.data.password, undefined);
+  });
+  await t.test("signed tokens missing required fields are rejected", async () => {
+    const incomplete = require("jsonwebtoken").sign({ name: "Student" }, process.env.JWT_SECRET);
+    assert.equal((await request("items", incomplete)).status, 401);
+  });
   await t.test("reject disguised uploads", async () => {
     const form = new FormData();
     for (const [key, value] of Object.entries(listing)) form.append(key, value);
@@ -50,6 +68,16 @@ test("marketplace workflow", async t => {
   assert.equal((await request("items?q=.", a)).data.length, 0);
   assert.equal((await request("items?before=" + created.data._id, a)).data.length, 0);
   const path = "items/" + created.data._id;
+  await t.test("partial edits preserve other fields and allow a zero price", async () => {
+    const edit = fields => request(path, owner, fields, "PUT");
+    assert.equal((await edit({ price: 50 })).data.price, 50);
+    assert.equal((await edit({ title: " " })).status, 400);
+    assert.equal((await edit({ price: -1 })).status, 400);
+    const free = await edit({ price: 0 });
+    assert.equal(free.data.price, 0);
+    assert.equal(free.data.title, listing.title);
+    assert.equal(free.data.description, listing.description);
+  });
   const claim = token => request(path + "/claim", token, null, "PUT");
   await t.test("ownership and concurrent reservations", async () => {
     assert.equal((await request(path, a, listing, "PUT")).status, 403);

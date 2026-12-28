@@ -1,11 +1,12 @@
-const express = require("express");
-const multer = require("multer");
-const fs = require("fs");
-const path = require("path");
-const itemController = require("../controllers/itemController.js");
-const auth = require("../middleware/auth.js");
+import { randomUUID } from "node:crypto";
+import express from "express";
+import multer from "multer";
+import fs from "fs";
+import path from "path";
+import * as itemController from "../controllers/itemController.ts";
+import auth from "../middleware/auth.ts";
 
-const uploadPath = path.join(__dirname, "../../uploads");
+const uploadPath = path.join(import.meta.dirname, "../../uploads");
 if (!fs.existsSync(uploadPath)) {
   fs.mkdirSync(uploadPath, { recursive: true });
 }
@@ -20,8 +21,8 @@ const formats = [
   ["gif", "474946383761"], ["gif", "474946383961"],
 ];
 
-function upload(req, res, next) {
-  parseImage(req, res, async error => {
+const upload: express.RequestHandler = (req, res, next) => {
+  parseImage(req, res, async (error?: unknown) => {
     if (error) return res.status(400).json({ message: "Upload one image up to 5 MB." });
     if (!req.file) return next();
     const { buffer, mimetype } = req.file;
@@ -29,7 +30,7 @@ function upload(req, res, next) {
       mimetype === "image/" + type && buffer.subarray(0, 8).toString("hex").startsWith(signature)
     );
     if (!format) return res.status(400).json({ message: "Use a JPEG, PNG or GIF image." });
-    req.file.filename = require("node:crypto").randomUUID() + "." + format[0];
+    req.file.filename = randomUUID() + "." + format[0];
     const destination = path.join(uploadPath, req.file.filename);
     try {
       await fs.promises.writeFile(destination, buffer, { flag: "wx" });
@@ -41,7 +42,7 @@ function upload(req, res, next) {
       next(err);
     }
   });
-}
+};
 
 const router = express.Router();
 
@@ -57,4 +58,4 @@ router.post("/", auth, upload, itemController.createItem);
 router.put("/:id", auth, upload, itemController.updateItem);
 router.put("/:id/claim", auth, itemController.claimItem);
 
-module.exports = router;
+export default router;

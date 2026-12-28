@@ -5,7 +5,7 @@ const built = require("node:fs").existsSync(path.resolve(__dirname, "../../web/d
 
 test("Express serves React and its assets at all six page URLs", { skip: !built }, async t => {
   process.env.JWT_SECRET = require("node:crypto").randomUUID();
-  const server = require("../src/app").listen(0, "127.0.0.1");
+  const server = require("../src/app.ts").default.listen(0, "127.0.0.1");
   t.after(() => server.close());
   await require("node:events").once(server, "listening");
   const origin = "http://127.0.0.1:" + server.address().port;
