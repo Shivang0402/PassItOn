@@ -7,11 +7,7 @@
     "allowImportingTsExtensions": true,
     "erasableSyntaxOnly": true,
     "verbatimModuleSyntax": true,
-    "skipLibCheck": true,
-    "types": [
-      "node",
-      "multer"
-    ]
+    "skipLibCheck": true
   },
   "include": [
     "src",
