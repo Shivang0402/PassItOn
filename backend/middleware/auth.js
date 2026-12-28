@@ -1,6 +1,6 @@
 const jwt = require("jsonwebtoken");
 
-const JWT_SECRET = process.env.JWT_SECRET || "passiton-secret";
+const JWT_SECRET = require("../src/secret");
 
 module.exports = (req, res, next) => {
   const authHeader = req.headers.authorization;

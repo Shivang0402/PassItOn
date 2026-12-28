@@ -34,22 +34,32 @@ PassItOn provides a secure and centralized platform where students can:
 
 By encouraging the reuse of products, PassItOn helps students save money while promoting environmental sustainability.
 
-## Features
+## Local development
+
+Use Node 24 and local MongoDB. In backend/, run npm ci, copy .env.example
+to .env if needed and set JWT_SECRET to a unique random secret of 32 or more
+characters. Run npm start and open http://localhost:3000. Run npm test for
+integration tests against a temporary database on localhost:27017.
+
+Password recovery is disabled pending verified email delivery. Campus verification,
+moderation, deletion and dedicated detail pages are planned. Discovery requires
+login and returns up to 24 available listings per page with q and before parameters.
+
+## Implemented features
 
 ### Student Features
 
 * User Registration & Login
 * Secure JWT Authentication
 * User Profile Management
-* Create, Edit & Delete Listings
+* Create & Edit Listings
 * Upload Product Images
 * Browse Available Items
-* View Product Details
 * Claim Available Items
 * Track Personal Listings
 * View Claimed Products
 
-### Admin Features
+### Planned admin Features
 
 * Secure Admin Login
 * Admin Dashboard
@@ -64,8 +74,6 @@ By encouraging the reuse of products, PassItOn helps students save money while p
 * JWT Authentication
 * Password Hashing using bcrypt
 * Protected Routes
-* Role-Based Authorization
-* Secure REST APIs
 
 ## Tech Stack
 
@@ -129,20 +137,17 @@ PassItOn
 * Register User
 * Login User
 * Update Profile
-* Change Password
 
 ### Marketplace
 
 * Create Listing
 * Update Listing
-* Delete Listing
 * Browse Listings
-* View Item Details
 * Claim Item
 * View My Listings
 * View Claimed Items
 
-### Admin
+### Planned admin
 
 * Manage Users
 * Manage Listings

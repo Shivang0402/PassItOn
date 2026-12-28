@@ -2,7 +2,20 @@ const Item = require("../models/Item.js");
 
 exports.getAllItems = async (req, res) => {
   try {
-    const items = await Item.find().sort({ createdAt: -1 });
+    const filter = { status: "available" };
+    const term = String(req.query.q || "").trim().slice(0, 100);
+    if (term) {
+      const pattern = new RegExp(RegExp.escape(term), "i");
+      filter.$or = ["title", "description", "ownerName"].map(key => ({ [key]: pattern }));
+    }
+    if (req.query.before) {
+      if (!/^[a-f0-9]{24}$/i.test(req.query.before)) {
+        return res.status(400).json({ message: "Invalid cursor." });
+      }
+      filter._id = { $lt: req.query.before };
+    }
+    const items = await Item.find(filter).select("-claimedBy -claimedByName")
+      .sort({ _id: -1 }).limit(24);
     return res.json(items);
   } catch (error) {
     console.error(error);
@@ -34,10 +47,14 @@ exports.getClaimedItems = async (req, res) => {
   }
 };
 
+const validPrice = value =>
+  ["number", "string"].includes(typeof value) && String(value).trim() !== "" &&
+  Number.isFinite(Number(value)) && Number(value) >= 0;
+
 exports.createItem = async (req, res) => {
   try {
     const { title, description, price } = req.body;
-    if (!title || !description || !price) {
+    if (!title?.trim() || !description?.trim() || !validPrice(price)) {
       return res
         .status(400)
         .json({ message: "Title, description, and price are required." });
@@ -79,27 +96,28 @@ exports.updateItem = async (req, res) => {
         .json({ message: "You can only edit your own items." });
     }
 
-    if (status) {
-      if (status === "received") {
-        if (item.status !== "claimed") {
-          return res
-            .status(400)
-            .json({ message: "Only claimed items can be marked received." });
-        }
-        item.status = "received";
-      } else {
-        return res.status(400).json({ message: "Invalid status update." });
+    const receiving = status === "received";
+    if (status !== undefined && !receiving) {
+      return res.status(400).json({ message: "Invalid status." });
+    }
+    const changes = {};
+    if (receiving) {
+      changes.status = "received";
+    } else {
+      if (price !== undefined && !validPrice(price)) {
+        return res.status(400).json({ message: "Invalid price." });
       }
+      if (title !== undefined) changes.title = title;
+      if (description !== undefined) changes.description = description;
+      if (price !== undefined) changes.price = Number(price);
+      if (req.file) changes.imageUrl = "/uploads/" + req.file.filename;
     }
-
-    item.title = title ? title.trim() : item.title;
-    item.description = description ? description.trim() : item.description;
-    item.price = price ? Number(price) : item.price;
-    if (req.file) {
-      item.imageUrl = `/uploads/${req.file.filename}`;
-    }
-    await item.save();
-    return res.json(item);
+    const updated = await Item.findOneAndUpdate(
+      { _id: item._id, owner: req.user.id, status: receiving ? "claimed" : "available" },
+      { $set: changes }, { returnDocument: "after", runValidators: true }
+    );
+    if (!updated) return res.status(409).json({ message: "Listing status changed." });
+    return res.json(updated);
   } catch (error) {
     console.error(error);
     return res.status(500).json({ message: "Unable to update item." });
@@ -108,23 +126,12 @@ exports.updateItem = async (req, res) => {
 
 exports.claimItem = async (req, res) => {
   try {
-    const item = await Item.findById(req.params.id);
-    if (!item) {
-      return res.status(404).json({ message: "Item not found." });
-    }
-    if (item.status !== "available") {
-      return res.status(400).json({ message: "This item cannot be claimed." });
-    }
-    if (item.owner.toString() === req.user.id) {
-      return res
-        .status(400)
-        .json({ message: "You cannot claim your own item." });
-    }
-
-    item.status = "claimed";
-    item.claimedBy = req.user.id;
-    item.claimedByName = req.user.name || "Unknown User";
-    await item.save();
+    const item = await Item.findOneAndUpdate(
+      { _id: req.params.id, status: "available", owner: { $ne: req.user.id } },
+      { $set: { status: "claimed", claimedBy: req.user.id, claimedByName: req.user.name } },
+      { returnDocument: "after" }
+    );
+    if (!item) return res.status(409).json({ message: "This listing cannot be reserved." });
     return res.json(item);
   } catch (error) {
     console.error(error);

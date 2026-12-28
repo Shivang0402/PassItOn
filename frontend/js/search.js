@@ -9,22 +9,32 @@ const initSearchPage = async () => {
   const greeting = document.querySelector(".user_msg");
   if (greeting) greeting.textContent = `Hello, ${profile.name}`;
 
-  const loadItems = async (query = "") => {
-    const items = await fetchJson(`${apiBase}/items`);
-    const term = query.trim().toLowerCase();
-
-    const filtered = items
-      .filter((item) => item.status === "available")
-      .filter((item) => {
-        if (!term) return true;
-        return [item.title, item.description, item.ownerName].some((field) =>
-          field?.toLowerCase().includes(term),
-        );
-      });
-
-    browseContainer.innerHTML = "";
-
-    if (!filtered.length) {
+  const more = document.createElement("button");
+  more.textContent = "Load more";
+  more.hidden = true;
+  browseContainer.after(more);
+  let generation = 0;
+  let cursor = "";
+  const loadItems = async (append = false) => {
+    const current = ++generation;
+    more.hidden = true;
+    const params = new URLSearchParams({ q: searchInput.value });
+    if (append) params.set("before", cursor);
+    let filtered;
+    try {
+      filtered = await fetchJson(apiBase + "/items?" + params, { headers: auth.headers });
+    } catch (error) {
+      if (current === generation) {
+        more.hidden = !append;
+        showToast(error.message, "error");
+      }
+      return;
+    }
+    if (current !== generation) return;
+    if (!append) browseContainer.replaceChildren();
+    cursor = filtered.at(-1)?._id;
+    more.hidden = filtered.length < 24;
+    if (!filtered.length && !browseContainer.childElementCount) {
       browseContainer.innerHTML =
         "<p class='empty-state'>No items matched your search.</p>";
       return;
@@ -51,7 +61,14 @@ const initSearchPage = async () => {
     });
   };
 
-  searchInput.addEventListener("input", () => loadItems(searchInput.value));
+  let timer;
+  more.addEventListener("click", () => loadItems(true));
+  searchInput.addEventListener("input", () => {
+    generation++;
+    more.hidden = true;
+    clearTimeout(timer);
+    timer = setTimeout(() => loadItems(), 250);
+  });
   await loadItems();
 };
 

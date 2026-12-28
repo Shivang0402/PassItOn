@@ -2,7 +2,7 @@ const bcrypt = require("bcrypt");
 const jwt = require("jsonwebtoken");
 const User = require("../models/User.js");
 
-const JWT_SECRET = process.env.JWT_SECRET || "passiton-secret";
+const JWT_SECRET = require("../src/secret");
 const JWT_EXPIRES = "7d";
 
 const createToken = (user) =>
@@ -74,34 +74,6 @@ exports.login = async (req, res) => {
   }
 };
 
-exports.forgotPassword = async (req, res) => {
-  try {
-    const { email, newPassword } = req.body;
-    if (!email || !newPassword) {
-      return res
-        .status(400)
-        .json({ message: "Email and new password are required." });
-    }
-
-    const user = await User.findOne({ email: email.toLowerCase() });
-    if (!user) {
-      return res
-        .status(404)
-        .json({ message: "No account found with that email." });
-    }
-
-    user.password = await bcrypt.hash(newPassword, 10);
-    await user.save();
-    return res.json({
-      message:
-        "Password reset successfully. Please login with your new password.",
-    });
-  } catch (error) {
-    console.error(error);
-    return res.status(500).json({ message: "Failed to reset password." });
-  }
-};
-
 exports.getMe = async (req, res) => {
   try {
     const user = await User.findById(req.user.id).select("-password");
@@ -145,7 +117,7 @@ exports.updateMe = async (req, res) => {
     user.email = email.toLowerCase().trim();
     await user.save();
 
-    return res.json({ id: user._id, name: user.name, email: user.email });
+    return res.json({ id: user._id, name: user.name, email: user.email, token: createToken(user) });
   } catch (error) {
     console.error(error);
     return res.status(500).json({ message: "Failed to update profile." });

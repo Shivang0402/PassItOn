@@ -10,35 +10,51 @@ if (!fs.existsSync(uploadPath)) {
   fs.mkdirSync(uploadPath, { recursive: true });
 }
 
-const storage = multer.diskStorage({
-  destination: (req, file, cb) => cb(null, uploadPath),
-  filename: (req, file, cb) => {
-    const timestamp = Date.now();
-    const safeName = file.originalname.replace(/[^a-zA-Z0-9.\-_.]/g, "_");
-    cb(null, `${timestamp}-${safeName}`);
-  },
-});
+const parseImage = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: 5 * 1024 * 1024, files: 1, fields: 5, fieldSize: 16384 },
+}).single("image");
 
-const upload = multer({
-  storage,
-  fileFilter: (req, file, cb) => {
-    const allowed = /jpeg|jpg|png|gif/;
-    const ext = path.extname(file.originalname).toLowerCase();
-    if (allowed.test(ext)) {
-      cb(null, true);
-    } else {
-      cb(new Error("Only image files are allowed."));
+const formats = [
+  ["jpeg", "ffd8ff"], ["png", "89504e470d0a1a0a"],
+  ["gif", "474946383761"], ["gif", "474946383961"],
+];
+
+function upload(req, res, next) {
+  parseImage(req, res, async error => {
+    if (error) return res.status(400).json({ message: "Upload one image up to 5 MB." });
+    if (!req.file) return next();
+    const { buffer, mimetype } = req.file;
+    const format = formats.find(([type, signature]) =>
+      mimetype === "image/" + type && buffer.subarray(0, 8).toString("hex").startsWith(signature)
+    );
+    if (!format) return res.status(400).json({ message: "Use a JPEG, PNG or GIF image." });
+    req.file.filename = require("node:crypto").randomUUID() + "." + format[0];
+    const destination = path.join(uploadPath, req.file.filename);
+    try {
+      await fs.promises.writeFile(destination, buffer, { flag: "wx" });
+      res.once("finish", () => {
+        if (res.statusCode >= 400) fs.unlink(destination, () => {});
+      });
+      next();
+    } catch (err) {
+      next(err);
     }
-  },
-});
+  });
+}
 
 const router = express.Router();
 
-router.get("/", itemController.getAllItems);
+router.param("id", (req, res, next, id) => {
+  if (!/^[a-f0-9]{24}$/i.test(id)) return res.status(400).json({ message: "Invalid item ID." });
+  next();
+});
+
+router.get("/", auth, itemController.getAllItems);
 router.get("/mine", auth, itemController.getMyItems);
 router.get("/claimed", auth, itemController.getClaimedItems);
-router.post("/", auth, upload.single("image"), itemController.createItem);
-router.put("/:id", auth, upload.single("image"), itemController.updateItem);
+router.post("/", auth, upload, itemController.createItem);
+router.put("/:id", auth, upload, itemController.updateItem);
 router.put("/:id/claim", auth, itemController.claimItem);
 
 module.exports = router;

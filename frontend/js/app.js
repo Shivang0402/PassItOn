@@ -20,20 +20,21 @@ const initCommon = () => {
   });
 };
 
-const safeCall = async (fn) => {
-  if (typeof fn === 'function') return fn();
-};
 
-const initPage = async () => {
+document.addEventListener("DOMContentLoaded", async () => {
   initCommon();
   initFileInputs();
-  await safeCall(initLoginPage);
-  await safeCall(initRegisterPage);
-  await safeCall(initForgotPasswordPage);
-  await safeCall(initDashboardPage);
-  await safeCall(initAccountPage);
-  await safeCall(initListItemPage);
-  await safeCall(initMyListingsPage);
-};
-
-document.addEventListener('DOMContentLoaded', initPage);
+  const pages = {
+    login: window.initLoginPage,
+    register: window.initRegisterPage,
+    dashboard: window.initSearchPage,
+    account: window.initAccountPage,
+    "list-item": window.initListItemPage,
+    "my-listings": window.initMyListingsPage,
+  };
+  try {
+    await pages[document.body.dataset.page]?.();
+  } catch (error) {
+    showToast(error.message, "error");
+  }
+});
