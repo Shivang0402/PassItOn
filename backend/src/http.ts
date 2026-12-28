@@ -2,7 +2,7 @@
 import type { RequestHandler } from "express";
 
 // A type describes the fields an object must have.
-type Session = { id: string; name: string; email: string };
+type Session = { id: string; name: string; email: string; collegeId: string };
 
 // Each key is a string. Its value is unknown until we check it.
 type Input = Record<string, unknown>;
@@ -19,11 +19,4 @@ export type Handler = RequestHandler<
 // "value is string" tells TypeScript that a true result makes value safe to trim.
 export function isText(value: unknown): value is string {
   return typeof value === "string" && value.trim().length > 0;
-}
-
-export function isSession(value: unknown): value is Session {
-  return typeof value === "object" && value !== null &&
-    "id" in value && typeof value.id === "string" &&
-    "name" in value && typeof value.name === "string" &&
-    "email" in value && typeof value.email === "string";
 }

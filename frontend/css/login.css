@@ -81,3 +81,11 @@
 .auth-links a:hover {
   text-decoration: underline;
 }
+
+.otp-form { display: grid; gap: 16px; line-height: 1.5; overflow-wrap: anywhere; }
+.otp-form label { display: grid; gap: 5px; font-weight: 600; }
+.otp-form input { min-width: 0; padding: 10px; font: inherit; font-weight: 400; border: 1px solid #aab6c6; border-radius: 6px; }
+.otp-form input[name=code] { letter-spacing: .4em; font-size: 22px; text-align: center; }
+.otp-form button[type=button] { background: transparent; color: var(--primary-color); border: 0; cursor: pointer; font: inherit; }
+.otp-form button:disabled { opacity: .6; cursor: default; }
+.otp-form [role=alert] { color: #ad2525; }

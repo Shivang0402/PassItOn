@@ -7,7 +7,7 @@
     "start": "node src/server.ts",
     "dev": "node --watch src/server.ts",
     "test": "node --test",
-    "setup:types": "npm install --no-save --package-lock=false typescript@5.9 @types/node@24 @types/express@5 @types/bcrypt@5 @types/jsonwebtoken@9 @types/multer@1",
+    "setup:types": "npm install --no-save --package-lock=false typescript@5.9 @types/node@24 @types/express@5 @types/jsonwebtoken@9 @types/multer@1",
     "typecheck": "tsc --noEmit"
   },
   "repository": {
@@ -23,7 +23,6 @@
   },
   "homepage": "https://github.com/Shivang0402/AWP_Project#readme",
   "dependencies": {
-    "bcrypt": "^5.1.0",
     "cors": "^2.8.5",
     "dotenv": "^16.3.1",
     "express": "^5.2.1",

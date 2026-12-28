@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from "react";
-import { api, errorMessage, tokenKey, type Listing, type Profile } from "./api";
+import { api, errorMessage, type Listing, type Profile } from "./api";
 import { ListingForm } from "./ListingForm";
 
 type AccountProps = {
@@ -8,8 +8,6 @@ type AccountProps = {
   onProfile: (profile: Profile) => void;
 };
 
-// & combines the profile fields with the token returned after an update.
-type UpdatedProfile = Profile & { token: string };
 
 export function Account({ page, profile, onProfile }: AccountProps) {
   const full = page === "account";
@@ -54,8 +52,7 @@ export function Account({ page, profile, onProfile }: AccountProps) {
     setBusy(true);
     try {
       const data = Object.fromEntries(new FormData(event.currentTarget));
-      const updated = await api<UpdatedProfile>("auth/me", "PUT", data);
-      localStorage.setItem(tokenKey, updated.token);
+      const updated = await api<Profile>("auth/me", "PUT", data);
       onProfile(updated);
       setMessage("Profile updated.");
     } catch (err) { setMessage(errorMessage(err)); }
@@ -101,7 +98,9 @@ export function Account({ page, profile, onProfile }: AccountProps) {
       <h2>Profile</h2>
       <form className="profile-form" onSubmit={updateProfile}>
         <label className="form-group">Name<input type="text" name="name" defaultValue={profile.name} required /></label>
-        <label className="form-group">Email<input type="email" name="email" defaultValue={profile.email} required /></label>
+        <p>{profile.email} (email verified)</p>
+        <p>{profile.college} ? {profile.course} ? {profile.graduationYear}</p>
+        <p>Student status: {profile.verificationStatus === "review" ? "Enrollment under review" : profile.verificationStatus}</p>
         <button className="auth-btn" disabled={busy}>Update profile</button>
       </form>
     </section>}

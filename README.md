@@ -38,8 +38,7 @@ By encouraging the reuse of products, PassItOn helps students save money while p
 
 Build the React 19 frontend first. Run npm ci and npm run build in web/.
 Express serves the built login, registration, dashboard, profile and listing pages
-at their existing URLs. The landing and About pages remain static. Without a build
-Express serves the original HTML pages. Restart Express after the first build.
+at their existing URLs. The landing and About pages remain static. The React build is required for account and marketplace pages.
 For development run npm run dev in web/ alongside Express on port 3000.
 Vite transpiles TypeScript without a separate type check.
 
@@ -48,9 +47,36 @@ to .env if needed and set JWT_SECRET to a unique random secret of 32 or more
 characters. Run npm start and open http://localhost:3000. Run npm test for
 integration tests against a temporary database on localhost:27017.
 
-Password recovery is disabled pending verified email delivery. Campus verification,
-moderation, deletion and dedicated detail pages are planned. Discovery requires
-login and returns up to 24 available listings per page with q and before parameters.
+### Passwordless sign-in and campus setup
+
+In backend/.env set BREVO_API_KEY to your Brevo API key (not an SMTP key) and OTP_FROM to the email address of a verified Brevo sender. OTP_FROM_NAME defaults to PassItOn. Restart Express after changing these settings.
+Use HTTPS and NODE_ENV=production in deployment. Keep the API and UI on the same origin.
+The API requires X-PassItOn: 1 for writes. Do not enable permissive cross-origin access.
+Tests intercept email delivery and do not need provider credentials.
+
+From backend/ add the actual campus names before opening registration. Include the city
+in the name when needed to disambiguate campuses. For example:
+
+```sh
+node src/campus.ts add "Example College, Delhi" "Example Institute, Mumbai"
+```
+
+Login and registration both start with email. Codes expire after five minutes or five attempts.
+Resends require a minute. Each clock hour allows 10 requests per email and 60 per client IP.
+Behind a reverse proxy, configure Express for your specific trusted proxy before relying on per-IP limits.
+Email verification grants 15 minutes to finish onboarding or a seven-day session for enrolled users.
+Existing password users must control their stored email address. On first enrollment their account ID
+is retained, their old password hash is removed and their listings move to their selected campus.
+Review legacy email ownership and outstanding reservations before rollout. A previous claimant
+who joins another campus will no longer see that reservation. Back up the database first.
+
+Campus membership is self-declared. Enrollment numbers are private and scoped by campus.
+Duplicate claims flag unverified profiles for review without blocking access.
+An administrator can run `node src/campus.ts review` in a private terminal to see pending claims.
+After checking independent evidence, run `node src/campus.ts resolve USER_ID verified`
+or `node src/campus.ts resolve USER_ID rejected` for each affected account.
+This changes student verification status only. It does not ban an account or change its campus.
+ERP integration is outside this release.
 
 ### Backend TypeScript
 
@@ -87,7 +113,7 @@ without changing the runtime lockfile.
 ### Security
 
 * JWT Authentication
-* Password Hashing using bcrypt
+* Email codes protected by HMAC
 * Protected Routes
 
 ## Tech Stack
@@ -110,7 +136,7 @@ without changing the runtime lockfile.
 ### Authentication
 
 * JWT
-* bcrypt
+* Brevo email OTP
 
 ### Development Tools
 
@@ -183,7 +209,7 @@ PassItOn
 * Wishlist functionality
 * Email notifications
 * Real-time notifications
-* College email verification
+* ERP enrollment verification
   
 
 ## Author

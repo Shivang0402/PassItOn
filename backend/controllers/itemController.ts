@@ -1,23 +1,25 @@
 import { isText, type Handler } from "../src/http.ts";
-import { Types, type QueryFilter } from "mongoose";
-import Item, { type ItemRecord } from "../models/Item.ts";
+import { Types } from "mongoose";
+import Item from "../models/Item.ts";
 
 export const getAllItems: Handler = async (req, res) => {
   try {
-    // QueryFilter<ItemRecord> checks the search conditions against our item schema.
-    const filter: QueryFilter<ItemRecord> = { status: "available" };
+    const query = Item.find({ collegeId: res.locals.user.collegeId, status: "available" });
     const term = String(req.query.q || "").trim().slice(0, 100);
     if (term) {
-      const pattern = new RegExp(RegExp.escape(term), "i");
-      filter.$or = [{ title: pattern }, { description: pattern }, { ownerName: pattern }];
+      // Treat search text as literal characters, even for terms like C++.
+      const escaped = term.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+      const pattern = new RegExp(escaped, "i");
+      query.or([{ title: pattern }, { description: pattern }, { ownerName: pattern }]);
     }
     if (req.query.before) {
       if (typeof req.query.before !== "string" || !/^[a-f0-9]{24}$/i.test(req.query.before)) {
         return res.status(400).json({ message: "Invalid cursor." });
       }
-      filter._id = { $lt: new Types.ObjectId(req.query.before) };
+      // Only return listings older than the last item on the previous page.
+      query.lt("_id", new Types.ObjectId(req.query.before));
     }
-    const items = await Item.find(filter).select("-claimedBy -claimedByName")
+    const items = await query.select("-claimedBy -claimedByName")
       .sort({ _id: -1 }).limit(24);
     return res.json(items);
   } catch (error) {
@@ -28,7 +30,7 @@ export const getAllItems: Handler = async (req, res) => {
 
 export const getMyItems: Handler = async (req, res) => {
   try {
-    const items = await Item.find({ owner: res.locals.user.id }).sort({
+    const items = await Item.find({ collegeId: res.locals.user.collegeId, owner: res.locals.user.id }).sort({
       createdAt: -1,
     });
     return res.json(items);
@@ -40,7 +42,7 @@ export const getMyItems: Handler = async (req, res) => {
 
 export const getClaimedItems: Handler = async (req, res) => {
   try {
-    const items = await Item.find({ claimedBy: res.locals.user.id }).sort({
+    const items = await Item.find({ collegeId: res.locals.user.collegeId, claimedBy: res.locals.user.id }).sort({
       createdAt: -1,
     });
     return res.json(items);
@@ -76,6 +78,7 @@ export const createItem: Handler = async (req, res) => {
       description: description.trim(),
       price: Number(price),
       imageUrl,
+      collegeId: res.locals.user.collegeId,
       owner: res.locals.user.id,
       ownerName: res.locals.user.name || "Unknown User",
     });
@@ -122,7 +125,7 @@ function readChanges(body: Record<string, unknown>): ListingChanges | string {
 
 export const updateItem: Handler = async (req, res) => {
   try {
-    const item = await Item.findById(req.params.id);
+    const item = await Item.findOne({ _id: req.params.id, collegeId: res.locals.user.collegeId });
     if (!item) {
       return res.status(404).json({ message: "Item not found." });
     }
@@ -142,7 +145,7 @@ export const updateItem: Handler = async (req, res) => {
     // Check the status again in the write in case someone just reserved the item.
     const requiredStatus = changes.status === "received" ? "claimed" : "available";
     const updated = await Item.findOneAndUpdate(
-      { _id: item._id, owner: res.locals.user.id, status: requiredStatus },
+      { collegeId: res.locals.user.collegeId, _id: item._id, owner: res.locals.user.id, status: requiredStatus },
       { $set: changes }, { returnDocument: "after", runValidators: true }
     );
     if (!updated) return res.status(409).json({ message: "Listing status changed." });
@@ -156,7 +159,7 @@ export const updateItem: Handler = async (req, res) => {
 export const claimItem: Handler = async (req, res) => {
   try {
     const item = await Item.findOneAndUpdate(
-      { _id: req.params.id, status: "available", owner: { $ne: res.locals.user.id } },
+      { collegeId: res.locals.user.collegeId, _id: req.params.id, status: "available", owner: { $ne: res.locals.user.id } },
       { $set: { status: "claimed", claimedBy: res.locals.user.id, claimedByName: res.locals.user.name } },
       { returnDocument: "after" }
     );

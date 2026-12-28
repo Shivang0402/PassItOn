@@ -57,7 +57,7 @@ export function Dashboard({ profile }: { profile: Profile }) {
 
   return <>
     <header className="topbar">
-      <h1>Hello, {profile.name}</h1>
+      <div><h1>Hello, {profile.name}</h1><p>{profile.college}</p></div>
       <div className="search-wrapper">
         <i className="fa-solid fa-magnifying-glass search-icon" />
         <input type="search" id="searchInput" placeholder="Search items..." aria-label="Search items"

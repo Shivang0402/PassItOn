@@ -1,5 +1,5 @@
 // "export" makes this type available to other files with import type.
-export type Profile = { id: string; name: string; email: string };
+export type Profile = { id: string; name: string; email: string; college: string; course: string; graduationYear: number; verificationStatus: string };
 export type Listing = {
   _id: string;
   title: string;
@@ -14,9 +14,9 @@ export type Listing = {
   status: "available" | "claimed" | "received";
 };
 
-export const tokenKey = "passiton_token";
-export function logout() {
-  localStorage.removeItem(tokenKey);
+localStorage.removeItem("passiton_token");
+export async function logout() {
+  await api("auth/logout", "POST");
   location.replace("/pages/login.html");
 }
 
@@ -35,13 +35,11 @@ export async function api<T>(
   signal?: AbortSignal
 ): Promise<T> {
   const headers = new Headers();
-  const token = localStorage.getItem(tokenKey);
-  const publicForm = path === "auth/login" || path === "auth/register";
-  if (token && !publicForm) headers.set("Authorization", "Bearer " + token);
+  headers.set("X-PassItOn", "1");
   const body = data instanceof FormData ? data : JSON.stringify(data);
   if (typeof body === "string") headers.set("Content-Type", "application/json");
   const res = await fetch("/api/" + path, { method, headers, body, signal });
-  if (res.status === 401 && !publicForm) logout();
+  if (res.status === 401 && !["auth/profile", "auth/colleges"].includes(path)) location.replace("/pages/login.html");
   if (!res.ok) {
     const error = await res.json().catch(() => ({}));
     throw new Error(error.message || "Request failed. Please try again.");
