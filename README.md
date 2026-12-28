@@ -36,6 +36,13 @@ By encouraging the reuse of products, PassItOn helps students save money while p
 
 ## Local development
 
+Build the React 19 frontend first. Run npm ci and npm run build in web/.
+Express serves the built login, registration, dashboard, profile and listing pages
+at their existing URLs. The landing and About pages remain static. Without a build
+Express serves the original HTML pages. Restart Express after the first build.
+For development run npm run dev in web/ alongside Express on port 3000.
+Vite transpiles TypeScript without a separate type check.
+
 Use Node 24 and local MongoDB. In backend/, run npm ci, copy .env.example
 to .env if needed and set JWT_SECRET to a unique random secret of 32 or more
 characters. Run npm start and open http://localhost:3000. Run npm test for
