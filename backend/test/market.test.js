@@ -1,125 +1,16 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const mongoose = require("mongoose");
-const { randomUUID } = require("node:crypto");
-process.env.JWT_SECRET = randomUUID();
-const app = require("../src/app.ts").default;
+const setup = require("./fixture.cjs");
 
 test("marketplace workflow", async t => {
-  const db = "passiton_test_" + randomUUID().replaceAll("-", "");
-  await mongoose.connect("mongodb://127.0.0.1:27017/" + db, { serverSelectionTimeoutMS: 3000 });
-  const server = app.listen(0, "127.0.0.1");
-  t.after(async () => {
-    server.close();
-    if (mongoose.connection.name === db) await mongoose.connection.dropDatabase();
-    await mongoose.disconnect();
-  });
-  await require("node:events").once(server, "listening");
-  const codes = new Map();
-  const original = global.fetch;
-  process.env.BREVO_API_KEY = "fake";
-  process.env.OTP_FROM_NAME = "PassItOn Test";
-  process.env.OTP_FROM = "test@example.org";
-  t.mock.method(global, "fetch", async (url, options) => {
-    if (url.startsWith("http://127.0.0.1:")) return original(url, options);
-    assert.equal(url, "https://api.brevo.com/v3/smtp/email");
-    assert.equal(options.method, "POST");
-    assert.equal(options.headers["api-key"], "fake");
-    const mail = JSON.parse(options.body);
-    assert.deepEqual(mail.sender, { email: "test@example.org", name: "PassItOn Test" });
-    codes.set(mail.to[0].email, mail.textContent.match(/\d{6}/)[0]);
-    return new Response(JSON.stringify({messageId:"mock"}), {status:201});
-  });
-  const [first, second] = await mongoose.model("College").create([{name:"Alpha"}, {name:"Beta"}]);
-  async function request(path, token, body, method = body ? "POST" : "GET") {
-    const headers = {"X-PassItOn":"1"};
-    if (token) headers.Cookie = token;
-    if (body && !(body instanceof FormData)) {
-      headers["Content-Type"] = "application/json";
-      body = JSON.stringify(body);
-    }
-    const res = await fetch("http://127.0.0.1:" + server.address().port + "/api/" + path,
-      { method, headers, body });
-    return { cookie: res.headers.get("set-cookie")?.split(";")[0], status: res.status, data: await res.json().catch(() => null) };
-  }
-  async function signup(name, collegeId = first.id, enrollmentNumber = name) {
-    const email = name + "@example.org";
-    assert.equal((await request("auth/code", null, {email})).status, 200);
-    const login = await request("auth/verify", null, {email, code: codes.get(email)});
-    assert.equal(login.data.onboarding, true);
-    assert.equal((await request("items", login.cookie)).status, 401);
-    assert.equal((await request("auth/colleges", login.cookie)).data.length, 2);
-    const registration = await request("auth/profile", login.cookie, {
-      name, collegeId, course:"CS", graduationYear:new Date().getFullYear()+1, enrollmentNumber,
-    });
-    assert.equal(registration.status, 200);
-    return registration.cookie;
-  }
+  const { server, request, signup, second } = await setup(t);
   const [owner, a, b] = await Promise.all(["owner","a","b"].map(name => signup(name)));
   const outsider = await signup("outside", second.id, "a");
-  await t.test("email login, cooldown and single use", async () => {
-    const email = "owner@example.org";
-    assert.equal((await request("auth/login", null, {email})).status, 404);
-    assert.equal((await request("auth/code", null, {email})).status, 429);
-    await mongoose.model("Otp").deleteOne({_id:email});
-    await request("auth/code", null, {email});
-    const verify = () => request("auth/verify", null, {email, code: codes.get(email)});
-    const results = await Promise.all([verify(), verify()]);
-    assert.deepEqual(results.map(r => r.status).sort(), [200,400]);
-    assert.equal(results.find(r => r.status === 200).data.onboarding, false);
-    assert.equal((await request("items")).status, 401);
-  });
-  await t.test("five attempts, expiry and duplicate review", async () => {
-    const email = "limit@example.org";
-    await request("auth/code", null, {email});
-    const code = codes.get(email);
-    for (let i=0;i<5;i++) await request("auth/verify", null, {email,code:code==="000000"?"111111":"000000"});
-    assert.equal((await request("auth/verify", null, {email,code})).status,400);
-    await mongoose.model("Otp").updateOne({_id:email},{attempts:5,expiresAt:new Date(0)});
-    assert.equal((await request("auth/verify", null, {email,code})).status,400);
-    const duplicate = await signup("duplicate", first.id, "A");
-    assert.equal((await request("auth/me", duplicate)).data.verificationStatus, "review");
-    assert.equal((await request("auth/me", outsider)).data.verificationStatus, "unverified");
-  });
-  await t.test("legacy users keep their listings after email verification", async () => {
-    const old = await mongoose.model("User").collection.insertOne({
-      email:"legacy@example.org", name:"Legacy", password:"old-hash",
-    });
-    const items = mongoose.model("Item").collection;
-    await items.insertOne({owner:old.insertedId, status:"received", imageUrl:"/uploads/legacy.png"});
-    const token = await signup("legacy");
-    const user = await mongoose.model("User").collection.findOne({_id:old.insertedId});
-    assert.equal(user.password, undefined);
-    assert.equal((await request("items/mine", token)).data.length,1);
-    assert.equal(String(user.collegeId), first.id);
-  });
-  await t.test("browser writes require a custom header and sessions are HttpOnly", async () => {
-    const base = "http://127.0.0.1:" + server.address().port;
-    const denied = await fetch(base+"/api/auth/logout",{method:"POST",headers:{Cookie:a}});
-    assert.equal(denied.status,403);
-    const logout = await fetch(base+"/api/auth/logout",{method:"POST",headers:{Cookie:a,"X-PassItOn":"1"}});
-    assert.match(logout.headers.get("set-cookie"), /HttpOnly/);
-    assert.match(logout.headers.get("set-cookie"), /1970/);
-  });
   const listing = { title: "Book", description: "C++ (beginner)", price: 0 };
   await t.test("invalid request fields return 400", async () => {
-    const login = { email: ["owner@example.org"], password: "test-password" };
-    assert.equal((await request("auth/code", null, login)).status, 400);
     assert.equal((await request("items", owner, { ...listing, title: 123 })).status, 400);
     assert.equal((await request("items", owner, { ...listing, price: false })).status, 400);
     assert.equal((await request("items?before=bad", owner)).status, 400);
-  });
-  await t.test("name edits preserve session and email is immutable", async () => {
-    assert.equal((await request("auth/me", a, {name:"A", email:"x@example.org"}, "PUT")).status, 400);
-    const updated = await request("auth/me", a, {name:"Student A"}, "PUT");
-    assert.equal(updated.status, 200);
-    const profile = await request("auth/me", a);
-    assert.equal(profile.data.name, "Student A");
-    assert.equal(profile.data.password, undefined);
-  });
-  await t.test("signed tokens missing required fields are rejected", async () => {
-    const incomplete = require("jsonwebtoken").sign({ name: "Student" }, process.env.JWT_SECRET);
-    assert.equal((await request("items", "passiton="+incomplete)).status, 401);
   });
   await t.test("reject disguised uploads", async () => {
     const form = new FormData();

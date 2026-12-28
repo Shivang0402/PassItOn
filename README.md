@@ -38,7 +38,7 @@ By encouraging the reuse of products, PassItOn helps students save money while p
 
 Build the React 19 frontend first. Run npm ci and npm run build in web/.
 Express serves the built login, registration, dashboard, profile and listing pages
-at their existing URLs. The landing and About pages remain static. The React build is required for account and marketplace pages.
+at their existing URLs. The landing page is static. About uses the shared React navigation. The React build is required for account and marketplace pages.
 For development run npm run dev in web/ alongside Express on port 3000.
 Vite transpiles TypeScript without a separate type check.
 
@@ -146,30 +146,43 @@ without changing the runtime lockfile.
 * MongoDB
 * Visual Studio Code
 
-## Project Structure
+## MVC project structure
 
-```text
-PassItOn
-│
-├── backend
-│   ├── controllers
-│   ├── middleware
-│   ├── models
-│   ├── routes
-│   ├── database
-?   ??? src/server.ts
-??? uploads
-??? web
-│
-├── frontend
-│   ├── assets
-│   ├── css
-│   ├── js
-│   ├── pages
-│   └── index.html
-│
-└── README.md
-```
+Express handles models and controllers. React renders the views in the browser.
+The two projects communicate through the existing JSON API.
+
+| Directory | Responsibility |
+| --- | --- |
+| backend/src/models | Mongoose schemas for users, colleges, items, verification codes and rate limits |
+| backend/src/controllers | Authentication, profiles, enrollment, catalog queries, listing changes and page delivery |
+| web/src/views | React pages for sign-in, dashboard, account and About |
+| backend/src/routes | HTTP methods and URLs mapped to middleware and controllers |
+| backend/src/middleware | Authentication, upload processing and campus access checks for images |
+| backend/src/services | Brevo email delivery and session cookies |
+| backend/src/config | Database, secrets and filesystem paths |
+| backend/src/types | Typed HTTP handlers and request validation helpers |
+| backend/test | Integration suites and a shared MongoDB and email fixture |
+| web/src/components | Enrollment fields, listing forms and personal listing lists |
+| web/src/hooks | Search, pagination and reservation state |
+| web/src/services | HTTP client and logout |
+| web/src/types | Profile and listing types and CSS declarations |
+| web/src/styles | Page-specific styles |
+| web/static | Landing page, shared CSS and bundled images |
+| uploads | Local user uploads, excluded from Git |
+
+After installing both packages and the backend compiler tools, run the following from the repository root.
+
+- `npm run typecheck` checks both TypeScript projects.
+- `npm test` builds React and runs the integration tests against local MongoDB.
+- `npm run dev` starts Express. Run `npm run dev:web` in another terminal for Vite live updates.
+- `npm run build` refreshes the assets served by `npm start`.
+
+## Request flow
+
+For example, the dashboard view uses the marketplace hook to request GET /api/items.
+The item router runs authentication middleware and calls getAllItems in catalogController.ts.
+The controller queries the Item model for available listings at the current user's college.
+The dashboard renders the JSON response. App.tsx selects views using the existing page URLs.
 
 ## API Modules
 

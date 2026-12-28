@@ -1,0 +1,58 @@
+const assert = require("node:assert/strict");
+const mongoose = require("mongoose");
+const { randomUUID } = require("node:crypto");
+process.env.JWT_SECRET = randomUUID();
+const app = require("../src/app.ts").default;
+
+module.exports = async function setup(t) {
+  const db = "passiton_test_" + randomUUID().replaceAll("-", "");
+  await mongoose.connect("mongodb://127.0.0.1:27017/" + db, { serverSelectionTimeoutMS: 3000 });
+  const server = app.listen(0, "127.0.0.1");
+  t.after(async () => {
+    server.close();
+    if (mongoose.connection.name === db) await mongoose.connection.dropDatabase();
+    await mongoose.disconnect();
+  });
+  await require("node:events").once(server, "listening");
+  const codes = new Map();
+  const original = global.fetch;
+  process.env.BREVO_API_KEY = "fake";
+  process.env.OTP_FROM_NAME = "PassItOn Test";
+  process.env.OTP_FROM = "test@example.org";
+  t.mock.method(global, "fetch", async (url, options) => {
+    if (url.startsWith("http://127.0.0.1:")) return original(url, options);
+    assert.equal(url, "https://api.brevo.com/v3/smtp/email");
+    assert.equal(options.method, "POST");
+    assert.equal(options.headers["api-key"], "fake");
+    const mail = JSON.parse(options.body);
+    assert.deepEqual(mail.sender, { email: "test@example.org", name: "PassItOn Test" });
+    codes.set(mail.to[0].email, mail.textContent.match(/\d{6}/)[0]);
+    return new Response(JSON.stringify({messageId:"mock"}), {status:201});
+  });
+  const [first, second] = await mongoose.model("College").create([{name:"Alpha"}, {name:"Beta"}]);
+  async function request(path, token, body, method = body ? "POST" : "GET") {
+    const headers = {"X-PassItOn":"1"};
+    if (token) headers.Cookie = token;
+    if (body && !(body instanceof FormData)) {
+      headers["Content-Type"] = "application/json";
+      body = JSON.stringify(body);
+    }
+    const res = await fetch("http://127.0.0.1:" + server.address().port + "/api/" + path,
+      { method, headers, body });
+    return { cookie: res.headers.get("set-cookie")?.split(";")[0], status: res.status, data: await res.json().catch(() => null) };
+  }
+  async function signup(name, collegeId = first.id, enrollmentNumber = name) {
+    const email = name + "@example.org";
+    assert.equal((await request("auth/code", null, {email})).status, 200);
+    const login = await request("auth/verify", null, {email, code: codes.get(email)});
+    assert.equal(login.data.onboarding, true);
+    assert.equal((await request("items", login.cookie)).status, 401);
+    assert.equal((await request("auth/colleges", login.cookie)).data.length, 2);
+    const registration = await request("auth/profile", login.cookie, {
+      name, collegeId, course:"CS", graduationYear:new Date().getFullYear()+1, enrollmentNumber,
+    });
+    assert.equal(registration.status, 200);
+    return registration.cookie;
+  }
+  return { server, request, signup, codes, first, second };
+};

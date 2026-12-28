@@ -1,5 +1,11 @@
 {
-  "dependencies": {
-    "nodemon": "^3.1.14"
+  "private": true,
+  "scripts": {
+    "dev": "npm --prefix backend run dev",
+    "dev:web": "npm --prefix web run dev",
+    "build": "npm --prefix web run build",
+    "start": "npm --prefix backend start",
+    "test": "npm run build && npm --prefix backend test",
+    "typecheck": "npm --prefix backend run typecheck && node backend/node_modules/typescript/bin/tsc -p web"
   }
 }

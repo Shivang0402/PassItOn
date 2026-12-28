@@ -9,12 +9,5 @@
     "verbatimModuleSyntax": true,
     "skipLibCheck": true
   },
-  "include": [
-    "src",
-    "routes",
-    "controllers",
-    "database",
-    "models",
-    "middleware"
-  ]
+  "include": ["src"]
 }

@@ -1,8 +1,8 @@
 import "dotenv/config";
 import mongoose from "mongoose";
-import connectDatabase from "../database/db.ts";
-import College from "../models/College.ts";
-import User from "../models/User.ts";
+import connectDatabase from "./config/database.ts";
+import College from "./models/College.ts";
+import User from "./models/User.ts";
 
 const [action, ...args] = process.argv.slice(2);
 await connectDatabase();
