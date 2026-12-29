@@ -1,4 +1,5 @@
 import express from "express";
+import docs from "./routes/docs.routes.ts";
 import pages from "./routes/page.routes.ts";
 import authRoutes from "./routes/auth.routes.ts";
 import itemRoutes from "./routes/item.routes.ts";
@@ -10,6 +11,7 @@ app.use((req, res, next) => {
   res.set("X-Content-Type-Options", "nosniff");
   next();
 });
+app.use(docs);
 app.use(pages);
 app.use("/api", (req, res, next) => {
   res.set("Cache-Control", "no-store");

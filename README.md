@@ -1,38 +1,16 @@
 # PassItOn
 
-> **A full-stack campus marketplace that enables students to buy, sell, donate, and exchange pre-owned items securely within their college community.**
+> **A full-stack campus marketplace that enables students to buy, sell and donate pre-owned items securely within their college community.**
 
 PassItOn is designed to promote affordability, sustainability, and community engagement by giving reusable items a second life instead of letting them go to waste.
 
-## Overview
+## API documentation
 
-Every academic year, students purchase books, electronics, stationery, lab equipment, and other academic essentials. Once a semester ends or they graduate, many of these items are no longer needed and are often discarded or sold through general online marketplaces that lack trust, verification, and a campus-focused audience.
+Start Express and open the [searchable API reference](http://localhost:3000/docs). It works offline without a React build. Import the [OpenAPI 3.0.3 specification](backend/docs/openapi.json) into Postman or download it from [the running server](http://localhost:3000/openapi.json). If importing the file, set the base URL to http://localhost:3000/api.
 
-At the same time, incoming students spend a significant amount of money purchasing brand-new items that are only required for a limited period.
+For interactive requests, run `npm --prefix backend/docs install` once from the repository root and open [Swagger UI](http://localhost:3000/docs?swagger=1). This optional installation serves assets locally. Use a development database and test accounts. Requests can change real data and trigger Brevo emails.
 
-**PassItOn** solves this problem by providing a dedicated marketplace exclusively for college students. It enables users to list, discover, buy, sell, exchange, or donate reusable items within their campus community, reducing waste while making education more affordable.
-
-## Problem Statement
-
-Students frequently face several challenges while buying or disposing of used items:
-
-* No dedicated marketplace designed specifically for college communities.
-* Difficulty finding trustworthy buyers and sellers.
-* Valuable items are discarded after graduation or semester completion.
-* Existing marketplaces lack campus verification and local accessibility.
-* Students incur unnecessary expenses purchasing new items that are already available within their college.
-
-## Solution
-
-PassItOn provides a secure and centralized platform where students can:
-
-* Buy and sell pre-owned items.
-* Donate or exchange reusable products.
-* Browse listings posted by fellow students.
-* Manage their own marketplace activity.
-* Interact through a verified and authenticated platform.
-
-By encouraging the reuse of products, PassItOn helps students save money while promoting environmental sustainability.
+Start with the [API walkthrough](backend/docs/GUIDE.md). For details see [roles and verification](backend/RBAC.md), [requests and offers](backend/REQUESTS.md), [appointments and issues](backend/SCHEDULING.md) and [email delivery](backend/NOTIFICATIONS.md).
 
 ## Local development
 
@@ -70,13 +48,7 @@ is retained, their old password hash is removed and their listings move to their
 Review legacy email ownership and outstanding reservations before rollout. A previous claimant
 who joins another campus will no longer see that reservation. Back up the database first.
 
-Campus membership is self-declared. Enrollment numbers are private and scoped by campus.
-Duplicate claims flag unverified profiles for review without blocking access.
-An administrator can run `node src/campus.ts review` in a private terminal to see pending claims.
-After checking independent evidence, run `node src/campus.ts resolve USER_ID verified`
-or `node src/campus.ts resolve USER_ID rejected` for each affected account.
-This changes student verification status only. It does not ban an account or change its campus.
-ERP integration is outside this release.
+College membership requires manual approval. Email verification alone allows profile access and listing history. Follow [the administrator setup guide](backend/RBAC.md) to provision the first admin. Use the staff API for subsequent decisions so the application records the action and sends the notification.
 
 ### Backend TypeScript
 
@@ -86,35 +58,15 @@ run npm run setup:types after npm ci, then npm run typecheck. The setup
 command requires npm registry access and installs compiler tools locally
 without changing the runtime lockfile.
 
-## Implemented features
+## Implemented backend workflows
 
-### Student Features
+- Email sign-in, college enrollment, verification and role-based access.
+- Listing moderation, image uploads, campus search and revision checks.
+- Requests, counteroffers, reservations, expiry and standby.
+- Desk scheduling, check-in, inspection, offline settlement acknowledgment and private handover records.
+- Issue reporting, exchange freezes, staff decisions and event-driven email.
 
-* User Registration & Login
-* Secure JWT Authentication
-* User Profile Management
-* Create & Edit Listings
-* Upload Product Images
-* Browse Available Items
-* Claim Available Items
-* Track Personal Listings
-* View Claimed Products
-
-### Planned admin Features
-
-* Secure Admin Login
-* Admin Dashboard
-* Manage Users
-* Manage Item Listings
-* Remove Inappropriate Listings
-* Monitor Marketplace Activity
-* Manage Platform Content
-
-### Security
-
-* JWT Authentication
-* Email codes protected by HMAC
-* Protected Routes
+The React interface covers a subset of these operations. Direct claiming is retired. Use the request API for new reservations.
 
 ## Tech Stack
 
@@ -158,9 +110,9 @@ The two projects communicate through the existing JSON API.
 | web/src/views | React pages for sign-in, dashboard, account and About |
 | backend/src/routes | HTTP methods and URLs mapped to middleware and controllers |
 | backend/src/middleware | Authentication, upload processing and campus access checks for images |
-| backend/src/services | Brevo email delivery and session cookies |
+| backend/src/services | Brevo delivery, notifications, reservation lifecycle and session cookies |
 | backend/src/config | Database, secrets and filesystem paths |
-| backend/src/types | Typed HTTP handlers and request validation helpers |
+| backend/src/types | Typed HTTP handlers |
 | backend/test | Integration suites and a shared MongoDB and email fixture |
 | web/src/components | Enrollment fields, listing forms and personal listing lists |
 | web/src/hooks | Search, pagination and reservation state |
@@ -184,28 +136,9 @@ The item router runs authentication middleware and calls getAllItems in catalogC
 The controller queries the Item model for available listings at the current user's college.
 The dashboard renders the JSON response. App.tsx selects views using the existing page URLs.
 
-## API Modules
+## API tests
 
-### Authentication
-
-* Register User
-* Login User
-* Update Profile
-
-### Marketplace
-
-* Create Listing
-* Update Listing
-* Browse Listings
-* Claim Item
-* View My Listings
-* View Claimed Items
-
-### Planned admin
-
-* Manage Users
-* Manage Listings
-* Moderate Platform Content
+The documentation test compares the mounted API routes to the OpenAPI operations and checks references, write headers and access declarations. Run `node --test test/docs.test.js` from backend/ without a database. Run the full suite from the root before releasing changes.
 
 ## Objectives
 
@@ -220,7 +153,6 @@ The dashboard renders the JSON response. App.tsx selects views using the existin
 * Real-time chat between buyers and sellers
 * Product categories and advanced filters
 * Wishlist functionality
-* Email notifications
 * Real-time notifications
 * ERP enrollment verification
   

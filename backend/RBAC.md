@@ -1,4 +1,22 @@
-### Manual college verification
+# College staff access
+
+## First administrator
+
+A trusted database operator must confirm the account holder's identity, college membership and authority to administer the college. Complete OTP sign-in and enrollment first. In mongosh, select the intended database, verify the account and college IDs, then run this once with those IDs.
+
+    db.users.updateOne(
+      { _id: ObjectId("<accountId>"), collegeId: ObjectId("<collegeId>"),
+        isEmailVerified: true, role: { $in: ["student", null] } },
+      { $set: { role: "admin", verificationStatus: "verified", verificationMethod: "manual" } }
+    )
+
+Confirm exactly one match and check GET /api/auth/me. This manual bootstrap bypasses staff audit and email. No public API grants administrator access.
+
+## Staff roles
+
+Users start as students. Verified moderators and admins can read GET /api/staff and supervise independent handovers. Only admins can PUT /api/staff/members/{id}/role with {"role":"moderator"} or {"role":"student"}. The target must be a non-admin at the same college. Promotion requires verified membership. Permissions refresh on the next request.
+
+## Manual college verification
 
 Admins check campus credentials in person. Do not put identity documents or private details in reasons. New enrollments enter the admin queue automatically. Email verification alone allows profile access and GET /api/items/mine for historical records.
 

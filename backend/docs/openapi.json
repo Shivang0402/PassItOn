@@ -1,0 +1,3294 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "PassItOn API",
+    "version": "1.0.0",
+    "description": "Private college marketplace for sales and donations. Use the same browser session throughout sign-in. Every write requires X-PassItOn: 1. Use separate browser profiles for different participants. Unless stated otherwise routes require a verified member of the same college. IDs are 24-character MongoDB ObjectIds. Times use UTC unless stated otherwise. Interactive requests affect real data and can send email."
+  },
+  "servers": [
+    {
+      "url": "/api"
+    }
+  ],
+  "security": [
+    {
+      "session": []
+    }
+  ],
+  "paths": {
+    "/auth/code": {
+      "post": {
+        "tags": [
+          "Account"
+        ],
+        "operationId": "sendCode",
+        "summary": "Request an email code",
+        "description": "Public. One-minute cooldown. Up to ten requests per address and sixty per IP per hour.",
+        "security": [],
+        "parameters": [
+          { "$ref": "#/components/parameters/WriteHeader" }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "email": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 254,
+                    "format": "email",
+                    "example": "student@example.org"
+                  }
+                },
+                "required": [
+                  "email"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": { "type": "boolean" }
+                  }
+                }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/E400" },
+          "403": { "$ref": "#/components/responses/E403" },
+          "429": { "$ref": "#/components/responses/E429" },
+          "503": { "$ref": "#/components/responses/E503" }
+        }
+      }
+    },
+    "/auth/verify": {
+      "post": {
+        "tags": [
+          "Account"
+        ],
+        "operationId": "verifyCode",
+        "summary": "Verify the six-digit code",
+        "description": "Public. Codes expire after five minutes or five attempts. Sets the passiton cookie. If onboarding is true, complete enrollment within 15 minutes. Otherwise the session lasts seven days.",
+        "security": [],
+        "parameters": [
+          { "$ref": "#/components/parameters/WriteHeader" }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "email": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 254,
+                    "format": "email",
+                    "example": "student@example.org"
+                  },
+                  "code": {
+                    "type": "string",
+                    "pattern": "^[0-9]{6}$",
+                    "example": "012345"
+                  }
+                },
+                "required": [
+                  "email",
+                  "code"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "onboarding": { "type": "boolean" }
+                  }
+                }
+              }
+            },
+            "headers": {
+              "Set-Cookie": {
+                "description": "Sets the HttpOnly passiton session cookie.",
+                "schema": { "type": "string" }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/E400" },
+          "403": { "$ref": "#/components/responses/E403" }
+        }
+      }
+    },
+    "/auth/colleges": {
+      "get": {
+        "tags": [
+          "Account"
+        ],
+        "operationId": "listColleges",
+        "summary": "List active colleges",
+        "description": "Enrollment cookie only. Use the selected _id as collegeId.",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "_id": {
+                        "type": "string",
+                        "pattern": "^[a-fA-F0-9]{24}$",
+                        "example": "65f0123456789abcdef01234"
+                      },
+                      "name": { "type": "string" }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/E401" },
+          "403": { "$ref": "#/components/responses/E403" }
+        }
+      }
+    },
+    "/auth/profile": {
+      "post": {
+        "tags": [
+          "Account"
+        ],
+        "operationId": "enroll",
+        "summary": "Complete enrollment",
+        "description": "Enrollment cookie only. Creates a student account and replaces the enrollment cookie. Duplicate enrollment numbers go to manual review.",
+        "parameters": [
+          { "$ref": "#/components/parameters/WriteHeader" }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100
+                  },
+                  "collegeId": {
+                    "type": "string",
+                    "pattern": "^[a-fA-F0-9]{24}$",
+                    "example": "65f0123456789abcdef01234"
+                  },
+                  "enrollmentNumber": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 50,
+                    "pattern": "^[a-zA-Z0-9][a-zA-Z0-9./_-]*$"
+                  },
+                  "course": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100
+                  },
+                  "graduationYear": {
+                    "type": "integer",
+                    "description": "Current year minus 1 through current year plus 10."
+                  }
+                },
+                "required": [
+                  "name",
+                  "collegeId",
+                  "enrollmentNumber",
+                  "course",
+                  "graduationYear"
+                ]
+              },
+              "example": {
+                "name": "Asha",
+                "collegeId": "65f0123456789abcdef01234",
+                "enrollmentNumber": "CS-210",
+                "course": "Computer Science",
+                "graduationYear": 2030
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "onboarding": { "type": "boolean" }
+                  }
+                }
+              }
+            },
+            "headers": {
+              "Set-Cookie": {
+                "description": "Sets the HttpOnly passiton session cookie.",
+                "schema": { "type": "string" }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/E400" },
+          "401": { "$ref": "#/components/responses/E401" },
+          "403": { "$ref": "#/components/responses/E403" },
+          "409": { "$ref": "#/components/responses/E409" }
+        }
+      }
+    },
+    "/auth/logout": {
+      "post": {
+        "tags": [
+          "Account"
+        ],
+        "operationId": "logout",
+        "summary": "Sign out",
+        "description": "Clears the cookie, even if the session has expired.",
+        "security": [],
+        "parameters": [
+          { "$ref": "#/components/parameters/WriteHeader" }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": { "type": "boolean" }
+                  }
+                }
+              }
+            },
+            "headers": {
+              "Set-Cookie": {
+                "description": "Clears the passiton cookie.",
+                "schema": { "type": "string" }
+              }
+            }
+          },
+          "403": { "$ref": "#/components/responses/E403" }
+        }
+      }
+    },
+    "/auth/me": {
+      "get": {
+        "tags": [
+          "Account"
+        ],
+        "operationId": "profile",
+        "summary": "Read your profile",
+        "description": "Signed-in users, including those awaiting verification.",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Profile" }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/E401" },
+          "403": { "$ref": "#/components/responses/E403" }
+        }
+      },
+      "put": {
+        "tags": [
+          "Account"
+        ],
+        "operationId": "rename",
+        "summary": "Edit display name",
+        "description": "Signed-in users. Only the name field is accepted.",
+        "parameters": [
+          { "$ref": "#/components/parameters/WriteHeader" }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100
+                  }
+                },
+                "required": [
+                  "name"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Profile" }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/E400" },
+          "401": { "$ref": "#/components/responses/E401" },
+          "403": { "$ref": "#/components/responses/E403" }
+        }
+      }
+    },
+    "/auth/verification/resubmit": {
+      "post": {
+        "tags": [
+          "Account"
+        ],
+        "operationId": "resubmit",
+        "summary": "Request another verification review",
+        "description": "Only previously rejected members. Uses the existing enrollment details.",
+        "parameters": [
+          { "$ref": "#/components/parameters/WriteHeader" }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "_id": {
+                      "type": "string",
+                      "pattern": "^[a-fA-F0-9]{24}$",
+                      "example": "65f0123456789abcdef01234"
+                    },
+                    "verificationStatus": {
+                      "type": "string",
+                      "enum": [
+                        "unverified",
+                        "review",
+                        "verified",
+                        "rejected"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/E401" },
+          "403": { "$ref": "#/components/responses/E403" },
+          "409": { "$ref": "#/components/responses/E409" }
+        }
+      }
+    },
+    "/staff/members/{id}/role": {
+      "put": {
+        "tags": [
+          "Staff"
+        ],
+        "operationId": "changeRole",
+        "summary": "Appoint or remove a moderator",
+        "description": "College admin only. Cannot modify yourself or another admin. Promotion requires verified membership.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-fA-F0-9]{24}$",
+              "example": "65f0123456789abcdef01234"
+            }
+          },
+          { "$ref": "#/components/parameters/WriteHeader" }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "role": {
+                    "type": "string",
+                    "enum": [
+                      "student",
+                      "moderator"
+                    ]
+                  }
+                },
+                "required": [
+                  "role"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "pattern": "^[a-fA-F0-9]{24}$",
+                      "example": "65f0123456789abcdef01234"
+                    },
+                    "role": {
+                      "type": "string",
+                      "enum": [
+                        "student",
+                        "moderator",
+                        "admin"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/E400" },
+          "401": { "$ref": "#/components/responses/E401" },
+          "403": { "$ref": "#/components/responses/E403" },
+          "404": { "$ref": "#/components/responses/E404" }
+        }
+      }
+    },
+    "/staff/members/pending": {
+      "get": {
+        "tags": [
+          "Staff"
+        ],
+        "operationId": "pendingMembers",
+        "summary": "List membership reviews",
+        "description": "College admin only. Check credentials in person. Use verificationRevision in the decision.",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "after",
+            "description": "Last _id from the previous page. Up to 50 rows, ascending ID.",
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-fA-F0-9]{24}$",
+              "example": "65f0123456789abcdef01234"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "name": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 100
+                      },
+                      "enrollmentNumber": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 50,
+                        "pattern": "^[a-zA-Z0-9][a-zA-Z0-9./_-]*$"
+                      },
+                      "course": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 100
+                      },
+                      "graduationYear": {
+                        "type": "integer",
+                        "description": "Current year minus 1 through current year plus 10."
+                      },
+                      "_id": {
+                        "type": "string",
+                        "pattern": "^[a-fA-F0-9]{24}$",
+                        "example": "65f0123456789abcdef01234"
+                      },
+                      "verificationStatus": {
+                        "type": "string",
+                        "enum": [
+                          "unverified",
+                          "review",
+                          "verified",
+                          "rejected"
+                        ]
+                      },
+                      "verificationRevision": {
+                        "type": "integer",
+                        "minimum": 0
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/E400" },
+          "401": { "$ref": "#/components/responses/E401" },
+          "403": { "$ref": "#/components/responses/E403" }
+        }
+      }
+    },
+    "/staff/members/{id}/verification": {
+      "put": {
+        "tags": [
+          "Staff"
+        ],
+        "operationId": "reviewMember",
+        "summary": "Decide a membership review",
+        "description": "College admin only. Send verificationRevision as revision. Reject requires a reason. Duplicate verified enrollments conflict.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-fA-F0-9]{24}$",
+              "example": "65f0123456789abcdef01234"
+            }
+          },
+          { "$ref": "#/components/parameters/WriteHeader" }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/Decision" }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "_id": {
+                      "type": "string",
+                      "pattern": "^[a-fA-F0-9]{24}$",
+                      "example": "65f0123456789abcdef01234"
+                    },
+                    "verificationStatus": {
+                      "type": "string",
+                      "enum": [
+                        "unverified",
+                        "review",
+                        "verified",
+                        "rejected"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/E400" },
+          "401": { "$ref": "#/components/responses/E401" },
+          "403": { "$ref": "#/components/responses/E403" },
+          "409": { "$ref": "#/components/responses/E409" }
+        }
+      }
+    },
+    "/staff/listings/pending": {
+      "get": {
+        "tags": [
+          "Staff"
+        ],
+        "operationId": "pendingListings",
+        "summary": "List pending listings",
+        "description": "Verified moderator or admin. Excludes your own submissions.",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "after",
+            "description": "Last _id from the previous page. Up to 50 rows, ascending ID.",
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-fA-F0-9]{24}$",
+              "example": "65f0123456789abcdef01234"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": { "$ref": "#/components/schemas/Listing" }
+                }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/E400" },
+          "401": { "$ref": "#/components/responses/E401" },
+          "403": { "$ref": "#/components/responses/E403" }
+        }
+      }
+    },
+    "/staff/listings/{id}/review": {
+      "put": {
+        "tags": [
+          "Staff"
+        ],
+        "operationId": "reviewListing",
+        "summary": "Approve or reject a listing",
+        "description": "Verified moderator or admin. Use the listing revision. Rejection requires a reason. Owners cannot review their own listings.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-fA-F0-9]{24}$",
+              "example": "65f0123456789abcdef01234"
+            }
+          },
+          { "$ref": "#/components/parameters/WriteHeader" }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/Decision" }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "_id": {
+                      "type": "string",
+                      "pattern": "^[a-fA-F0-9]{24}$",
+                      "example": "65f0123456789abcdef01234"
+                    },
+                    "moderationStatus": {
+                      "type": "string",
+                      "enum": [
+                        "pending",
+                        "approved",
+                        "rejected"
+                      ]
+                    },
+                    "revision": {
+                      "type": "integer",
+                      "minimum": 0
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/E400" },
+          "401": { "$ref": "#/components/responses/E401" },
+          "403": { "$ref": "#/components/responses/E403" },
+          "409": { "$ref": "#/components/responses/E409" }
+        }
+      }
+    },
+    "/staff/{kind}/{id}/history": {
+      "get": {
+        "tags": [
+          "Staff"
+        ],
+        "operationId": "reviewHistory",
+        "summary": "Read moderation history",
+        "description": "College admin only. Use members or listings and the corresponding document ID.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "kind",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "members",
+                "listings"
+              ]
+            }
+          },
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-fA-F0-9]{24}$",
+              "example": "65f0123456789abcdef01234"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "actor": {
+                        "type": "string",
+                        "pattern": "^[a-fA-F0-9]{24}$",
+                        "example": "65f0123456789abcdef01234"
+                      },
+                      "action": { "type": "string" },
+                      "appointmentId": {
+                        "type": "string",
+                        "pattern": "^[a-fA-F0-9]{24}$",
+                        "example": "65f0123456789abcdef01234"
+                      },
+                      "revision": {
+                        "type": "integer",
+                        "minimum": 0
+                      },
+                      "reason": { "type": "string" },
+                      "at": {
+                        "type": "string",
+                        "format": "date-time"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/E400" },
+          "401": { "$ref": "#/components/responses/E401" },
+          "403": { "$ref": "#/components/responses/E403" },
+          "404": { "$ref": "#/components/responses/E404" }
+        }
+      }
+    },
+    "/staff/issues": {
+      "get": {
+        "tags": [
+          "Staff"
+        ],
+        "operationId": "openIssues",
+        "summary": "List open issues",
+        "description": "Verified moderator or admin. Excludes exchanges you participate in. Treat report text as private.",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "after",
+            "description": "Last itemId on the previous page of up to 50.",
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-fA-F0-9]{24}$",
+              "example": "65f0123456789abcdef01234"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "itemId": {
+                        "type": "string",
+                        "pattern": "^[a-fA-F0-9]{24}$",
+                        "example": "65f0123456789abcdef01234"
+                      },
+                      "title": { "type": "string" },
+                      "appointmentId": {
+                        "type": "string",
+                        "pattern": "^[a-fA-F0-9]{24}$",
+                        "example": "65f0123456789abcdef01234"
+                      },
+                      "canCancel": { "type": "boolean" },
+                      "issue": {
+                        "type": "object",
+                        "properties": {
+                          "_id": {
+                            "type": "string",
+                            "pattern": "^[a-fA-F0-9]{24}$",
+                            "example": "65f0123456789abcdef01234"
+                          },
+                          "exchangeId": {
+                            "type": "string",
+                            "pattern": "^[a-fA-F0-9]{24}$",
+                            "example": "65f0123456789abcdef01234"
+                          },
+                          "buyer": {
+                            "type": "string",
+                            "pattern": "^[a-fA-F0-9]{24}$",
+                            "example": "65f0123456789abcdef01234"
+                          },
+                          "reporter": {
+                            "type": "string",
+                            "pattern": "^[a-fA-F0-9]{24}$",
+                            "example": "65f0123456789abcdef01234"
+                          },
+                          "description": { "type": "string" },
+                          "openedAt": {
+                            "type": "string",
+                            "format": "date-time"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/E400" },
+          "401": { "$ref": "#/components/responses/E401" },
+          "403": { "$ref": "#/components/responses/E403" }
+        }
+      }
+    },
+    "/staff/issues/{id}/resolve": {
+      "put": {
+        "tags": [
+          "Staff"
+        ],
+        "operationId": "resolveIssue",
+        "summary": "Record an issue decision",
+        "description": "Verified moderator or admin. Use issue._id. Only independent staff can resolve. Resume restores the previous step. Cancellation is only allowed before acceptance of inspection and requires listing reapproval.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-fA-F0-9]{24}$",
+              "example": "65f0123456789abcdef01234"
+            }
+          },
+          { "$ref": "#/components/parameters/WriteHeader" }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "outcome": {
+                    "type": "string",
+                    "enum": [
+                      "resume",
+                      "cancel"
+                    ]
+                  },
+                  "resolution": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 500
+                  }
+                },
+                "required": [
+                  "outcome",
+                  "resolution"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "outcome": { "type": "string" },
+                    "resolvedAt": {
+                      "type": "string",
+                      "format": "date-time"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/E400" },
+          "401": { "$ref": "#/components/responses/E401" },
+          "403": { "$ref": "#/components/responses/E403" },
+          "404": { "$ref": "#/components/responses/E404" },
+          "409": { "$ref": "#/components/responses/E409" }
+        }
+      }
+    },
+    "/items": {
+      "get": {
+        "tags": [
+          "Marketplace"
+        ],
+        "operationId": "browse",
+        "summary": "Browse approved listings",
+        "description": "Available items in your college. Searches title, description and seller name as literal text. Up to 24 results.",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "before",
+            "description": "Last item ID on the previous page. Newest IDs first.",
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-fA-F0-9]{24}$",
+              "example": "65f0123456789abcdef01234"
+            }
+          },
+          {
+            "in": "query",
+            "name": "q",
+            "description": "Search text, truncated to 100 characters.",
+            "schema": {
+              "type": "string",
+              "maxLength": 100
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": { "$ref": "#/components/schemas/Listing" }
+                }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/E400" },
+          "401": { "$ref": "#/components/responses/E401" },
+          "403": { "$ref": "#/components/responses/E403" }
+        }
+      },
+      "post": {
+        "tags": [
+          "Marketplace"
+        ],
+        "operationId": "createItem",
+        "summary": "Submit a listing",
+        "description": "Price is in INR with up to two decimal places. Zero means donation. Use multipart for an image. A moderator must approve publication.",
+        "parameters": [
+          { "$ref": "#/components/parameters/WriteHeader" }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "title": { "type": "string" },
+                  "description": { "type": "string" },
+                  "price": {
+                    "type": "number",
+                    "minimum": 0,
+                    "multipleOf": 0.01
+                  }
+                },
+                "required": [
+                  "title",
+                  "description",
+                  "price"
+                ]
+              },
+              "example": {
+                "title": "Physics textbook",
+                "description": "Second edition, lightly used",
+                "price": 350
+              }
+            },
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "title": { "type": "string" },
+                  "description": { "type": "string" },
+                  "price": {
+                    "type": "number",
+                    "minimum": 0,
+                    "multipleOf": 0.01
+                  },
+                  "image": {
+                    "type": "string",
+                    "format": "binary",
+                    "description": "One JPEG, PNG or GIF up to 5 MiB."
+                  }
+                },
+                "required": [
+                  "title",
+                  "description",
+                  "price"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Listing" }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/E400" },
+          "401": { "$ref": "#/components/responses/E401" },
+          "403": { "$ref": "#/components/responses/E403" }
+        }
+      }
+    },
+    "/items/mine": {
+      "get": {
+        "tags": [
+          "Marketplace"
+        ],
+        "operationId": "myListings",
+        "summary": "List your submissions",
+        "description": "Signed-in owners may view their history before college verification. Includes rejection reasons.",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": { "$ref": "#/components/schemas/Listing" }
+                }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/E401" },
+          "403": { "$ref": "#/components/responses/E403" }
+        }
+      }
+    },
+    "/items/claimed": {
+      "get": {
+        "tags": [
+          "Marketplace"
+        ],
+        "operationId": "claimed",
+        "summary": "List items you reserved",
+        "description": "Includes your current and completed claims.",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": { "$ref": "#/components/schemas/Listing" }
+                }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/E401" },
+          "403": { "$ref": "#/components/responses/E403" }
+        }
+      }
+    },
+    "/items/requests": {
+      "get": {
+        "tags": [
+          "Marketplace"
+        ],
+        "operationId": "requests",
+        "summary": "Read your requests and offers",
+        "description": "Up to 25 listings. Sellers see all requests for their listings. Buyers see their own. An accepted request _id becomes the exchange ID.",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "before",
+            "description": "Last item ID on the previous page. Newest IDs first.",
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-fA-F0-9]{24}$",
+              "example": "65f0123456789abcdef01234"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "itemId": {
+                        "type": "string",
+                        "pattern": "^[a-fA-F0-9]{24}$",
+                        "example": "65f0123456789abcdef01234"
+                      },
+                      "title": { "type": "string" },
+                      "seller": { "type": "boolean" },
+                      "requests": {
+                        "type": "array",
+                        "items": { "$ref": "#/components/schemas/Request" }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/E400" },
+          "401": { "$ref": "#/components/responses/E401" },
+          "403": { "$ref": "#/components/responses/E403" }
+        }
+      }
+    },
+    "/items/{id}": {
+      "get": {
+        "tags": [
+          "Marketplace"
+        ],
+        "operationId": "listing",
+        "summary": "Get an available listing",
+        "description": "Only approved listings in your college. Use the returned revision when submitting a request.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-fA-F0-9]{24}$",
+              "example": "65f0123456789abcdef01234"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Listing" }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/E400" },
+          "401": { "$ref": "#/components/responses/E401" },
+          "403": { "$ref": "#/components/responses/E403" },
+          "404": { "$ref": "#/components/responses/E404" }
+        }
+      },
+      "put": {
+        "tags": [
+          "Marketplace"
+        ],
+        "operationId": "editListing",
+        "summary": "Edit your listing",
+        "description": "Send at least one change. Edits increment revision and return the listing to review. Reserved items are locked. The received status is only for legacy claims without reservations.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-fA-F0-9]{24}$",
+              "example": "65f0123456789abcdef01234"
+            }
+          },
+          { "$ref": "#/components/parameters/WriteHeader" }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "title": { "type": "string" },
+                  "description": { "type": "string" },
+                  "price": {
+                    "type": "number",
+                    "minimum": 0,
+                    "multipleOf": 0.01
+                  },
+                  "status": {
+                    "type": "string",
+                    "enum": [
+                      "received"
+                    ]
+                  }
+                }
+              },
+              "example": {
+                "price": 300
+              }
+            },
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "title": { "type": "string" },
+                  "description": { "type": "string" },
+                  "price": {
+                    "type": "number",
+                    "minimum": 0,
+                    "multipleOf": 0.01
+                  },
+                  "status": {
+                    "type": "string",
+                    "enum": [
+                      "received"
+                    ]
+                  },
+                  "image": {
+                    "type": "string",
+                    "format": "binary",
+                    "description": "One JPEG, PNG or GIF up to 5 MiB."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Listing" }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/E400" },
+          "401": { "$ref": "#/components/responses/E401" },
+          "403": { "$ref": "#/components/responses/E403" },
+          "404": { "$ref": "#/components/responses/E404" },
+          "409": { "$ref": "#/components/responses/E409" }
+        }
+      }
+    },
+    "/items/{id}/requests": {
+      "post": {
+        "tags": [
+          "Marketplace"
+        ],
+        "operationId": "makeRequest",
+        "summary": "Request an item",
+        "description": "Use the current revision. Omit amount for asking price or donations. One request per buyer per revision. Sellers cannot request their own items.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-fA-F0-9]{24}$",
+              "example": "65f0123456789abcdef01234"
+            }
+          },
+          { "$ref": "#/components/parameters/WriteHeader" }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "revision": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "amount": {
+                    "type": "number",
+                    "minimum": 0.01,
+                    "multipleOf": 0.01
+                  }
+                },
+                "required": [
+                  "revision"
+                ]
+              },
+              "example": {
+                "revision": 0,
+                "amount": 300
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "requestId": {
+                      "type": "string",
+                      "pattern": "^[a-fA-F0-9]{24}$",
+                      "example": "65f0123456789abcdef01234"
+                    },
+                    "version": { "type": "integer" },
+                    "amount": {
+                      "type": "number",
+                      "minimum": 0,
+                      "multipleOf": 0.01
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/E400" },
+          "401": { "$ref": "#/components/responses/E401" },
+          "403": { "$ref": "#/components/responses/E403" },
+          "409": { "$ref": "#/components/responses/E409" }
+        }
+      }
+    },
+    "/items/{id}/requests/{requestId}": {
+      "put": {
+        "tags": [
+          "Marketplace"
+        ],
+        "operationId": "respond",
+        "summary": "Respond to an offer or cancel a reservation",
+        "description": "Use the latest offer version. Only the recipient may accept or counter. No bargaining on donations. Seller declines, buyer withdraws. Either may cancel before a booked slot starts or the scheduling deadline expires. Acceptance puts competing requests on standby.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-fA-F0-9]{24}$",
+              "example": "65f0123456789abcdef01234"
+            }
+          },
+          {
+            "in": "path",
+            "name": "requestId",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-fA-F0-9]{24}$",
+              "example": "65f0123456789abcdef01234"
+            }
+          },
+          { "$ref": "#/components/parameters/WriteHeader" }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "action": {
+                        "type": "string",
+                        "enum": [
+                          "counter"
+                        ]
+                      },
+                      "version": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 5
+                      },
+                      "amount": {
+                        "type": "number",
+                        "minimum": 0.01,
+                        "multipleOf": 0.01
+                      }
+                    },
+                    "required": [
+                      "action",
+                      "version",
+                      "amount"
+                    ]
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "action": {
+                        "type": "string",
+                        "enum": [
+                          "accept",
+                          "withdraw",
+                          "decline",
+                          "cancel"
+                        ]
+                      },
+                      "version": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 5
+                      }
+                    },
+                    "required": [
+                      "action",
+                      "version"
+                    ]
+                  }
+                ]
+              },
+              "example": {
+                "action": "accept",
+                "version": 1
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "state": { "type": "string" },
+                    "agreedPrice": {
+                      "type": "number",
+                      "minimum": 0,
+                      "multipleOf": 0.01
+                    },
+                    "expiresAt": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "version": { "type": "integer" },
+                    "amount": {
+                      "type": "number",
+                      "minimum": 0,
+                      "multipleOf": 0.01
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/E400" },
+          "401": { "$ref": "#/components/responses/E401" },
+          "403": { "$ref": "#/components/responses/E403" },
+          "404": { "$ref": "#/components/responses/E404" },
+          "409": { "$ref": "#/components/responses/E409" }
+        }
+      }
+    },
+    "/items/{id}/claim": {
+      "put": {
+        "tags": [
+          "Marketplace"
+        ],
+        "operationId": "legacyClaim",
+        "summary": "Retired direct claim",
+        "description": "Always returns 410 for a verified member with a valid item ID. Use requests instead.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-fA-F0-9]{24}$",
+              "example": "65f0123456789abcdef01234"
+            }
+          },
+          { "$ref": "#/components/parameters/WriteHeader" }
+        ],
+        "responses": {
+          "400": { "$ref": "#/components/responses/E400" },
+          "401": { "$ref": "#/components/responses/E401" },
+          "403": { "$ref": "#/components/responses/E403" },
+          "410": { "$ref": "#/components/responses/E410" }
+        },
+        "deprecated": true
+      }
+    },
+    "/desks": {
+      "get": {
+        "tags": [
+          "Desks"
+        ],
+        "operationId": "desks",
+        "summary": "List handover desks",
+        "description": "Operating hours use the desk time zone.",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": { "$ref": "#/components/schemas/Desk" }
+                }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/E401" },
+          "403": { "$ref": "#/components/responses/E403" }
+        }
+      },
+      "post": {
+        "tags": [
+          "Desks"
+        ],
+        "operationId": "createDesk",
+        "summary": "Create a handover desk",
+        "description": "College admin only. Weekdays run Monday (1) to Sunday (7). Choose a unique name and 24-hour local opening and closing times.",
+        "parameters": [
+          { "$ref": "#/components/parameters/WriteHeader" }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 80
+                  },
+                  "location": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  },
+                  "weekdays": {
+                    "type": "array",
+                    "items": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 7
+                    },
+                    "minItems": 1,
+                    "maxItems": 7,
+                    "uniqueItems": true
+                  },
+                  "opensAt": {
+                    "type": "string",
+                    "example": "09:00"
+                  },
+                  "closesAt": {
+                    "type": "string",
+                    "example": "17:00"
+                  },
+                  "timeZone": {
+                    "type": "string",
+                    "default": "Asia/Kolkata"
+                  }
+                },
+                "required": [
+                  "name",
+                  "location",
+                  "weekdays",
+                  "opensAt",
+                  "closesAt"
+                ]
+              },
+              "example": {
+                "name": "Library",
+                "location": "Main lobby",
+                "weekdays": [
+                  1,
+                  2,
+                  3,
+                  4,
+                  5
+                ],
+                "opensAt": "09:00",
+                "closesAt": "17:00",
+                "timeZone": "Asia/Kolkata"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Desk" }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/E400" },
+          "401": { "$ref": "#/components/responses/E401" },
+          "403": { "$ref": "#/components/responses/E403" },
+          "409": { "$ref": "#/components/responses/E409" }
+        }
+      }
+    },
+    "/desks/{id}/slots": {
+      "get": {
+        "tags": [
+          "Desks"
+        ],
+        "operationId": "slots",
+        "summary": "List upcoming desk slots",
+        "description": "Remaining capacity is advisory until booking succeeds.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-fA-F0-9]{24}$",
+              "example": "65f0123456789abcdef01234"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": { "$ref": "#/components/schemas/Slot" }
+                }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/E400" },
+          "401": { "$ref": "#/components/responses/E401" },
+          "403": { "$ref": "#/components/responses/E403" },
+          "404": { "$ref": "#/components/responses/E404" }
+        }
+      },
+      "post": {
+        "tags": [
+          "Desks"
+        ],
+        "operationId": "publishSlot",
+        "summary": "Publish a staffed slot",
+        "description": "College admin only. Use future UTC times at whole minutes, ending in Z. Must fit a single local business day without overlap.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-fA-F0-9]{24}$",
+              "example": "65f0123456789abcdef01234"
+            }
+          },
+          { "$ref": "#/components/parameters/WriteHeader" }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "startsAt": {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  "endsAt": {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  "capacity": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 100
+                  }
+                },
+                "required": [
+                  "startsAt",
+                  "endsAt",
+                  "capacity"
+                ]
+              },
+              "example": {
+                "startsAt": "2030-01-07T04:00:00Z",
+                "endsAt": "2030-01-07T04:30:00Z",
+                "capacity": 2
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Slot" }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/E400" },
+          "401": { "$ref": "#/components/responses/E401" },
+          "403": { "$ref": "#/components/responses/E403" },
+          "404": { "$ref": "#/components/responses/E404" },
+          "409": { "$ref": "#/components/responses/E409" }
+        }
+      }
+    },
+    "/desks/{id}/appointments": {
+      "get": {
+        "tags": [
+          "Desks"
+        ],
+        "operationId": "deskSchedule",
+        "summary": "Read the staffed schedule",
+        "description": "Verified moderator or admin. Next 24 hours and unresolved earlier appointments. Your own transactions are excluded.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-fA-F0-9]{24}$",
+              "example": "65f0123456789abcdef01234"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "appointment": { "$ref": "#/components/schemas/Appointment" },
+                      "frozen": { "type": "boolean" },
+                      "title": { "type": "string" },
+                      "seller": { "type": "string" },
+                      "buyer": { "type": "string" },
+                      "buyerAt": {
+                        "type": "string",
+                        "format": "date-time"
+                      },
+                      "sellerAt": {
+                        "type": "string",
+                        "format": "date-time"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/E400" },
+          "401": { "$ref": "#/components/responses/E401" },
+          "403": { "$ref": "#/components/responses/E403" }
+        }
+      }
+    },
+    "/exchanges/{id}/appointments": {
+      "get": {
+        "tags": [
+          "Exchanges"
+        ],
+        "operationId": "schedule",
+        "summary": "View booking and seller availability",
+        "description": "Buyer or seller. Use the accepted request ID. A null appointment means no slot is booked.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-fA-F0-9]{24}$",
+              "example": "65f0123456789abcdef01234"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "appointment": {
+                      "type": "object",
+                      "properties": {
+                        "_id": {
+                          "type": "string",
+                          "pattern": "^[a-fA-F0-9]{24}$",
+                          "example": "65f0123456789abcdef01234"
+                        },
+                        "deskId": {
+                          "type": "string",
+                          "pattern": "^[a-fA-F0-9]{24}$",
+                          "example": "65f0123456789abcdef01234"
+                        },
+                        "slotId": {
+                          "type": "string",
+                          "pattern": "^[a-fA-F0-9]{24}$",
+                          "example": "65f0123456789abcdef01234"
+                        },
+                        "seat": { "type": "integer" },
+                        "startsAt": {
+                          "type": "string",
+                          "format": "date-time"
+                        },
+                        "endsAt": {
+                          "type": "string",
+                          "format": "date-time"
+                        }
+                      },
+                      "nullable": true
+                    },
+                    "slotIds": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "pattern": "^[a-fA-F0-9]{24}$",
+                        "example": "65f0123456789abcdef01234"
+                      }
+                    },
+                    "frozen": { "type": "boolean" },
+                    "scheduleBy": {
+                      "type": "string",
+                      "format": "date-time",
+                      "nullable": true
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/E400" },
+          "401": { "$ref": "#/components/responses/E401" },
+          "403": { "$ref": "#/components/responses/E403" },
+          "404": { "$ref": "#/components/responses/E404" }
+        }
+      },
+      "post": {
+        "tags": [
+          "Exchanges"
+        ],
+        "operationId": "book",
+        "summary": "Book or move an appointment",
+        "description": "Buyer only. Select a proposed slot. Include previousId with the current appointment _id to move a booking before it starts. A failed move preserves the original seat.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-fA-F0-9]{24}$",
+              "example": "65f0123456789abcdef01234"
+            }
+          },
+          { "$ref": "#/components/parameters/WriteHeader" }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "slotId": {
+                    "type": "string",
+                    "pattern": "^[a-fA-F0-9]{24}$",
+                    "example": "65f0123456789abcdef01234"
+                  },
+                  "previousId": {
+                    "type": "string",
+                    "pattern": "^[a-fA-F0-9]{24}$",
+                    "example": "65f0123456789abcdef01234"
+                  }
+                },
+                "required": [
+                  "slotId"
+                ]
+              },
+              "example": {
+                "slotId": "65f0123456789abcdef01234"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Existing booking returned on retry.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Appointment" }
+              }
+            }
+          },
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Appointment" }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/E400" },
+          "401": { "$ref": "#/components/responses/E401" },
+          "403": { "$ref": "#/components/responses/E403" },
+          "404": { "$ref": "#/components/responses/E404" },
+          "409": { "$ref": "#/components/responses/E409" }
+        }
+      }
+    },
+    "/exchanges/{id}/availability": {
+      "put": {
+        "tags": [
+          "Exchanges"
+        ],
+        "operationId": "proposeSlots",
+        "summary": "Replace proposed slots",
+        "description": "Seller only. Choose future slots in the same college. An existing booking is preserved.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-fA-F0-9]{24}$",
+              "example": "65f0123456789abcdef01234"
+            }
+          },
+          { "$ref": "#/components/parameters/WriteHeader" }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "slotIds": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "pattern": "^[a-fA-F0-9]{24}$",
+                      "example": "65f0123456789abcdef01234"
+                    },
+                    "minItems": 1,
+                    "maxItems": 20,
+                    "uniqueItems": true
+                  }
+                },
+                "required": [
+                  "slotIds"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "slotIds": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "pattern": "^[a-fA-F0-9]{24}$",
+                        "example": "65f0123456789abcdef01234"
+                      },
+                      "minItems": 1,
+                      "maxItems": 20,
+                      "uniqueItems": true
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/E400" },
+          "401": { "$ref": "#/components/responses/E401" },
+          "403": { "$ref": "#/components/responses/E403" },
+          "404": { "$ref": "#/components/responses/E404" }
+        }
+      }
+    },
+    "/exchanges/{id}/issues": {
+      "post": {
+        "tags": [
+          "Exchanges"
+        ],
+        "operationId": "report",
+        "summary": "Report a problem and freeze an exchange",
+        "description": "Buyer or seller. Stops expiry, cancellation, scheduling and handover. Do not include credentials or financial details.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-fA-F0-9]{24}$",
+              "example": "65f0123456789abcdef01234"
+            }
+          },
+          { "$ref": "#/components/parameters/WriteHeader" }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "description": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 1000
+                  }
+                },
+                "required": [
+                  "description"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "issueId": {
+                      "type": "string",
+                      "pattern": "^[a-fA-F0-9]{24}$",
+                      "example": "65f0123456789abcdef01234"
+                    },
+                    "openedAt": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "frozen": { "type": "boolean" }
+                  }
+                }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/E400" },
+          "401": { "$ref": "#/components/responses/E401" },
+          "403": { "$ref": "#/components/responses/E403" },
+          "404": { "$ref": "#/components/responses/E404" },
+          "409": { "$ref": "#/components/responses/E409" }
+        }
+      },
+      "get": {
+        "tags": [
+          "Exchanges"
+        ],
+        "operationId": "issues",
+        "summary": "Read exchange issue history",
+        "description": "Participants see decisions. Only the reporter sees the original description here.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-fA-F0-9]{24}$",
+              "example": "65f0123456789abcdef01234"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": { "$ref": "#/components/schemas/Issue" }
+                }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/E400" },
+          "401": { "$ref": "#/components/responses/E401" },
+          "403": { "$ref": "#/components/responses/E403" },
+          "404": { "$ref": "#/components/responses/E404" }
+        }
+      }
+    },
+    "/appointments/{id}": {
+      "get": {
+        "tags": [
+          "Handover"
+        ],
+        "operationId": "summary",
+        "summary": "View handover progress or receipt",
+        "description": "Use the appointment ID. Participants and local staff can read active progress. Only the participants can read a completed record.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-fA-F0-9]{24}$",
+              "example": "65f0123456789abcdef01234"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Handover" }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/E400" },
+          "401": { "$ref": "#/components/responses/E401" },
+          "403": { "$ref": "#/components/responses/E403" },
+          "404": { "$ref": "#/components/responses/E404" }
+        }
+      }
+    },
+    "/appointments/{id}/pass": {
+      "post": {
+        "tags": [
+          "Handover"
+        ],
+        "operationId": "pass",
+        "summary": "Get your one-time check-in pass",
+        "description": "Participants only during the slot. Expires after five minutes or at slot end. Reissuing replaces the previous code.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-fA-F0-9]{24}$",
+              "example": "65f0123456789abcdef01234"
+            }
+          },
+          { "$ref": "#/components/parameters/WriteHeader" }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "side": {
+                      "type": "string",
+                      "enum": [
+                        "buyer",
+                        "seller"
+                      ]
+                    },
+                    "code": { "type": "string" },
+                    "expiresAt": {
+                      "type": "string",
+                      "format": "date-time"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/E400" },
+          "401": { "$ref": "#/components/responses/E401" },
+          "403": { "$ref": "#/components/responses/E403" },
+          "404": { "$ref": "#/components/responses/E404" },
+          "409": { "$ref": "#/components/responses/E409" }
+        }
+      }
+    },
+    "/appointments/{id}/check-ins": {
+      "post": {
+        "tags": [
+          "Handover"
+        ],
+        "operationId": "checkIn",
+        "summary": "Check in a participant",
+        "description": "Verified moderator or admin. You cannot supervise your own transaction. Provide either their code or an audited manual reason after confirming identity in person.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-fA-F0-9]{24}$",
+              "example": "65f0123456789abcdef01234"
+            }
+          },
+          { "$ref": "#/components/parameters/WriteHeader" }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "side": {
+                        "type": "string",
+                        "enum": [
+                          "buyer",
+                          "seller"
+                        ]
+                      },
+                      "code": {
+                        "type": "string",
+                        "pattern": "^[a-fA-F0-9]{32}$"
+                      }
+                    },
+                    "required": [
+                      "side",
+                      "code"
+                    ]
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "side": {
+                        "type": "string",
+                        "enum": [
+                          "buyer",
+                          "seller"
+                        ]
+                      },
+                      "manualReason": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 300
+                      }
+                    },
+                    "required": [
+                      "side",
+                      "manualReason"
+                    ]
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "side": {
+                      "type": "string",
+                      "enum": [
+                        "buyer",
+                        "seller"
+                      ]
+                    },
+                    "checkedInAt": {
+                      "type": "string",
+                      "format": "date-time"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/E400" },
+          "401": { "$ref": "#/components/responses/E401" },
+          "403": { "$ref": "#/components/responses/E403" },
+          "409": { "$ref": "#/components/responses/E409" }
+        }
+      }
+    },
+    "/appointments/{id}/inspection": {
+      "post": {
+        "tags": [
+          "Handover"
+        ],
+        "operationId": "inspect",
+        "summary": "Accept or decline inspection",
+        "description": "Buyer only after both check-ins. A decline requires a reason and hides the item pending correction.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-fA-F0-9]{24}$",
+              "example": "65f0123456789abcdef01234"
+            }
+          },
+          { "$ref": "#/components/parameters/WriteHeader" }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "accepted": {
+                        "type": "boolean",
+                        "enum": [
+                          true
+                        ]
+                      }
+                    },
+                    "required": [
+                      "accepted"
+                    ]
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "accepted": {
+                        "type": "boolean",
+                        "enum": [
+                          false
+                        ]
+                      },
+                      "reason": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 300
+                      }
+                    },
+                    "required": [
+                      "accepted",
+                      "reason"
+                    ]
+                  }
+                ]
+              },
+              "example": {
+                "accepted": true
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "accepted": { "type": "boolean" }
+                  }
+                }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/E400" },
+          "401": { "$ref": "#/components/responses/E401" },
+          "403": { "$ref": "#/components/responses/E403" },
+          "409": { "$ref": "#/components/responses/E409" }
+        }
+      }
+    },
+    "/appointments/{id}/payment": {
+      "post": {
+        "tags": [
+          "Handover"
+        ],
+        "operationId": "payment",
+        "summary": "Acknowledge offline payment",
+        "description": "Seller only, after inspection. Confirm actual receipt independently. No payment gateway. Skip this step for donations.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-fA-F0-9]{24}$",
+              "example": "65f0123456789abcdef01234"
+            }
+          },
+          { "$ref": "#/components/parameters/WriteHeader" }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "next": {
+                      "type": "string",
+                      "enum": [
+                        "possession"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/E400" },
+          "401": { "$ref": "#/components/responses/E401" },
+          "403": { "$ref": "#/components/responses/E403" },
+          "409": { "$ref": "#/components/responses/E409" }
+        }
+      }
+    },
+    "/appointments/{id}/possession": {
+      "post": {
+        "tags": [
+          "Handover"
+        ],
+        "operationId": "possession",
+        "summary": "Confirm possession",
+        "description": "Buyer only after taking the item. Sales require seller payment acknowledgment.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-fA-F0-9]{24}$",
+              "example": "65f0123456789abcdef01234"
+            }
+          },
+          { "$ref": "#/components/parameters/WriteHeader" }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "next": {
+                      "type": "string",
+                      "enum": [
+                        "close"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/E400" },
+          "401": { "$ref": "#/components/responses/E401" },
+          "403": { "$ref": "#/components/responses/E403" },
+          "409": { "$ref": "#/components/responses/E409" }
+        }
+      }
+    },
+    "/appointments/{id}/close": {
+      "post": {
+        "tags": [
+          "Handover"
+        ],
+        "operationId": "close",
+        "summary": "Complete a handover",
+        "description": "Verified moderator or admin. You cannot supervise your own transaction. Requires all preceding acknowledgments. Returns a private record reference.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-fA-F0-9]{24}$",
+              "example": "65f0123456789abcdef01234"
+            }
+          },
+          { "$ref": "#/components/parameters/WriteHeader" }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "reference": {
+                      "type": "string",
+                      "pattern": "^[a-fA-F0-9]{24}$",
+                      "example": "65f0123456789abcdef01234"
+                    },
+                    "completedAt": {
+                      "type": "string",
+                      "format": "date-time"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/E400" },
+          "401": { "$ref": "#/components/responses/E401" },
+          "403": { "$ref": "#/components/responses/E403" },
+          "409": { "$ref": "#/components/responses/E409" }
+        }
+      }
+    },
+    "/appointments/{id}/no-show": {
+      "post": {
+        "tags": [
+          "Handover"
+        ],
+        "operationId": "noShow",
+        "summary": "Record incomplete attendance",
+        "description": "Verified moderator or admin. You cannot supervise your own transaction. Only after the slot ends with at least one participant absent. Releases the item.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-fA-F0-9]{24}$",
+              "example": "65f0123456789abcdef01234"
+            }
+          },
+          { "$ref": "#/components/parameters/WriteHeader" }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "state": { "type": "string" }
+                  }
+                }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/E400" },
+          "401": { "$ref": "#/components/responses/E401" },
+          "403": { "$ref": "#/components/responses/E403" },
+          "409": { "$ref": "#/components/responses/E409" }
+        }
+      }
+    },
+    "/staff": {
+      "get": {
+        "tags": [
+          "Staff"
+        ],
+        "operationId": "directory",
+        "summary": "List college staff",
+        "description": "Verified moderator or admin. Returns verified moderators and administrators.",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "_id": {
+                        "type": "string",
+                        "pattern": "^[a-fA-F0-9]{24}$",
+                        "example": "65f0123456789abcdef01234"
+                      },
+                      "name": { "type": "string" },
+                      "role": {
+                        "type": "string",
+                        "enum": [
+                          "student",
+                          "moderator",
+                          "admin"
+                        ]
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/E401" },
+          "403": { "$ref": "#/components/responses/E403" }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "session": {
+        "type": "apiKey",
+        "in": "cookie",
+        "name": "passiton",
+        "description": "HTTP-only cookie set on successful OTP verification and enrollment. The browser sends it automatically."
+      }
+    },
+    "parameters": {
+      "WriteHeader": {
+        "in": "header",
+        "name": "X-PassItOn",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "enum": [
+            "1"
+          ],
+          "default": "1"
+        }
+      }
+    },
+    "responses": {
+      "E400": {
+        "description": "Invalid input or malformed identifier.",
+        "content": {
+          "application/json": {
+            "schema": { "$ref": "#/components/schemas/Error" }
+          },
+          "text/plain": {
+            "schema": { "type": "string" }
+          }
+        }
+      },
+      "E401": {
+        "description": "Session missing, expired or for the wrong stage.",
+        "content": {
+          "application/json": {
+            "schema": { "$ref": "#/components/schemas/Error" }
+          },
+          "text/plain": {
+            "schema": { "type": "string" }
+          }
+        }
+      },
+      "E403": {
+        "description": "Permission denied, membership unverified or X-PassItOn missing.",
+        "content": {
+          "application/json": {
+            "schema": { "$ref": "#/components/schemas/Error" }
+          },
+          "text/plain": {
+            "schema": { "type": "string" }
+          }
+        }
+      },
+      "E404": {
+        "description": "Not found or outside your access scope.",
+        "content": {
+          "application/json": {
+            "schema": { "$ref": "#/components/schemas/Error" }
+          },
+          "text/plain": {
+            "schema": { "type": "string" }
+          }
+        }
+      },
+      "E409": {
+        "description": "State changed or action unavailable. Refresh before retrying.",
+        "content": {
+          "application/json": {
+            "schema": { "$ref": "#/components/schemas/Error" }
+          },
+          "text/plain": {
+            "schema": { "type": "string" }
+          }
+        }
+      },
+      "E410": {
+        "description": "Direct claims are retired. Submit a request.",
+        "content": {
+          "application/json": {
+            "schema": { "$ref": "#/components/schemas/Error" }
+          },
+          "text/plain": {
+            "schema": { "type": "string" }
+          }
+        }
+      },
+      "E429": {
+        "description": "OTP cooldown or hourly limit reached.",
+        "content": {
+          "application/json": {
+            "schema": { "$ref": "#/components/schemas/Error" }
+          },
+          "text/plain": {
+            "schema": { "type": "string" }
+          }
+        }
+      },
+      "E503": {
+        "description": "Email delivery unavailable.",
+        "content": {
+          "application/json": {
+            "schema": { "$ref": "#/components/schemas/Error" }
+          },
+          "text/plain": {
+            "schema": { "type": "string" }
+          }
+        }
+      }
+    },
+    "schemas": {
+      "Profile": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          },
+          "collegeId": {
+            "type": "string",
+            "pattern": "^[a-fA-F0-9]{24}$",
+            "example": "65f0123456789abcdef01234"
+          },
+          "course": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          },
+          "graduationYear": {
+            "type": "integer",
+            "description": "Current year minus 1 through current year plus 10."
+          },
+          "_id": {
+            "type": "string",
+            "pattern": "^[a-fA-F0-9]{24}$",
+            "example": "65f0123456789abcdef01234"
+          },
+          "id": {
+            "type": "string",
+            "pattern": "^[a-fA-F0-9]{24}$",
+            "example": "65f0123456789abcdef01234"
+          },
+          "email": { "type": "string" },
+          "college": { "type": "string" },
+          "role": {
+            "type": "string",
+            "enum": [
+              "student",
+              "moderator",
+              "admin"
+            ]
+          },
+          "verificationStatus": {
+            "type": "string",
+            "enum": [
+              "unverified",
+              "review",
+              "verified",
+              "rejected"
+            ]
+          },
+          "verificationReason": { "type": "string" }
+        }
+      },
+      "Listing": {
+        "type": "object",
+        "properties": {
+          "title": { "type": "string" },
+          "description": { "type": "string" },
+          "price": {
+            "type": "number",
+            "minimum": 0,
+            "multipleOf": 0.01
+          },
+          "_id": {
+            "type": "string",
+            "pattern": "^[a-fA-F0-9]{24}$",
+            "example": "65f0123456789abcdef01234"
+          },
+          "collegeId": {
+            "type": "string",
+            "pattern": "^[a-fA-F0-9]{24}$",
+            "example": "65f0123456789abcdef01234"
+          },
+          "owner": {
+            "type": "string",
+            "pattern": "^[a-fA-F0-9]{24}$",
+            "example": "65f0123456789abcdef01234"
+          },
+          "ownerName": { "type": "string" },
+          "imageUrl": { "type": "string" },
+          "status": {
+            "type": "string",
+            "enum": [
+              "available",
+              "claimed",
+              "frozen",
+              "received"
+            ]
+          },
+          "moderationStatus": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "approved",
+              "rejected"
+            ]
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "rejectionReason": { "type": "string" },
+          "claimedBy": {
+            "type": "string",
+            "pattern": "^[a-fA-F0-9]{24}$",
+            "example": "65f0123456789abcdef01234",
+            "nullable": true
+          },
+          "claimedByName": { "type": "string" },
+          "reservationId": {
+            "type": "string",
+            "pattern": "^[a-fA-F0-9]{24}$",
+            "example": "65f0123456789abcdef01234"
+          },
+          "agreedPrice": {
+            "type": "number",
+            "minimum": 0,
+            "multipleOf": 0.01
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "appointment": { "$ref": "#/components/schemas/Appointment" },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "Request": {
+        "type": "object",
+        "properties": {
+          "_id": {
+            "type": "string",
+            "pattern": "^[a-fA-F0-9]{24}$",
+            "example": "65f0123456789abcdef01234"
+          },
+          "buyer": {
+            "type": "string",
+            "pattern": "^[a-fA-F0-9]{24}$",
+            "example": "65f0123456789abcdef01234"
+          },
+          "buyerName": { "type": "string" },
+          "revision": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "version": { "type": "integer" },
+          "state": {
+            "type": "string",
+            "enum": [
+              "open",
+              "standby",
+              "closed",
+              "accepted",
+              "withdrawn",
+              "declined",
+              "expired",
+              "cancelled",
+              "completed",
+              "no-show",
+              "rejected"
+            ]
+          },
+          "offers": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "author": {
+                  "type": "string",
+                  "pattern": "^[a-fA-F0-9]{24}$",
+                  "example": "65f0123456789abcdef01234"
+                },
+                "amount": {
+                  "type": "number",
+                  "minimum": 0,
+                  "multipleOf": 0.01
+                },
+                "at": {
+                  "type": "string",
+                  "format": "date-time"
+                }
+              }
+            }
+          },
+          "acceptedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "endedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "appointmentId": {
+            "type": "string",
+            "pattern": "^[a-fA-F0-9]{24}$",
+            "example": "65f0123456789abcdef01234"
+          },
+          "frozen": { "type": "boolean" }
+        }
+      },
+      "Decision": {
+        "oneOf": [
+          {
+            "type": "object",
+            "properties": {
+              "action": {
+                "type": "string",
+                "enum": [
+                  "approve"
+                ]
+              },
+              "revision": {
+                "type": "integer",
+                "minimum": 0
+              }
+            },
+            "required": [
+              "action",
+              "revision"
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "action": {
+                "type": "string",
+                "enum": [
+                  "reject"
+                ]
+              },
+              "revision": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "reason": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 500
+              }
+            },
+            "required": [
+              "action",
+              "revision",
+              "reason"
+            ]
+          }
+        ],
+        "example": {
+          "action": "approve",
+          "revision": 0
+        }
+      },
+      "Desk": {
+        "type": "object",
+        "properties": {
+          "_id": {
+            "type": "string",
+            "pattern": "^[a-fA-F0-9]{24}$",
+            "example": "65f0123456789abcdef01234"
+          },
+          "collegeId": {
+            "type": "string",
+            "pattern": "^[a-fA-F0-9]{24}$",
+            "example": "65f0123456789abcdef01234"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "location": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "weekdays": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 7
+            },
+            "minItems": 1,
+            "maxItems": 7,
+            "uniqueItems": true
+          },
+          "opensAt": {
+            "type": "string",
+            "example": "09:00"
+          },
+          "closesAt": {
+            "type": "string",
+            "example": "17:00"
+          },
+          "timeZone": {
+            "type": "string",
+            "default": "Asia/Kolkata"
+          }
+        }
+      },
+      "Slot": {
+        "type": "object",
+        "properties": {
+          "_id": {
+            "type": "string",
+            "pattern": "^[a-fA-F0-9]{24}$",
+            "example": "65f0123456789abcdef01234"
+          },
+          "startsAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "endsAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "capacity": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100
+          },
+          "remaining": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      },
+      "Appointment": {
+        "type": "object",
+        "properties": {
+          "_id": {
+            "type": "string",
+            "pattern": "^[a-fA-F0-9]{24}$",
+            "example": "65f0123456789abcdef01234"
+          },
+          "deskId": {
+            "type": "string",
+            "pattern": "^[a-fA-F0-9]{24}$",
+            "example": "65f0123456789abcdef01234"
+          },
+          "slotId": {
+            "type": "string",
+            "pattern": "^[a-fA-F0-9]{24}$",
+            "example": "65f0123456789abcdef01234"
+          },
+          "seat": { "type": "integer" },
+          "startsAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "endsAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "Handover": {
+        "type": "object",
+        "properties": {
+          "reference": {
+            "type": "string",
+            "pattern": "^[a-fA-F0-9]{24}$",
+            "example": "65f0123456789abcdef01234"
+          },
+          "exchangeId": {
+            "type": "string",
+            "pattern": "^[a-fA-F0-9]{24}$",
+            "example": "65f0123456789abcdef01234"
+          },
+          "itemId": {
+            "type": "string",
+            "pattern": "^[a-fA-F0-9]{24}$",
+            "example": "65f0123456789abcdef01234"
+          },
+          "title": { "type": "string" },
+          "buyer": { "type": "string" },
+          "seller": { "type": "string" },
+          "deskId": {
+            "type": "string",
+            "pattern": "^[a-fA-F0-9]{24}$",
+            "example": "65f0123456789abcdef01234"
+          },
+          "startsAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "endsAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "agreedPrice": {
+            "type": "number",
+            "minimum": 0,
+            "multipleOf": 0.01
+          },
+          "next": {
+            "type": "string",
+            "enum": [
+              "frozen",
+              "check-in",
+              "inspection",
+              "payment",
+              "possession",
+              "close",
+              "completed"
+            ]
+          },
+          "buyerAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "sellerAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "inspectedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "paymentAcknowledgedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "possessionConfirmedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "completedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "Issue": {
+        "type": "object",
+        "properties": {
+          "issueId": {
+            "type": "string",
+            "pattern": "^[a-fA-F0-9]{24}$",
+            "example": "65f0123456789abcdef01234"
+          },
+          "openedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "description": { "type": "string" },
+          "outcome": {
+            "type": "string",
+            "enum": [
+              "resume",
+              "cancel"
+            ]
+          },
+          "resolution": { "type": "string" },
+          "resolvedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "Error": {
+        "type": "object",
+        "properties": {
+          "message": { "type": "string" }
+        }
+      }
+    }
+  }
+}
