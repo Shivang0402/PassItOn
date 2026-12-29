@@ -39,6 +39,15 @@ const ItemSchema = new mongoose.Schema(
       default: "available",
     },
     requests: { type: [RequestSchema], select: false, default: undefined },
+    proposedSlots: { type: [mongoose.Schema.Types.ObjectId], default: undefined, select: false },
+    appointment: new mongoose.Schema({
+      _id: { type: mongoose.Schema.Types.ObjectId, required: true },
+      deskId: { type: mongoose.Schema.Types.ObjectId, required: true },
+      slotId: { type: mongoose.Schema.Types.ObjectId, required: true },
+      seat: { type: Number, required: true },
+      startsAt: { type: Date, required: true },
+      endsAt: { type: Date, required: true },
+    }),
     reservationId: mongoose.Schema.Types.ObjectId,
     expiresAt: Date,
     agreedPrice: Number,
@@ -56,6 +65,12 @@ ItemSchema.index({ collegeId: 1, status: 1, moderationStatus: 1, _id: -1 });
 
 ItemSchema.index({ status: 1, expiresAt: 1 });
 ItemSchema.index({ collegeId: 1, "requests.buyer": 1 });
+
+// One document per reserved listing, one exclusive seat per appointment.
+ItemSchema.index({ "appointment.slotId": 1, "appointment.seat": 1 }, {
+  unique: true, partialFilterExpression: { "appointment.slotId": { $exists: true } },
+});
+ItemSchema.index({ collegeId: 1, reservationId: 1 });
 
 // In a type, "typeof" reads the schema type so Mongoose can infer the fields.
 export type ItemRecord = InferSchemaType<typeof ItemSchema>;
