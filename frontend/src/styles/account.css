@@ -1,0 +1,93 @@
+.line {
+  padding: 18px;
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  min-width: 0;
+}
+.line h3 {
+  margin-bottom: 5px;
+}
+.thumb {
+  width: 74px;
+  height: 66px;
+  border-radius: 9px;
+  object-fit: cover;
+  background: var(--pale);
+}
+.grow {
+  flex: 1 1 190px;
+  min-width: 0;
+}
+.upload {
+  padding: 24px;
+  text-align: center;
+  cursor: pointer;
+  border: 1px dashed var(--green);
+  border-radius: 14px;
+  background: white;
+}
+.upload input {
+  border: 0;
+  font-size: 0.85rem;
+}
+.preview {
+  max-width: 380px;
+}
+.preview .empty {
+  background: var(--pale);
+  padding-block: 110px;
+}
+.tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.tabs > * {
+  flex: auto;
+}
+.tabs [aria-pressed="false"] {
+  background: white;
+  color: var(--ink);
+  border-color: var(--line);
+}
+.danger {
+  background: white;
+  border-color: #ce8d85;
+  color: var(--red);
+}
+.danger:hover {
+  color: white;
+  background: var(--red);
+}
+
+details summary {
+  cursor: pointer;
+  color: var(--green);
+  font-weight: 600;
+}
+details[open] > summary {
+  margin-bottom: 16px;
+}
+.row > * {
+  min-width: 0;
+}
+button,
+a {
+  touch-action: manipulation;
+}
+@media (max-width: 700px) {
+  .line {
+    padding: 15px;
+  }
+  .line > .button,
+  .line > button {
+    flex: auto;
+  }
+  .preview {
+    max-width: none;
+  }
+  .preview .empty {
+    padding: 24px;
+  }
+}

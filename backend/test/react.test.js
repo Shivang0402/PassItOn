@@ -1,15 +1,15 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const path = require("node:path");
-const built = require("node:fs").existsSync(path.resolve(__dirname, "../../web/dist/index.html"));
+const built = require("node:fs").existsSync(path.resolve(__dirname, "../../frontend/dist/index.html"));
 
-test("Express serves React and its assets at all seven page URLs", { skip: !built }, async t => {
+test("Express serves React and its assets at all application page URLs", { skip: !built }, async t => {
   process.env.JWT_SECRET = require("node:crypto").randomUUID();
   const server = require("../src/app.ts").default.listen(0, "127.0.0.1");
   t.after(() => server.close());
   await require("node:events").once(server, "listening");
   const origin = "http://127.0.0.1:" + server.address().port;
-  for (const slug of ["register", "login", "account", "dashboard", "list-item", "my-listings", "about"]) {
+  for (const slug of ["register", "login", "account", "dashboard", "list-item", "my-listings", "requests", "exchanges", "staff", "about"]) {
     const response = await fetch(origin + "/pages/" + slug + ".html");
     assert.equal(response.status, 200);
     const html = await response.text();

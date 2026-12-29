@@ -1,0 +1,57 @@
+.staff-layout {
+  display: grid;
+  grid-template-columns: 215px minmax(0, 1fr);
+  gap: 32px;
+}
+.staff-layout nav {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.staff-layout nav a {
+  padding: 10px 14px;
+  color: var(--ink);
+  border-radius: 10px;
+  font-size: 0.92rem;
+}
+.staff-layout nav [aria-current] {
+  background: #e1ede6;
+  color: var(--deep);
+  font-weight: 700;
+}
+.counts {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: repeat(auto-fit, minmax(min(190px, 100%), 1fr));
+}
+.counts strong {
+  font-size: 1.65rem;
+}
+.review-photo {
+  width: min(290px, 100%);
+  border-radius: 12px;
+}
+.staff-layout summary {
+  overflow-wrap: anywhere;
+}
+@media (max-width: 900px) {
+  .staff-layout {
+    grid-template-columns: 100%;
+    gap: 24px;
+  }
+  .staff-layout nav {
+    flex-direction: row;
+    overflow-x: auto;
+    white-space: nowrap;
+  }
+  .staff-layout > aside {
+    gap: 8px;
+  }
+  .staff-layout nav a {
+    padding: 10px;
+  }
+  .staff-layout .split {
+    grid-template-columns: 100%;
+    gap: 18px;
+  }
+}

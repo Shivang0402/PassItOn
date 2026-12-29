@@ -1,0 +1,298 @@
+html {
+  scroll-behavior: smooth;
+}
+header,
+footer {
+  padding-block: 24px;
+}
+nav.row {
+  gap: clamp(20px, 3vw, 42px);
+  font-size: 0.925rem;
+  font-weight: 600;
+}
+nav a {
+  color: var(--ink);
+}
+header .button {
+  padding-inline: 1.65rem;
+}
+.hero {
+  display: grid;
+  grid-template-columns: 1.06fr 1fr;
+  align-items: center;
+  gap: 4%;
+  padding: 42px 0 78px;
+}
+.hero h1 {
+  font-size: clamp(36px, 5.45vw, 72px);
+  line-height: 1.06;
+  letter-spacing: -0.056em;
+  text-wrap: nowrap;
+}
+.hero h1 span {
+  color: var(--green);
+  position: relative;
+  display: inline-block;
+}
+.hero h1 span:after {
+  content: "";
+  position: absolute;
+  bottom: 0;
+  left: 1%;
+  width: 100%;
+  height: 0.18em;
+  transform: rotate(-3deg);
+  background: var(--lime);
+  border-radius: 50%;
+  z-index: -1;
+}
+.intro p {
+  font-size: clamp(16px, 1.4vw, 19px);
+  max-width: 450px;
+  margin: 26px 0 30px;
+}
+.hero .button {
+  min-height: 50px;
+  padding-inline: 24px;
+}
+.button span {
+  font-size: 1.25em;
+}
+.collage {
+  display: grid;
+  grid-template-columns: 1.21fr 1fr;
+  gap: 16px;
+  align-items: center;
+}
+.collage > div {
+  display: grid;
+  gap: 16px;
+}
+.photo {
+  border-radius: var(--radius);
+  background-image: url(/assets/samples.webp);
+  background-color: var(--pale);
+  background-position: var(--x, 0) var(--y, 0);
+  background-size: 402% 201%;
+  position: relative;
+  aspect-ratio: 1;
+}
+.photo b {
+  position: absolute;
+  right: 6%;
+  bottom: 6%;
+  border-radius: 50px;
+  background: white;
+  color: var(--green);
+  padding: 5px 17px;
+  font-size: 0.9rem;
+  box-shadow: 0 2px 10px #202f2320;
+}
+.books {
+  --x: 0.1%;
+  --y: 0.3%;
+}
+.calculator {
+  --x: 33.4%;
+  --y: 0.3%;
+}
+.audio {
+  --x: 66.6%;
+  --y: 0.3%;
+}
+.audio b {
+  background: var(--lime);
+}
+.keys {
+  --x: 33.4%;
+  --y: 84%;
+  aspect-ratio: 1.75;
+  background-size: 402% 352%;
+}
+.math {
+  --y: 99.7%;
+}
+.bag {
+  --x: 66.6%;
+  --y: 99.7%;
+}
+.lamp {
+  --x: 99.9%;
+  --y: 0.3%;
+}
+.tools {
+  --x: 99.9%;
+  --y: 99.7%;
+}
+h2 {
+  font-size: clamp(26px, 2.5vw, 34px);
+}
+.examples > p {
+  margin-top: 7px;
+}
+.four {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 22px;
+  margin: 26px 0 0;
+  padding: 0;
+}
+figcaption {
+  font-weight: 600;
+  margin-top: 12px;
+}
+strong {
+  display: block;
+  color: var(--green);
+}
+#how {
+  margin: 76px 0;
+  background: var(--pale);
+  padding: 65px 0;
+}
+ol {
+  list-style: none;
+  counter-reset: steps;
+}
+li {
+  padding: 24px;
+  background: white;
+  border-radius: var(--radius);
+  counter-increment: steps;
+}
+li:before {
+  content: counter(steps, decimal-leading-zero);
+  font-weight: 700;
+  color: var(--green);
+  display: block;
+  margin-bottom: 22px;
+}
+li p,
+details p {
+  font-size: 0.95rem;
+  margin-top: 8px;
+}
+.faq {
+  display: grid;
+  grid-template-columns: 1fr 1.4fr;
+  gap: 24px;
+}
+details {
+  border-bottom: 1px solid var(--line);
+  padding: 17px 0;
+}
+summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.join {
+  margin-block: 70px 28px;
+  border-radius: 20px;
+  padding: 48px;
+  background: var(--green);
+  color: white;
+}
+footer {
+  padding-bottom: 44px;
+}
+@media (max-width: 900px) {
+  .four {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .hero .button {
+    padding-inline: 14px;
+  }
+  .hero {
+    padding-top: 22px;
+  }
+  .faq {
+    grid-template-columns: 1fr;
+  }
+}
+@media (max-width: 720px) {
+  header nav a:nth-child(-n + 2) {
+    display: none;
+  }
+  .brand {
+    font-size: 1.2rem;
+    gap: 5px;
+  }
+  .brand:before {
+    width: 34px;
+  }
+  header .button {
+    padding: 0.45rem 0.7rem;
+    font-size: 0.85rem;
+    min-height: 40px;
+  }
+  header,
+  footer {
+    padding-block: 16px;
+  }
+  header nav.row {
+    gap: 14px;
+    font-size: 0.85rem;
+  }
+  .hero {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 32px;
+    padding-block: 36px 48px;
+  }
+  .hero h1 {
+    font-size: clamp(32px, 10.6vw, 60px);
+  }
+  .intro p {
+    margin: 18px 0 24px;
+  }
+  .intro .row {
+    gap: 10px;
+  }
+  .collage,
+  .collage > div {
+    gap: 10px;
+  }
+  .photo b {
+    font-size: 12px;
+    padding: 4px 11px;
+  }
+  .four {
+    gap: 14px;
+  }
+  figcaption {
+    font-size: 14px;
+  }
+  #how {
+    margin: 46px 0;
+    padding: 40px 0;
+  }
+  li {
+    padding: 16px;
+  }
+  .join {
+    margin-top: 40px;
+    padding: 28px;
+  }
+  footer nav.row {
+    gap: 15px;
+  }
+}
+@media (max-width: 460px) {
+  ol.four {
+    grid-template-columns: 1fr;
+  }
+  li:before {
+    float: left;
+    margin: 0 12px 0 0;
+  }
+}
+@media (max-width: 360px) {
+  header .button {
+    display: none;
+  }
+  .hero .button {
+    padding: 10px;
+    font-size: 13px;
+  }
+}

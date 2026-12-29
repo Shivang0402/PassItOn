@@ -1,0 +1,91 @@
+.amount {
+  max-width: 165px;
+}
+.slot {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  cursor: pointer;
+  background: white;
+}
+.slot:has(:checked) {
+  border-color: var(--green);
+  background: var(--pale);
+}
+.slot input {
+  accent-color: var(--green);
+  width: 18px;
+  height: 18px;
+}
+.slot:has(:disabled) {
+  opacity: 0.58;
+}
+.timeline {
+  display: grid;
+  gap: 14px;
+  padding: 0;
+  list-style: none;
+}
+.timeline li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--muted);
+}
+.timeline li:before {
+  content: "";
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--line);
+}
+.timeline .done:before {
+  background: var(--green);
+}
+.timeline [aria-current]:before {
+  background: var(--lime);
+  border: 2px solid var(--green);
+}
+.timeline [aria-current] {
+  color: var(--green);
+  font-weight: 700;
+}
+.pass {
+  color: var(--lime);
+  background: var(--green);
+  padding: 24px;
+  border-radius: 16px;
+}
+.pass code {
+  font-size: 1.35rem;
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+.pass p {
+  color: white;
+}
+
+.slots:empty:after {
+  content: "No upcoming times yet. Check back or refresh.";
+  color: var(--muted);
+}
+fieldset {
+  margin: 0;
+}
+
+.timeline li:before {
+  flex-shrink: 0;
+}
+.timeline li span {
+  display: flex;
+  gap: 2px 14px;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  flex: 1;
+}
+.timeline small {
+  white-space: nowrap;
+}

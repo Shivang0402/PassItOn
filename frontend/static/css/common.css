@@ -1,0 +1,161 @@
+@import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Manrope:wght@600;700;800&display=swap");
+:root {
+  --green: #145c47;
+  --deep: #0c4637;
+  --lime: #ddf58c;
+  --paper: #fafaf7;
+  --ink: #191d1b;
+  --muted: #5e6963;
+  --line: #dce2dc;
+  --pale: #edf3ee;
+  --red: #a82722;
+  --radius: 16px;
+  --heading: Manrope, Inter, "Segoe UI", sans-serif;
+  font:
+    16px/1.55 Inter,
+    "Segoe UI",
+    Arial,
+    sans-serif;
+  color: var(--ink);
+  background: var(--paper);
+}
+* {
+  box-sizing: border-box;
+}
+body,
+h1,
+h2,
+h3,
+p,
+figure {
+  margin: 0;
+}
+a {
+  color: var(--green);
+  text-decoration: none;
+}
+a:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+h1,
+h2,
+h3 {
+  font-family: var(--heading);
+  font-weight: 700;
+  letter-spacing: -0.035em;
+  line-height: 1.18;
+  text-wrap: balance;
+}
+h1 {
+  font-size: clamp(1.8rem, 3vw, 2.25rem);
+}
+h2 {
+  font-size: 1.5rem;
+}
+h3 {
+  font-size: 1.12rem;
+}
+p,
+small {
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+button,
+.button {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  gap: 0.6rem;
+  min-height: 44px;
+  padding: 0.7rem 1.25rem;
+  font-weight: 600;
+  line-height: 1.35;
+  font-size: 0.925rem;
+  color: white;
+  background: var(--green);
+  border: 1px solid transparent;
+  border-radius: 10px;
+  cursor: pointer;
+  transition:
+    background 0.18s,
+    border-color 0.18s;
+}
+button:hover,
+.button:hover {
+  background: var(--deep);
+  text-decoration: none;
+}
+button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.secondary {
+  background: white;
+  color: var(--ink);
+  border-color: var(--line);
+}
+.secondary:hover {
+  background: var(--pale);
+  border-color: var(--green);
+}
+.lime {
+  background: var(--lime);
+  color: var(--deep);
+}
+.lime:hover {
+  background: #cbe975;
+}
+:focus-visible {
+  outline: 3px solid #497eff;
+  outline-offset: 3px;
+}
+.wrap {
+  width: min(1160px, 89%);
+  margin-inline: auto;
+}
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font: 700 1.45rem var(--heading);
+  letter-spacing: -0.055em;
+  color: var(--green);
+}
+.brand:hover {
+  text-decoration: none;
+}
+.brand:before {
+  content: "";
+  width: 44px;
+  height: 28px;
+  background: url(../assets/mark.svg) center/contain no-repeat;
+}
+.row {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.between {
+  justify-content: space-between;
+}
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+.about-photo {
+  background: url("../assets/samples.webp") 0.1% 0.3%/402% 201%;
+  aspect-ratio: 1;
+  border-radius: 22px;
+}

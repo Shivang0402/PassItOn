@@ -14,10 +14,10 @@ Start with the [API walkthrough](backend/docs/GUIDE.md). For details see [roles 
 
 ## Local development
 
-Build the React 19 frontend first. Run npm ci and npm run build in web/.
+Build the React 19 frontend first. Run npm ci and npm run build in frontend/.
 Express serves the built login, registration, dashboard, profile and listing pages
 at their existing URLs. The landing page is static. About uses the shared React navigation. The React build is required for account and marketplace pages.
-For development run npm run dev in web/ alongside Express on port 3000.
+For development run npm run dev in frontend/ alongside Express on port 3000.
 Vite transpiles TypeScript without a separate type check.
 
 Use Node 24 and local MongoDB. In backend/, run npm ci, copy .env.example
@@ -66,7 +66,7 @@ without changing the runtime lockfile.
 - Desk scheduling, check-in, inspection, offline settlement acknowledgment and private handover records.
 - Issue reporting, exchange freezes, staff decisions and event-driven email.
 
-The React interface covers a subset of these operations. Direct claiming is retired. Use the request API for new reservations.
+The React interface includes discovery, listing management, requests, supervised exchanges and a role-restricted staff workspace. The public landing page uses illustrative product images. Direct claiming is retired.
 
 ## Tech Stack
 
@@ -107,26 +107,26 @@ The two projects communicate through the existing JSON API.
 | --- | --- |
 | backend/src/models | Mongoose schemas for users, colleges, items, verification codes and rate limits |
 | backend/src/controllers | Authentication, profiles, enrollment, catalog queries, listing changes and page delivery |
-| web/src/views | React pages for sign-in, dashboard, account and About |
+| frontend/src/views | Account, About and feature folders for auth, marketplace, exchanges and staff |
 | backend/src/routes | HTTP methods and URLs mapped to middleware and controllers |
 | backend/src/middleware | Authentication, upload processing and campus access checks for images |
 | backend/src/services | Brevo delivery, notifications, reservation lifecycle and session cookies |
 | backend/src/config | Database, secrets and filesystem paths |
 | backend/src/types | Typed HTTP handlers |
 | backend/test | Integration suites and a shared MongoDB and email fixture |
-| web/src/components | Enrollment fields, listing forms and personal listing lists |
-| web/src/hooks | Search, pagination and reservation state |
-| web/src/services | HTTP client and logout |
-| web/src/types | Profile and listing types and CSS declarations |
-| web/src/styles | Page-specific styles |
-| web/static | Landing page, shared CSS and bundled images |
+| frontend/src/components | Shared presentation and image fallbacks |
+| frontend/src/hooks | Search, cursor pagination, polling and mutation state |
+| frontend/src/services | HTTP client and logout |
+| frontend/src/types | Profile and listing types and CSS declarations |
+| frontend/src/styles | Page-specific styles |
+| frontend/static | Landing page, shared CSS and bundled images |
 | uploads | Local user uploads, excluded from Git |
 
 After installing both packages and the backend compiler tools, run the following from the repository root.
 
 - `npm run typecheck` checks both TypeScript projects.
 - `npm test` builds React and runs the integration tests against local MongoDB.
-- `npm run dev` starts Express. Run `npm run dev:web` in another terminal for Vite live updates.
+- `npm run dev` starts Express. Run `npm run dev:frontend` in another terminal for Vite live updates.
 - `npm run build` refreshes the assets served by `npm start`.
 
 ## Request flow
