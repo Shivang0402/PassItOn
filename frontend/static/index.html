@@ -14,7 +14,7 @@
     <script defer src="/js/landing.js"></script>
   </head>
   <body>
-    <header class="wrap row between">
+    <header class="wrap row between" id="top">
       <a class="brand" href="/">PassItOn</a>
       <nav class="row">
         <a href="#how">How it works</a><a href="/pages/about.html">About</a>
@@ -61,19 +61,19 @@
           <div class="finds">
             <figure>
               <div class="photo math"></div>
-              <figcaption>Engineering Mathematics<strong>₹350</strong></figcaption>
+              <figcaption>Engineering Mathematics</figcaption>
             </figure>
             <figure>
               <div class="photo bag"></div>
-              <figcaption>College backpack<strong>₹550</strong></figcaption>
+              <figcaption>College backpack</figcaption>
             </figure>
             <figure>
               <div class="photo lamp"></div>
-              <figcaption>Study lamp<strong>₹400</strong></figcaption>
+              <figcaption>Study lamp</figcaption>
             </figure>
             <figure>
               <div class="photo tools"></div>
-              <figcaption>Drawing instruments<strong>Free</strong></figcaption>
+              <figcaption>Drawing instruments</figcaption>
             </figure>
           </div>
         </div>
@@ -81,19 +81,19 @@
           <div class="finds">
             <figure>
               <div class="photo audio"></div>
-              <figcaption>Headphones<strong>Free</strong></figcaption>
+              <figcaption>Headphones</figcaption>
             </figure>
             <figure>
               <div class="photo keys"></div>
-              <figcaption>Compact keyboard<strong>₹800</strong></figcaption>
+              <figcaption>Compact keyboard</figcaption>
             </figure>
             <figure>
               <div class="photo books"></div>
-              <figcaption>Textbook bundle<strong>₹350</strong></figcaption>
+              <figcaption>Textbook bundle</figcaption>
             </figure>
             <figure>
               <div class="photo calculator"></div>
-              <figcaption>Scientific calculator<strong>₹650</strong></figcaption>
+              <figcaption>Scientific calculator</figcaption>
             </figure>
           </div>
         </div>
@@ -101,37 +101,44 @@
       <section id="how">
         <div class="wrap">
           <h2>How it works</h2>
-          <ol class="four">
+          <ol class="steps">
             <li>
+              <svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6M7 10h6m-3-3v6"/></svg>
               <h3>List or find</h3>
               <p>Join your college, get verified and browse approved items or post your own.</p>
             </li>
             <li>
+              <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 12l-3 3V4h14v3M9 10h12v11l-4-3H9zM12 14h6"/></svg>
               <h3>Request or offer</h3>
               <p>Request a free item, agree to the asking price or make an offer.</p>
             </li>
             <li>
+              <svg aria-hidden="true" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 10h18m-13 5 3 3 5-5"/></svg>
               <h3>Book a desk</h3>
               <p>The seller suggests times. The buyer picks a slot that works for both.</p>
             </li>
             <li>
+              <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m3 7 9-5 9 5v10l-9 5-9-5zM3 7l9 5 9-5m-9 5v10M7.5 4.5l9 5V13"/></svg>
               <h3>Hand it over</h3>
               <p>Check in with staff, inspect the item and pay the seller directly for a sale.</p>
             </li>
           </ol>
         </div>
       </section>
-      <section class="wrap faq">
-        <h2>Before you get started</h2>
+      <section class="wrap faq" id="faq">
         <div>
-          <details>
+          <span class="eyebrow">FAQs</span>
+          <h2>Before you get started</h2>
+        </div>
+        <div>
+          <details id="visibility" open>
             <summary>Who can see my listings?</summary>
             <p>
-              Only verified members of your college can browse approved listings. Public examples are
-              illustrative.
+              Once a moderator approves your listing, only verified members of your college can
+              browse it. The items on this page are examples.
             </p>
           </details>
-          <details>
+          <details id="verification">
             <summary>How do I get verified?</summary>
             <p>
               Sign in with an email code, enter your college details and show your student ID to your
@@ -139,13 +146,17 @@
             </p>
           </details>
           <details>
+            <summary>Can I give something away?</summary>
+            <p>Set the price to ₹0. Choose a request and arrange a handover at a campus desk.</p>
+          </details>
+          <details id="payment">
             <summary>Do I pay in advance?</summary>
             <p>
               No. Inspect the item at the desk first. Pay the seller directly only when you accept it.
               Donations are free.
             </p>
           </details>
-          <details>
+          <details id="issues">
             <summary>What if something goes wrong?</summary>
             <p>
               Pause the handover and report the problem from Exchanges. College staff will review the
@@ -154,17 +165,52 @@
           </details>
         </div>
       </section>
-      <section class="wrap row between join">
-        <h2>Ready for another turn?</h2>
-        <a class="button lime" href="/pages/register.html">Get started →</a>
+      <section class="wrap join">
+        <div>
+          <h2>Ready to <em>pass it on?</em></h2>
+          <p>Find what you need for next semester or give another student a head start.</p>
+          <div class="row">
+            <a class="button lime" href="/pages/register.html">Get started <span aria-hidden="true">→</span></a>
+            <a class="returning" href="/pages/login.html">Sign in</a>
+          </div>
+        </div>
+        <div class="snapshots" aria-hidden="true">
+          <div class="photo books"></div>
+          <div class="photo audio"></div>
+        </div>
       </section>
     </main>
-    <footer class="wrap row between">
-      <a class="brand" href="/">PassItOn</a>
-      <nav class="row">
-        <a href="/pages/about.html">About</a><a href="#how">How it works</a
-        ><a href="/pages/login.html">Sign in</a>
-      </nav>
+    <footer>
+      <div class="wrap">
+        <div class="footer-links">
+          <div class="footer-intro">
+            <a class="brand" href="#top">PassItOn</a>
+            <p>Buy, sell and give away everyday essentials with students at your college.</p>
+          </div>
+          <nav aria-label="Explore">
+            <h2>Explore</h2>
+            <a href="/pages/about.html">About PassItOn</a>
+            <a href="#how">How it works</a>
+            <a href="#faq">FAQs</a>
+          </nav>
+          <nav aria-label="Account">
+            <h2>Account</h2>
+            <a href="/pages/register.html">Get started</a>
+            <a href="/pages/login.html">Sign in</a>
+            <a href="#verification">College verification</a>
+          </nav>
+          <nav aria-label="Help and safety">
+            <h2>Help &amp; safety</h2>
+            <a href="#visibility">Listing privacy</a>
+            <a href="#payment">Paying at handover</a>
+            <a href="#issues">Report an issue</a>
+          </nav>
+        </div>
+        <div class="footer-base row between">
+          <small>© 2026 PassItOn</small>
+          <a href="#top">Back to top <span aria-hidden="true">↑</span></a>
+        </div>
+      </div>
     </footer>
   </body>
 </html>
