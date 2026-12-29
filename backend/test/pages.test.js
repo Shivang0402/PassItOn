@@ -14,7 +14,14 @@ test("public site", async t => {
     const html = await (await get("/")).text();
     for (const page of ["login", "register"]) assert.ok(html.includes("pages/" + page + ".html"));
   });
-  for (const file of ["css/common.css", "css/index.css", "assets/sheet%20container.avif"]) {
+  await t.test("unknown browser pages offer a way home", async () => {
+    const response = await fetch("http://127.0.0.1:" + server.address().port + "/missing", {
+      headers: { Accept: "text/html" },
+    });
+    assert.equal(response.status, 404);
+    assert.match(await response.text(), /Back to home/);
+  });
+  for (const file of ["css/common.css", "css/index.css", "js/landing.js", "assets/handover.svg", "assets/sheet%20container.avif"]) {
     await t.test("serves " + file, async () => {
       const response = await get("/" + file);
       assert.equal(response.status, 200);
