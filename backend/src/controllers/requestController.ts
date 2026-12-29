@@ -52,9 +52,10 @@ export const mine: Handler = async (req, res) => {
     const requests = (item.requests ?? []).filter(r => seller || r.buyer.equals(id)).map(r => {
       const current = r.revision === item.revision;
       const state = r.state !== "open" ? r.state : !current || item.status === "received" ? "closed"
-        : item.status === "claimed" ? "standby" : "open";
+        : item.status === "available" ? "open" : "standby";
       return { ...r.toObject(), state, version: r.offers.length,
-        expiresAt: state === "accepted" ? item.expiresAt : undefined,
+        frozen: state === "accepted" && item.status === "frozen",
+        expiresAt: state === "accepted" && item.status === "claimed" ? item.expiresAt : undefined,
         appointmentId: state === "accepted" || state === "completed" ? item.appointment?._id : undefined };
     });
     // A buyer must never see the text of an unapproved replacement revision.
@@ -118,7 +119,7 @@ export const respond: Handler = async (req, res) => {
   }
   const state = action === "withdraw" ? "withdrawn" : "declined";
   const result = await Item.updateOne({
-    ...filter, status: { $in: ["claimed", "available"] },
+    ...filter, status: { $in: ["claimed", "available", "frozen"] },
   }, { $set: { "requests.$.state": state, "requests.$.endedAt": now } });
   if (!result.modifiedCount) return res.status(409).json(conflict);
   return res.json({ state });

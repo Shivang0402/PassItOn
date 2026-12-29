@@ -28,9 +28,22 @@ const handover = new mongoose.Schema({
   closedBy: mongoose.Schema.Types.ObjectId,
 }, { _id: false });
 
+const issue = new mongoose.Schema({
+  exchangeId: { type: mongoose.Schema.Types.ObjectId, required: true },
+  buyer: { type: mongoose.Schema.Types.ObjectId, required: true },
+  reporter: { type: mongoose.Schema.Types.ObjectId, required: true },
+  description: { type: String, required: true, maxlength: 1000 },
+  openedAt: { type: Date, required: true },
+  outcome: { type: String, enum: ["resume", "cancel"] },
+  resolution: String,
+  resolvedBy: mongoose.Schema.Types.ObjectId,
+  resolvedAt: Date,
+});
+
 const ItemSchema = new mongoose.Schema(
   {
     reviewHistory,
+    issues: { type: [issue], select: false, default: undefined },
     handover: { type: handover, select: false },
     collegeId: { type: mongoose.Schema.Types.ObjectId, ref: "College", required: true },
     title: { type: String, required: true, trim: true },
@@ -49,7 +62,7 @@ const ItemSchema = new mongoose.Schema(
     reviewedBy: { type: mongoose.Schema.Types.ObjectId, ref: "User", select: false },
     status: {
       type: String,
-      enum: ["available", "claimed", "received"],
+      enum: ["available", "claimed", "frozen", "received"],
       default: "available",
     },
     requests: { type: [RequestSchema], select: false, default: undefined },
@@ -81,6 +94,8 @@ ItemSchema.index({ status: 1, expiresAt: 1 });
 ItemSchema.index({ collegeId: 1, "requests.buyer": 1 });
 
 ItemSchema.index({ collegeId: 1, "appointment._id": 1 });
+
+ItemSchema.index({ collegeId: 1, "issues.exchangeId": 1 });
 
 // One document per reserved listing, one exclusive seat per appointment.
 ItemSchema.index({ "appointment.slotId": 1, "appointment.seat": 1 }, {

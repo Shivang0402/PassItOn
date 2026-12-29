@@ -13,11 +13,11 @@ function exchange(collegeId: string, reservationId: string) {
 export const read: Handler = async (req, res) => {
   const { collegeId, id } = res.locals.user;
   const item = await Item.findOne({
-    ...exchange(collegeId, req.params.id), $or: [{ owner: id }, { claimedBy: id }],
+    collegeId, reservationId: req.params.id, status: { $in: ["claimed", "frozen"] }, $or: [{ owner: id }, { claimedBy: id }],
   }).select("+proposedSlots");
   if (!item) return res.sendStatus(404);
   return res.json({ appointment: item.appointment ?? null, slotIds: item.proposedSlots ?? [],
-    scheduleBy: item.expiresAt ?? null });
+    frozen: item.status === "frozen", scheduleBy: item.status === "frozen" ? null : item.expiresAt ?? null });
 };
 
 export const propose: Handler = async (req, res) => {

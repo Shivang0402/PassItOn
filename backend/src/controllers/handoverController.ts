@@ -22,11 +22,11 @@ const conflict = { message: "Action unavailable. Refresh the appointment and che
 export const deskAppointments: Handler = async (req, res) => {
   const { collegeId, id } = res.locals.user;
   const items = await Item.find({
-    collegeId, ...independent(id), status: "claimed", "appointment.deskId": req.params.id,
+    collegeId, ...independent(id), status: { $in: ["claimed", "frozen"] }, "appointment.deskId": req.params.id,
     "appointment.startsAt": { $lte: new Date(Date.now() + 24 * 60 * 60_000) },
-  }).select("title ownerName claimedByName appointment +handover").sort("appointment.startsAt");
+  }).select("title ownerName claimedByName status appointment +handover").sort("appointment.startsAt");
   return res.json(items.map(item => ({
-    appointment: item.appointment, title: item.title, seller: item.ownerName, buyer: item.claimedByName,
+    appointment: item.appointment, frozen: item.status === "frozen", title: item.title, seller: item.ownerName, buyer: item.claimedByName,
     buyerAt: item.handover?.buyerAt, sellerAt: item.handover?.sellerAt,
   })));
 };
@@ -36,9 +36,9 @@ export const summary: Handler = async (req, res) => {
   const item = await Item.findOne({ collegeId, "appointment._id": req.params.id }).select("+handover");
   if (!item?.appointment) return res.sendStatus(404);
   const participant = item.owner.equals(id) || item.claimedBy?.equals(id);
-  if (!participant && (role === "student" || item.status !== "claimed")) return res.sendStatus(404);
+  if (!participant && (role === "student" || item.status === "received")) return res.sendStatus(404);
   const h = item.handover;
-  const next = h?.closedAt ? "completed" : !h?.buyerAt || !h.sellerAt ? "check-in"
+  const next = item.status === "frozen" ? "frozen" : h?.closedAt ? "completed" : !h?.buyerAt || !h.sellerAt ? "check-in"
     : !h.inspectedAt ? "inspection" : item.agreedPrice && !h.paidAt ? "payment"
     : !h.receivedAt ? "possession" : "close";
   // Never return pass digests, staff notes or other requests.

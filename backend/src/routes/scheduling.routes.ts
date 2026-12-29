@@ -2,8 +2,8 @@ import express from "express";
 import auth, { requireStaff, requireVerified } from "../middleware/auth.ts";
 import * as desks from "../controllers/deskController.ts";
 import * as appointments from "../controllers/appointmentController.ts";
-
 import * as handover from "../controllers/handoverController.ts";
+import * as issues from "../controllers/issueController.ts";
 
 const router = express.Router();
 router.param("id", (_req, res, next, id) => {
@@ -15,6 +15,8 @@ router.get("/desks", auth, requireVerified, desks.list);
 router.post("/desks", auth, admin, desks.create);
 router.get("/desks/:id/slots", auth, requireVerified, desks.slots);
 router.post("/desks/:id/slots", auth, admin, desks.publish);
+router.post("/exchanges/:id/issues", auth, requireVerified, issues.report);
+router.get("/exchanges/:id/issues", auth, requireVerified, issues.history);
 router.get("/exchanges/:id/appointments", auth, requireVerified, appointments.read);
 router.put("/exchanges/:id/availability", auth, requireVerified, appointments.propose);
 router.post("/exchanges/:id/appointments", auth, requireVerified, appointments.book);
