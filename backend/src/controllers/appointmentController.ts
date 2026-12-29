@@ -1,3 +1,4 @@
+import * as notices from "../services/notifications.ts";
 import { Types } from "mongoose";
 import type { Handler } from "../types/http.ts";
 import Desk from "../models/Desk.ts";
@@ -75,7 +76,10 @@ export const book: Handler = async (req, res) => {
         ...(previousId === null ? { appointment: null, expiresAt: { $gt: now } }
           : { "appointment._id": previousId, "appointment.startsAt": { $gt: now } }),
       }, { $set: { appointment }, $unset: { expiresAt: 1 } });
-      if (result.modifiedCount) return res.status(201).json(appointment);
+      if (result.modifiedCount) {
+        await notices.booked(collegeId, item, desk, slot, previousId !== null);
+        return res.status(201).json(appointment);
+      }
       break;
     } catch (error) {
       // Another exchange won this seat. The failed write preserves the original booking.

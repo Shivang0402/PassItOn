@@ -23,13 +23,13 @@ async function marketplace(t, status) {
 }
 
 test("only the seller receives a notice for each successful request", async t => {
-  const { notices, listing } = await marketplace(t);
+  const { notices: all, listing } = await marketplace(t);
   const offer = await listing(100);
   const race = await Promise.all([offer(),offer()]);
   assert.deepEqual(race.map(r=>r.status).sort(), [201,409]);
   const donation = await listing(0);
   assert.equal((await donation()).status,201);
-  for (let i=0; i<100 && notices.length<2; i++) await delay(10);
+  const notices = all.filter(n=>n.subject === "New request for your PassItOn listing");
   assert.equal(notices.length,2);
   for (const notice of notices) {
     assert.deepEqual(notice.to,[{email:"seller@example.org"}]);
@@ -42,11 +42,11 @@ test("only the seller receives a notice for each successful request", async t =>
 
 test("Brevo failure leaves the request available to the seller", async t => {
   const { request, seller, listing, notices } = await marketplace(t, 503);
-  const offer = await listing(100);
   const warn = t.mock.method(console,"warn",()=>{});
+  const offer = await listing(100);
   assert.equal((await offer()).status,201);
-  for (let i=0; i<100 && !warn.mock.callCount(); i++) await delay(10);
-  assert.equal(warn.mock.callCount(),1);
-  assert.equal(notices.length,1);
+  for (let i=0; i<100 && warn.mock.callCount()<2; i++) await delay(10);
+  assert.equal(warn.mock.callCount(),2);
+  assert.equal(notices.length,2);
   assert.equal((await request("items/requests",seller)).data[0].requests.length,1);
 });

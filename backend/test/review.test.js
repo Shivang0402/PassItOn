@@ -4,7 +4,7 @@ const setup = require("./fixture.cjs");
 const User = require("../src/models/User.ts").default;
 
 test("college verification and independent listing review", async t => {
-  const { signup, request, second, server } = await setup(t);
+  const { signup, request, second, server, expectMail } = await setup(t);
   await User.init();
   const admin = await signup("admin");
   const seller = await signup("seller");
@@ -65,6 +65,10 @@ test("college verification and independent listing review", async t => {
   await request(path, seller, { price: 10 }, "PUT");
   assert.equal((await photo(buyer)).status, 404);
   assert.equal((await request(path, buyer)).status, 404);
+  expectMail("PassItOn college verification rejected", ["seller"], /Bring campus ID/);
+  expectMail("PassItOn college verification approved", ["seller","buyer"]);
+  expectMail("PassItOn listing rejected", ["seller"], /Specify edition/);
+  expectMail("PassItOn listing approved", ["seller"]);
   const history = "staff/listings/" + item._id + "/history";
   assert.equal((await request(history, seller)).status, 403);
   assert.equal((await request(history, remote)).status, 404);

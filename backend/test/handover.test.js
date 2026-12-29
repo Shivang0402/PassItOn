@@ -6,7 +6,7 @@ const User = require("../src/models/User.ts").default;
 const Item = require("../src/models/Item.ts").default;
 
 test("supervised handovers", async t => {
-  const { request, signup, second } = await setup(t);
+  const { request, signup, second, expectMail } = await setup(t);
   const buyer = await signup("buyer");
   const seller = await signup("seller");
   const staff = await signup("staff");
@@ -85,6 +85,7 @@ test("supervised handovers", async t => {
     assert.deepEqual((await request(desk, staff)).data, []);
     const requests = (await request("items/requests", buyer)).data;
     assert.equal(requests.find(r=>r.itemId===id).requests[0].appointmentId, receipt.reference);
+    expectMail("PassItOn handover completed", ["seller","buyer"], new RegExp(receipt.reference));
     assert.equal(receipt.next, "completed");
     assert.equal(receipt.agreedPrice, 100);
     assert.ok(receipt.completedAt && receipt.paymentAcknowledgedAt);

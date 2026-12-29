@@ -7,7 +7,7 @@ const Item = require("../src/models/Item.ts").default;
 const { expireReservations } = require("../src/services/reservations.ts");
 
 test("exchange issues", async t => {
-  const { request, signup, second } = await setup(t);
+  const { request, signup, second, expectMail, notices } = await setup(t);
   const seller = await signup("seller");
   const buyer = await signup("buyer");
   const other = await signup("other");
@@ -61,6 +61,10 @@ test("exchange issues", async t => {
     assert.equal(results.filter(r=>r.status===200).length,1);
     assert.ok((await Item.findById(id)).expiresAt > before);
     assert.equal((await request(issues, seller)).data[0].resolution,"Reviewed at desk");
+    expectMail("PassItOn issue awaiting review", ["staff"]);
+    expectMail("PassItOn exchange paused", ["seller","buyer"]);
+    expectMail("PassItOn issue resolved", ["seller","buyer"], /resume/);
+    for (const n of notices) assert.doesNotMatch(n.textContent, /Private details|Reviewed at desk/);
     const second = await report(seller);
     assert.equal(second.status, 201);
     assert.equal((await resolve(issueId,staff,"resume")).status,404);

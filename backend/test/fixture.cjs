@@ -60,5 +60,14 @@ module.exports = async function setup(t, noticeStatus = 201) {
     assert.equal(registration.status, 200);
     return registration.cookie;
   }
-  return { server, request, signup, codes, notices, first, second };
+  function expectMail(subject, names, content) {
+    const messages = notices.filter(n => n.subject === subject);
+    assert.deepEqual(messages.map(m => m.to).sort((a,b) => a[0].email.localeCompare(b[0].email)),
+      names.map(n => n + "@example.org").sort().map(email => [{email}]), subject);
+    for (const mail of messages) {
+      if (content) assert.match(mail.textContent, content);
+      assert.ok(!mail.cc && !mail.bcc);
+    }
+  }
+  return { server, request, signup, codes, notices, expectMail, first, second };
 };

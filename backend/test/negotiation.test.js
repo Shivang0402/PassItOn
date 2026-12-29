@@ -4,7 +4,7 @@ const setup = require("./fixture.cjs");
 const User = require("../src/models/User.ts").default;
 
 test("private negotiation accepts only the other party's latest terms", async t => {
-  const { request, signup, second } = await setup(t);
+  const { request, signup, second, expectMail, notices } = await setup(t);
   const seller = await signup("seller");
   const buyer = await signup("buyer");
   const moderator = await signup("moderator");
@@ -34,13 +34,17 @@ test("private negotiation accepts only the other party's latest terms", async t 
   assert.equal(publicItem.requests, undefined);
   assert.equal(publicItem.reviewHistory, undefined);
   assert.deepEqual((await request("items/requests", moderator)).data, []);
+  expectMail("New PassItOn counteroffer", ["buyer","seller","buyer"]);
+  assert.equal(notices.filter(n=>n.textContent.includes("INR 85.00"))[0].to[0].email, "buyer@example.org");
   const accepted = await act(buyer, "accept", 4);
   assert.equal(accepted.data.agreedPrice, 85);
   assert.equal((await act(buyer, "accept", 4)).status, 409);
+  expectMail("PassItOn reservation confirmed", ["seller","buyer"], /INR 85.00/);
   const mine = (await request("items/requests", seller)).data[0].requests[0];
   assert.deepEqual(mine.offers.map(o => o.amount), [70, 90, 80, 85]);
   assert.ok(mine.offers.every(o => o.at && o.author));
   assert.equal((await act(buyer, "cancel", 4)).status, 200);
+  expectMail("PassItOn reservation cancelled", ["buyer","seller"]);
   const edit = () => request(path, seller, { price: 99 }, "PUT");
   await edit();
   await approve(1);

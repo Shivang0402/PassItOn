@@ -1,3 +1,4 @@
+import * as notices from "../services/notifications.ts";
 import { createHash, randomBytes } from "node:crypto";
 import Item from "../models/Item.ts";
 import { isText, type Handler } from "../types/http.ts";
@@ -140,15 +141,16 @@ export const possession: Handler = async (req, res) => {
 export const close: Handler = async (req, res) => {
   const { collegeId, id } = res.locals.user;
   const now = new Date();
-  const result = await Item.updateOne({
+  const item = await Item.findOneAndUpdate({
     ...active(collegeId, req.params.id), ...independent(id), ...present, ...settled,
     "handover.receivedAt": { $ne: null }, "requests.state": "accepted",
   }, {
     $set: { status: "received", "handover.closedAt": now, "handover.closedBy": id,
       "requests.$.state": "completed", "requests.$.endedAt": now },
     $push: { reviewHistory: { actor: id, appointmentId: req.params.id, action: "completed" } },
-  });
-  if (!result.modifiedCount) return res.status(409).json(conflict);
+  }).select("owner claimedBy title");
+  if (!item) return res.status(409).json(conflict);
+  await notices.completed(collegeId, item, req.params.id);
   return res.json({ reference: req.params.id, completedAt: now });
 };
 

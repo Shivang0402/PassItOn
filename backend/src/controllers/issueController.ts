@@ -1,3 +1,4 @@
+import * as notices from "../services/notifications.ts";
 import { Types } from "mongoose";
 import Item from "../models/Item.ts";
 import { isText, type Handler } from "../types/http.ts";
@@ -12,7 +13,7 @@ export const report: Handler = async (req, res) => {
     return res.status(400).json({ message: "Describe the problem in 1 to 1000 characters." });
   }
   const scope = { collegeId, reservationId: req.params.id, $or: [{ owner: id }, { claimedBy: id }] };
-  const item = await Item.findOne(scope).select("claimedBy");
+  const item = await Item.findOne(scope).select("claimedBy owner title");
   if (!item?.claimedBy) return res.sendStatus(404);
 
   const openedAt = new Date();
@@ -28,6 +29,7 @@ export const report: Handler = async (req, res) => {
       reporter: id, description: description.trim(), openedAt } },
   });
   if (!result.modifiedCount) return res.status(409).json(conflict);
+  await notices.reported(collegeId, item, issueId);
   return res.status(201).json({ issueId, openedAt, frozen: true });
 };
 
@@ -109,5 +111,6 @@ export const resolve: Handler = async (req, res) => {
     }, { arrayFilters: [report] });
     if (!result.modifiedCount) return res.status(409).json(conflict);
   }
+  await notices.resolved(collegeId, item, outcome);
   return res.json({ outcome, resolvedAt: now });
 };

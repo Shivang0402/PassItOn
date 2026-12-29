@@ -1,7 +1,6 @@
+import * as notices from "../services/notifications.ts";
 import { validAmount } from "../services/price.ts";
 import { Types } from "mongoose";
-import User from "../models/User.ts";
-import { sendRequestNotice } from "../services/mail.ts";
 import Item from "../models/Item.ts";
 import type { Handler } from "../types/http.ts";
 import { release } from "../services/reservations.ts";
@@ -38,12 +37,7 @@ export const create: Handler = async (req, res) => {
   } } });
   if (!result.modifiedCount) return res.status(409).json(conflict);
 
-  // Delivery is best effort. Only the successful write triggers a notice.
-  void User.findOne({ _id: item.owner, collegeId, isEmailVerified: true, verificationStatus: "verified" })
-    .select("email").lean()
-    .then(seller => seller && sendRequestNotice(seller.email, item.title, offered))
-    .catch(() => console.warn("Seller request notification failed", requestId.toString()));
-
+  await notices.request(collegeId, item, offered);
   return res.status(201).json({ requestId, version: 1, amount: offered });
 };
 
@@ -96,6 +90,7 @@ export const respond: Handler = async (req, res) => {
     if (!item.reservationId?.equals(requestId) || !(await release(item.id, collegeId, requestId, "cancelled", now)).modifiedCount) {
       return res.status(409).json(conflict);
     }
+    await notices.cancelled(collegeId, item);
     return res.json({ state: "cancelled" });
   }
   if (request.state !== "open") return res.status(409).json(conflict);
@@ -115,6 +110,7 @@ export const respond: Handler = async (req, res) => {
       $push: { "requests.$.offers": { author: id, amount, at: now } },
     });
     if (!result.modifiedCount) return res.status(409).json(conflict);
+    await notices.counter(collegeId, last.author, item.title, amount);
     return res.json({ state: "open", version: version + 1, amount });
   }
   if (action === "accept") {
@@ -125,6 +121,7 @@ export const respond: Handler = async (req, res) => {
       "requests.$.state": "accepted", "requests.$.acceptedAt": now,
     } });
     if (!result.modifiedCount) return res.status(409).json(conflict);
+    await notices.reserved(collegeId, { owner: item.owner, claimedBy: request.buyer, title: item.title }, last.amount, expiresAt);
     return res.json({ state: "accepted", agreedPrice: last.amount, expiresAt });
   }
   const state = action === "withdraw" ? "withdrawn" : "declined";

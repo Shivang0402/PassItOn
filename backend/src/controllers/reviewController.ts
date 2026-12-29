@@ -1,3 +1,4 @@
+import * as notices from "../services/notifications.ts";
 import type { Handler } from "../types/http.ts";
 import User from "../models/User.ts";
 import Item from "../models/Item.ts";
@@ -59,6 +60,7 @@ export const reviewMember: Handler = async (req, res) => {
       verificationMethod: "manual", verificationReason: result.reason, verifiedBy: actor.id,
     } }, { returnDocument: "after" }).select("verificationStatus");
     if (!member) return res.status(409).json({ message: "Membership unavailable for review." });
+    await notices.membership(actor.collegeId, member._id, result.approved, result.reason);
     return res.json(member);
   } catch (error) {
     if ((error as { code?: number }).code !== 11000) throw error;
@@ -90,9 +92,10 @@ export const reviewListing: Handler = async (req, res) => {
   } }, $set: {
     moderationStatus: result.approved ? "approved" : "rejected",
     rejectionReason: result.reason, reviewedBy: actor.id,
-  } }, { returnDocument: "after" }).select("moderationStatus revision");
+  } }, { returnDocument: "after" }).select("moderationStatus revision owner title");
   if (!item) return res.status(409).json({ message: "Listing unavailable for review." });
-  return res.json(item);
+  await notices.listing(actor.collegeId, item, result.approved, result.reason);
+  return res.json({ _id: item._id, moderationStatus: item.moderationStatus, revision: item.revision });
 };
 
 export const history: Handler = async (req, res) => {

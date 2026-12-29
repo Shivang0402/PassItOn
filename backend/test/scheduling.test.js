@@ -5,7 +5,7 @@ const User = require("../src/models/User.ts").default;
 const { expireReservations } = require("../src/services/reservations.ts");
 
 test("college scheduling, seat contention and safe rescheduling", async t => {
-  const { signup, request, second } = await setup(t);
+  const { signup, request, second, expectMail } = await setup(t);
   const admin = await signup("admin");
   const seller = await signup("seller");
   const buyers = [await signup("one"), await signup("two")];
@@ -69,4 +69,7 @@ test("college scheduling, seat contention and safe rescheduling", async t => {
   assert.equal((await book(j,a,other.data._id)).status, 201);
   assert.equal((await book(j,b,other.data._id)).status, 409);
   assert.deepEqual(await remaining(), [0,1,1]);
+  expectMail("PassItOn appointment confirmed", ["seller","seller","one","two"], /Asia\/Kolkata/);
+  expectMail("PassItOn appointment rescheduled", ["seller",["one","two"][j]], /Library/);
+  expectMail("PassItOn reservation cancelled", ["seller",["one","two"][i]]);
 });
