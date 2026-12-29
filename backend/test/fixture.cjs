@@ -4,7 +4,7 @@ const { randomUUID } = require("node:crypto");
 process.env.JWT_SECRET = randomUUID();
 const app = require("../src/app.ts").default;
 
-module.exports = async function setup(t) {
+module.exports = async function setup(t, noticeStatus = 201) {
   const db = "passiton_test_" + randomUUID().replaceAll("-", "");
   await mongoose.connect("mongodb://127.0.0.1:27017/" + db, { serverSelectionTimeoutMS: 3000 });
   const server = app.listen(0, "127.0.0.1");
@@ -15,6 +15,7 @@ module.exports = async function setup(t) {
   });
   await require("node:events").once(server, "listening");
   const codes = new Map();
+  const notices = [];
   const original = global.fetch;
   process.env.BREVO_API_KEY = "fake";
   process.env.OTP_FROM_NAME = "PassItOn Test";
@@ -26,7 +27,12 @@ module.exports = async function setup(t) {
     assert.equal(options.headers["api-key"], "fake");
     const mail = JSON.parse(options.body);
     assert.deepEqual(mail.sender, { email: "test@example.org", name: "PassItOn Test" });
-    codes.set(mail.to[0].email, mail.textContent.match(/\d{6}/)[0]);
+    if (mail.subject === "Your PassItOn sign-in code") {
+      codes.set(mail.to[0].email, mail.textContent.match(/\d{6}/)[0]);
+    } else {
+      notices.push(mail);
+      return new Response(null, {status: noticeStatus});
+    }
     return new Response(JSON.stringify({messageId:"mock"}), {status:201});
   });
   const [first, second] = await mongoose.model("College").create([{name:"Alpha"}, {name:"Beta"}]);
@@ -54,5 +60,5 @@ module.exports = async function setup(t) {
     assert.equal(registration.status, 200);
     return registration.cookie;
   }
-  return { server, request, signup, codes, first, second };
+  return { server, request, signup, codes, notices, first, second };
 };

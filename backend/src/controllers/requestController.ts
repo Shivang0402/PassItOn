@@ -1,5 +1,7 @@
 import { validAmount } from "../services/price.ts";
 import { Types } from "mongoose";
+import User from "../models/User.ts";
+import { sendRequestNotice } from "../services/mail.ts";
 import Item from "../models/Item.ts";
 import type { Handler } from "../types/http.ts";
 import { release } from "../services/reservations.ts";
@@ -18,23 +20,31 @@ export const create: Handler = async (req, res) => {
     _id: req.params.id, collegeId, moderationStatus: "approved" as const, status: "available" as const,
     revision: revision === 0 ? { $in: [0, null] } : revision,
   };
-  const item = await Item.findOne(filter).select("owner price");
+  const item = await Item.findOne(filter).select("owner price title");
   if (!item) return res.status(409).json(conflict);
   if (item.owner.equals(id)) return res.sendStatus(403);
   if (amount !== undefined && (item.price === 0 || !validAmount(amount))) {
     return res.status(400).json({ message: "Use a positive numeric offer for sales. Omit it for donations." });
   }
 
+  const offered = amount === undefined ? item.price : amount;
   const requestId = new Types.ObjectId();
   const result = await Item.updateOne({
     ...filter, ["requests." + (maxRequests - 1)]: { $exists: false },
     requests: { $not: { $elemMatch: { buyer: id, revision } } },
   }, { $push: { requests: {
     _id: requestId, buyer: id, buyerName: name, revision, state: "open",
-    offers: [{ author: id, amount: amount ?? item.price }],
+    offers: [{ author: id, amount: offered }],
   } } });
   if (!result.modifiedCount) return res.status(409).json(conflict);
-  return res.status(201).json({ requestId, version: 1, amount: amount ?? item.price });
+
+  // Delivery is best effort. Only the successful write triggers a notice.
+  void User.findOne({ _id: item.owner, collegeId, isEmailVerified: true, verificationStatus: "verified" })
+    .select("email").lean()
+    .then(seller => seller && sendRequestNotice(seller.email, item.title, offered))
+    .catch(() => console.warn("Seller request notification failed", requestId.toString()));
+
+  return res.status(201).json({ requestId, version: 1, amount: offered });
 };
 
 export const mine: Handler = async (req, res) => {
