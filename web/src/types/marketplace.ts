@@ -5,7 +5,8 @@ export type Profile = {
   college: string;
   course: string;
   graduationYear: number;
-  verificationStatus: string
+  verificationStatus: string;
+  role: "student" | "moderator" | "admin";
 };
 
 export type Listing = {

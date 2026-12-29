@@ -2,6 +2,7 @@ import express from "express";
 import pages from "./routes/page.routes.ts";
 import authRoutes from "./routes/auth.routes.ts";
 import itemRoutes from "./routes/item.routes.ts";
+import staffRoutes from "./routes/staff.routes.ts";
 
 const app = express();
 app.use((req, res, next) => {
@@ -19,5 +20,6 @@ app.use("/api", (req, res, next) => {
 app.use(express.json({ limit: "16kb" }));
 app.use("/api/auth", authRoutes);
 app.use("/api/items", itemRoutes);
+app.use("/api/staff", staffRoutes);
 
 export default app;

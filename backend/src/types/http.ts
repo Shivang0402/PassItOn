@@ -1,8 +1,16 @@
 // "import type" brings in a type for the compiler. Node removes it at runtime.
 import type { RequestHandler } from "express";
+import type { Role } from "../models/User.ts";
 
 // A type describes the fields an object must have.
-type Session = { id: string; name: string; email: string; collegeId: string };
+type Session = {
+  id: string;
+  name: string;
+  email: string;
+  collegeId: string;
+  role: Role;
+  verified: boolean;
+};
 
 // Each key is a string. Its value is unknown until we check it.
 type Input = Record<string, unknown>;

@@ -1,5 +1,8 @@
 import mongoose from "mongoose";
 
+export const roles = ["student", "moderator", "admin"] as const;
+export type Role = typeof roles[number];
+
 const UserSchema = new mongoose.Schema(
   {
     name: { type: String, required: true, trim: true },
@@ -17,6 +20,7 @@ const UserSchema = new mongoose.Schema(
     course: { type: String, required: true },
     graduationYear: { type: Number, required: true },
     isEmailVerified: { type: Boolean, default: false },
+    role: { type: String, enum: roles, required: true, default: "student" },
     verificationStatus: { type: String, enum: ["unverified", "review", "verified", "rejected"], default: "unverified" },
     verificationMethod: { type: String, enum: ["manual", "erp"], default: null },
   },

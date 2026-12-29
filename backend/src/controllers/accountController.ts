@@ -25,7 +25,8 @@ export const enroll: Handler = async (req, res) => {
   const identity = { collegeId, enrollmentNumber: enrollmentNumber.trim().toUpperCase() };
   // Retain the original MongoDB ID and listing ownership for password-era accounts.
   const user = await User.findOneAndUpdate({ email, collegeId: null }, {
-    $set: { ...identity, name: name.trim(), course: course.trim(), graduationYear, isEmailVerified: true },
+    $set: { ...identity, name: name.trim(), course: course.trim(), graduationYear, isEmailVerified: true,
+      role: "student", verificationStatus: "unverified" },
     $unset: { password: 1 },
   }, { upsert: true, returnDocument: "after", strict: false }).catch(err => {
     if (err.code !== 11000) throw err;
@@ -51,5 +52,5 @@ export const profile: Handler = async (req, res) => {
   const user = await User.findById(id).select("name email collegeId course graduationYear verificationStatus").lean();
   if (!user) return res.sendStatus(401);
   const college = await College.findById(user.collegeId);
-  return res.json({ ...user, id, college: college?.name });
+  return res.json({ ...user, id, college: college?.name, role: res.locals.user.role });
 };
