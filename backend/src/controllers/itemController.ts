@@ -1,11 +1,12 @@
 import { isText, type Handler } from "../types/http.ts";
+import { validAmount } from "../services/price.ts";
 import Item from "../models/Item.ts";
 
 function validPrice(value: unknown): boolean {
   // A form sends text, while JSON can send a number. Zero means free.
   if (typeof value !== "number" && !isText(value)) return false;
   const price = Number(value);
-  return Number.isFinite(price) && price >= 0;
+  return price === 0 || validAmount(price);
 }
 
 export const createItem: Handler = async (req, res) => {
@@ -97,9 +98,10 @@ export const updateItem: Handler = async (req, res) => {
     // Check the status again in the write in case someone just reserved the item.
     const requiredStatus = changes.status === "received" ? "claimed" : "available";
     const updated = await Item.findOneAndUpdate(
-      { collegeId: res.locals.user.collegeId, _id: item._id, owner: res.locals.user.id, status: requiredStatus },
+      { collegeId: res.locals.user.collegeId, _id: item._id, owner: res.locals.user.id, status: requiredStatus, reservationId: null },
       changes.status ? { $set: changes } : {
         $set: { ...changes, moderationStatus: "pending", rejectionReason: "" },
+        $push: { reviewHistory: { actor: res.locals.user.id, action: "edited" } },
         $unset: { reviewedBy: 1 }, $inc: { revision: 1 },
       }, { returnDocument: "after", runValidators: true }
     );
@@ -108,20 +110,5 @@ export const updateItem: Handler = async (req, res) => {
   } catch (error) {
     console.error(error);
     return res.status(500).json({ message: "Unable to update item." });
-  }
-};
-
-export const claimItem: Handler = async (req, res) => {
-  try {
-    const item = await Item.findOneAndUpdate(
-      { collegeId: res.locals.user.collegeId, _id: req.params.id, status: "available", moderationStatus: "approved", owner: { $ne: res.locals.user.id } },
-      { $set: { status: "claimed", claimedBy: res.locals.user.id, claimedByName: res.locals.user.name } },
-      { returnDocument: "after" }
-    );
-    if (!item) return res.status(409).json({ message: "This listing cannot be reserved." });
-    return res.json(item);
-  } catch (error) {
-    console.error(error);
-    return res.status(500).json({ message: "Unable to claim item." });
   }
 };

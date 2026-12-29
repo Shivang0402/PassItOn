@@ -18,4 +18,4 @@ Verified members can post. New and edited listings wait for approval. Editing an
 
 Both queues return up to 50 results. Pass ?after=<last _id> for another page. Both decision endpoints accept {"action":"approve","revision":0} or {"action":"reject","revision":0,"reason":"Explain the correction"}. Use the actual revision from the queue. Reasons are required for rejection and limited to 500 characters. Refresh after a 409 conflict.
 
-The API stores the latest decision on each record. A full audit history and frontend controls are pending.
+College admins can read GET /api/staff/members/:id/history and GET /api/staff/listings/:id/history. Each new review decision, role assignment, membership resubmission and listing edit appends an event in the same database write. Events include actor ID, time, action and applicable reason or revision. No earlier history is reconstructed.

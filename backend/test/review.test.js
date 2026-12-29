@@ -48,7 +48,7 @@ test("college verification and independent listing review", async t => {
   assert.equal((await photo(buyer)).status, 404);
   assert.equal((await photo(admin)).status, 200);
   assert.equal((await request(path, buyer)).status, 404);
-  assert.equal((await request(path + "/claim", buyer, {}, "PUT")).status, 409);
+  assert.equal((await request(path + "/requests", buyer, { revision: 0 })).status, 409);
   assert.equal((await request("staff/listings/pending", admin)).data[0]._id, item._id);
   assert.equal((await review(buyer, 0)).status, 403);
   assert.equal((await review(remote, 0)).status, 409);
@@ -65,5 +65,13 @@ test("college verification and independent listing review", async t => {
   await request(path, seller, { price: 10 }, "PUT");
   assert.equal((await photo(buyer)).status, 404);
   assert.equal((await request(path, buyer)).status, 404);
+  const history = "staff/listings/" + item._id + "/history";
+  assert.equal((await request(history, seller)).status, 403);
+  assert.equal((await request(history, remote)).status, 404);
+  const events = (await request(history, admin)).data;
+  assert.deepEqual(events.map(e => e.action), ["rejected", "edited", "approved", "edited"]);
+  assert.equal(events[0].reason, "Specify edition");
+  assert.ok(events[0].at);
+  const account = await request("staff/members/" + id + "/history", admin);
+  assert.deepEqual(account.data.map(e => e.action), ["rejected", "resubmitted", "verified"]);
 });
-

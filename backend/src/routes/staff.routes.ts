@@ -12,4 +12,5 @@ router.get("/members/pending", requireStaff("admin"), review.members);
 router.put("/members/:id/verification", requireStaff("admin"), review.reviewMember);
 router.get("/listings/pending", requireStaff("moderator", "admin"), review.listings);
 router.put("/listings/:id/review", requireStaff("moderator", "admin"), review.reviewListing);
+router.get("/:kind/:id/history", requireStaff("admin"), review.history);
 export default router;

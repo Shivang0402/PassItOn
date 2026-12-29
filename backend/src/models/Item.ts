@@ -1,7 +1,23 @@
+import { reviewHistory } from "./ReviewEvent.ts";
 import mongoose, { type InferSchemaType } from "mongoose";
+
+const RequestSchema = new mongoose.Schema({
+  buyer: { type: mongoose.Schema.Types.ObjectId, required: true },
+  buyerName: { type: String, required: true },
+  revision: { type: Number, required: true },
+  state: { type: String, enum: ["open", "accepted", "withdrawn", "declined", "expired", "cancelled"], default: "open" },
+  offers: [new mongoose.Schema({
+    author: { type: mongoose.Schema.Types.ObjectId, required: true },
+    amount: { type: Number, required: true, min: 0 },
+    at: { type: Date, default: Date.now },
+  }, { _id: false })],
+  acceptedAt: Date,
+  endedAt: Date,
+});
 
 const ItemSchema = new mongoose.Schema(
   {
+    reviewHistory,
     collegeId: { type: mongoose.Schema.Types.ObjectId, ref: "College", required: true },
     title: { type: String, required: true, trim: true },
     description: { type: String, required: true, trim: true },
@@ -22,6 +38,10 @@ const ItemSchema = new mongoose.Schema(
       enum: ["available", "claimed", "received"],
       default: "available",
     },
+    requests: { type: [RequestSchema], select: false, default: undefined },
+    reservationId: mongoose.Schema.Types.ObjectId,
+    expiresAt: Date,
+    agreedPrice: Number,
     claimedBy: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "User",
@@ -33,6 +53,9 @@ const ItemSchema = new mongoose.Schema(
 );
 
 ItemSchema.index({ collegeId: 1, status: 1, moderationStatus: 1, _id: -1 });
+
+ItemSchema.index({ status: 1, expiresAt: 1 });
+ItemSchema.index({ collegeId: 1, "requests.buyer": 1 });
 
 // In a type, "typeof" reads the schema type so Mongoose can infer the fields.
 export type ItemRecord = InferSchemaType<typeof ItemSchema>;

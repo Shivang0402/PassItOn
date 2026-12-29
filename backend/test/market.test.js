@@ -51,7 +51,8 @@ test("marketplace workflow", async t => {
   await t.test("other campuses cannot browse, edit or claim", async () => {
     assert.deepEqual((await request("items", outsider)).data, []);
     assert.equal((await request(path, outsider, listing, "PUT")).status, 404);
-    assert.equal((await claim(outsider)).status, 409);
+    assert.equal((await claim(outsider)).status, 410);
+    assert.equal((await request(path + "/requests", outsider, {revision:2})).status, 409);
   });
   await t.test("listing photos require a session from the listing campus", async () => {
     const form = new FormData();
@@ -69,14 +70,39 @@ test("marketplace workflow", async t => {
   });
   await t.test("ownership and concurrent reservations", async () => {
     assert.equal((await request(path, a, listing, "PUT")).status, 403);
-    assert.equal((await claim(owner)).status, 409);
-    const results = await Promise.all([claim(a), claim(b)]);
+    const submit = token => request(path + "/requests", token, { revision: 2 });
+    assert.equal((await submit(owner)).status, 403);
+    assert.equal((await request(path + "/requests", a, { revision: 2, amount: 2 })).status, 400);
+    const offers = await Promise.all([submit(a), submit(b)]);
+    assert.deepEqual(offers.map(r => r.status), [201, 201]);
+    assert.equal((await submit(a)).status, 409);
+    const actions = offers.map(r => path + "/requests/" + r.data.requestId);
+    const respond = (i, action) => request(actions[i], owner, { action, version: 1 }, "PUT");
+    assert.equal((await request(actions[0], owner, {action:"counter", version:1, amount:10}, "PUT")).status, 400);
+    const results = await Promise.all([respond(0, "accept"), respond(1, "accept")]);
     assert.deepEqual(results.map(r => r.status).sort(), [200, 409]);
     assert.equal((await request("items", a)).data.length, 0);
-    const winner = results[0].status === 200 ? a : b;
-    assert.equal((await request("items/claimed", winner)).data.length, 1);
+    const index = results.findIndex(r => r.status === 200);
+    const winner = [a,b][index];
+    const loser = [a,b][1-index];
+    const claimed = (await request("items/claimed", winner)).data;
+    assert.equal(claimed.length, 1);
+    assert.equal(claimed[0].agreedPrice, 0);
+    assert.equal(claimed[0].requests, undefined);
+    const states = async token => (await request("items/requests", token)).data[0].requests.map(r => r.state);
+    assert.deepEqual(await states(loser), ["standby"]);
+    assert.deepEqual(await states(winner), ["accepted"]);
     assert.equal((await request(path, owner, listing, "PUT")).status, 409);
-    assert.equal((await request(path, owner, { status: "received" }, "PUT")).data.status, "received");
-    assert.equal((await request("items/mine", owner)).data[0].status, "received");
+    assert.equal((await request(path, owner, { status: "received" }, "PUT")).status, 409);
+    const { expireReservations } = require("../src/services/reservations.ts");
+    assert.equal(await expireReservations(), 0);
+    const future = new Date(Date.now() + 2 * 86400000);
+    assert.equal(await expireReservations(future), 1);
+    assert.equal(await expireReservations(future), 0);
+    assert.deepEqual(await states(winner), ["expired"]);
+    assert.deepEqual(await states(loser), ["open"]);
+    assert.equal((await respond(1-index, "accept")).status, 200);
+    assert.equal((await respond(1-index, "cancel")).status, 200);
+    assert.equal((await respond(1-index, "cancel")).status, 409);
   });
 });

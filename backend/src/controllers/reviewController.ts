@@ -35,9 +35,9 @@ function decision(body: Record<string, unknown>, id: string) {
       !Number.isSafeInteger(revision) || revision < 0) return null;
   // Records predating review have no stored revision.
   const version = revision === 0 ? { $in: [0, null] } : revision;
-  if (action === "approve") return { approved: true, reason: "", version };
+  if (action === "approve") return { revision, approved: true, reason: "", version };
   if (action === "reject" && typeof reason === "string" && reason.trim() && reason.length <= 500) {
-    return { approved: false, reason: reason.trim(), version };
+    return { revision, approved: false, reason: reason.trim(), version };
   }
   return null;
 }
@@ -51,7 +51,10 @@ export const reviewMember: Handler = async (req, res) => {
     const member = await User.findOneAndUpdate({
       ...membershipQueue, collegeId: actor.collegeId, _id: req.params.id,
       verificationRevision: result.version,
-    }, { $set: {
+    }, { $push: { reviewHistory: {
+      actor: actor.id, action: result.approved ? "verified" : "rejected",
+      revision: result.revision, reason: result.reason,
+    } }, $set: {
       verificationStatus: result.approved ? "verified" : "rejected",
       verificationMethod: "manual", verificationReason: result.reason, verifiedBy: actor.id,
     } }, { returnDocument: "after" }).select("verificationStatus");
@@ -67,6 +70,7 @@ export const resubmit: Handler = async (_req, res) => {
   const { id, collegeId } = res.locals.user;
   const member = await User.findOneAndUpdate({ _id: id, collegeId, verificationStatus: "rejected" }, {
     $set: { verificationStatus: "review", verificationReason: "", verificationMethod: null },
+    $push: { reviewHistory: { actor: id, action: "resubmitted" } },
     $inc: { verificationRevision: 1 }, $unset: { verifiedBy: 1 },
   }, { returnDocument: "after" }).select("verificationStatus");
   if (!member) return res.status(409).json({ message: "Only rejected memberships can be resubmitted." });
@@ -80,10 +84,23 @@ export const reviewListing: Handler = async (req, res) => {
   const item = await Item.findOneAndUpdate({
     ...listingQueue, _id: req.params.id, collegeId: actor.collegeId,
     owner: { $ne: actor.id }, revision: result.version,
-  }, { $set: {
+  }, { $push: { reviewHistory: {
+    actor: actor.id, action: result.approved ? "approved" : "rejected",
+    revision: result.revision, reason: result.reason,
+  } }, $set: {
     moderationStatus: result.approved ? "approved" : "rejected",
     rejectionReason: result.reason, reviewedBy: actor.id,
   } }, { returnDocument: "after" }).select("moderationStatus revision");
   if (!item) return res.status(409).json({ message: "Listing unavailable for review." });
   return res.json(item);
+};
+
+export const history: Handler = async (req, res) => {
+  const { kind, id } = req.params;
+  if (!/^[a-f0-9]{24}$/i.test(id)) return res.sendStatus(400);
+  const filter = { _id: id, collegeId: res.locals.user.collegeId };
+  const record = kind === "members" ? await User.findOne(filter).select("reviewHistory")
+    : kind === "listings" ? await Item.findOne(filter).select("reviewHistory") : null;
+  if (!record) return res.sendStatus(404);
+  return res.json(record.reviewHistory ?? []);
 };
