@@ -71,7 +71,7 @@ export const book: Handler = async (req, res) => {
     };
     try {
       const result = await Item.updateOne({
-        ...scope, proposedSlots: { $in: [slot._id] },
+        ...scope, handover: null, proposedSlots: { $in: [slot._id] },
         ...(previousId === null ? { appointment: null, expiresAt: { $gt: now } }
           : { "appointment._id": previousId, "appointment.startsAt": { $gt: now } }),
       }, { $set: { appointment }, $unset: { expiresAt: 1 } });

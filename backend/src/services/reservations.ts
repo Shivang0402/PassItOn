@@ -3,7 +3,7 @@ import Item from "../models/Item.ts";
 // Only the still-active reservation can release its listing.
 export async function release(itemId: string, collegeId: string, reservationId: string, state: "expired" | "cancelled", now: Date) {
   return Item.updateOne({
-    _id: itemId, collegeId, reservationId, status: "claimed",
+    _id: itemId, collegeId, reservationId, status: "claimed", handover: null,
     ...(state === "expired"
       ? { appointment: null, expiresAt: { $lte: now } }
       : { $or: [{ appointment: null, expiresAt: { $gt: now } }, { "appointment.startsAt": { $gt: now } }] }),

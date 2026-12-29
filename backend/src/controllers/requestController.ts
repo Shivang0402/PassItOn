@@ -46,15 +46,16 @@ export const mine: Handler = async (req, res) => {
   const items = await Item.find({
     collegeId, ...(before ? { _id: { $lt: before } } : {}),
     $or: [{ owner: id, "requests.0": { $exists: true } }, { "requests.buyer": id }],
-  }).select("owner title revision status expiresAt +requests").sort("-_id").limit(25);
+  }).select("owner title revision status expiresAt appointment._id +requests").sort("-_id").limit(25);
   return res.json(items.map(item => {
     const seller = item.owner.equals(id);
     const requests = (item.requests ?? []).filter(r => seller || r.buyer.equals(id)).map(r => {
       const current = r.revision === item.revision;
-      const state = r.state !== "open" ? r.state : !current ? "closed"
+      const state = r.state !== "open" ? r.state : !current || item.status === "received" ? "closed"
         : item.status === "claimed" ? "standby" : "open";
       return { ...r.toObject(), state, version: r.offers.length,
-        expiresAt: state === "accepted" ? item.expiresAt : undefined };
+        expiresAt: state === "accepted" ? item.expiresAt : undefined,
+        appointmentId: state === "accepted" || state === "completed" ? item.appointment?._id : undefined };
     });
     // A buyer must never see the text of an unapproved replacement revision.
     return { itemId: item._id, seller, title: seller || requests.some(r => r.revision === item.revision)

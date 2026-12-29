@@ -26,4 +26,21 @@ Use the accepted request ID as the exchange ID. Legacy direct claims do not rece
 
 The Item collection requires the unique partial index on appointment.slotId and appointment.seat. The application uses Mongoose automatic index creation. If disabled, provision this index before serving booking requests. Each booking replaces the appointment in one conditional listing write. No separate capacity counter is maintained.
 
-Check-in, no-show resolution and handover completion are pending. Once a slot starts the booking remains reserved for those steps. Do not run a live pilot until these workflows are available.
+## At the desk
+
+Use the appointmentId from GET /api/items/requests. The appointment ID differs from the exchange ID. Staff can use GET /api/desks/:id/appointments for upcoming appointments within 24 hours and unresolved earlier appointments. Moderators and admins cannot supervise their own transactions.
+
+GET /api/appointments/:id returns the current step in next. The participants and college staff can read an active appointment. After closure the same endpoint returns the private record to the two participants only. The appointment ID is its reference. The record documents user acknowledgments, not bank verification.
+
+All actions below are POST requests under /api/appointments/:id. Use an empty JSON object unless a body is shown.
+
+1. During the slot each participant calls /pass. Show the returned side and code to staff. The code expires after five minutes or at the end of the slot, whichever comes first. A replacement invalidates the earlier code.
+2. Staff check the participant and item in person. Call /check-ins with {"side":"buyer","code":"<code>"} and repeat for the seller. For a device failure, verify identity manually and send {"side":"seller","manualReason":"Checked campus ID"} instead. The reason is audited. Do not include ID numbers or images.
+3. After both check-ins the buyer calls /inspection with {"accepted":true}. To decline before settlement use {"accepted":false,"reason":"Damage not listed"}. A decline ends the request and keeps the item hidden until corrected and approved again.
+4. For a sale the buyer pays the seller directly. Only the seller calls /payment after independently verifying receipt. Donations skip this step.
+5. The seller hands over the item. The buyer calls /possession after receiving it.
+6. Staff call /close. Both participants can retrieve the record using GET above.
+
+If someone never attends, staff may call /no-show after the slot ends. It releases the reservation only when attendance is incomplete. After both check-ins staff can finish a delayed handover, but automatic expiry and cancellation stay disabled. If settlement or possession is disputed, stop the flow and keep the record open for manual review. There is no dispute resolution API yet.
+
+A 409 response means the current step, actor, pass or timing does not permit that action. Refresh the appointment before retrying. The backend returns a pass code suitable for a future QR display. No scanning UI is included.
