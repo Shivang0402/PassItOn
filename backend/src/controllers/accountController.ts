@@ -49,7 +49,7 @@ export const profile: Handler = async (req, res) => {
     }
     await User.updateOne({ _id: id }, { name: name.trim() });
   }
-  const user = await User.findById(id).select("name email collegeId course graduationYear verificationStatus").lean();
+  const user = await User.findById(id).select("name email collegeId course graduationYear verificationStatus verificationReason").lean();
   if (!user) return res.sendStatus(401);
   const college = await College.findById(user.collegeId);
   return res.json({ ...user, id, college: college?.name, role: res.locals.user.role });

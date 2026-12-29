@@ -4,7 +4,7 @@ import Item from "../models/Item.ts";
 
 export const getAllItems: Handler = async (req, res) => {
   try {
-    const query = Item.find({ collegeId: res.locals.user.collegeId, status: "available" });
+    const query = Item.find({ collegeId: res.locals.user.collegeId, status: "available", moderationStatus: "approved" });
     const term = String(req.query.q || "").trim().slice(0, 100);
     if (term) {
       // Treat search text as literal characters, even for terms like C++.
@@ -26,6 +26,15 @@ export const getAllItems: Handler = async (req, res) => {
     console.error(error);
     return res.status(500).json({ message: "Failed to load items." });
   }
+};
+
+export const detail: Handler = async (req, res) => {
+  const item = await Item.findOne({
+    _id: req.params.id, collegeId: res.locals.user.collegeId,
+    status: "available", moderationStatus: "approved",
+  }).select("-claimedBy -claimedByName");
+  if (!item) return res.status(404).json({ message: "Item not found." });
+  return res.json(item);
 };
 
 export const getMyItems: Handler = async (req, res) => {

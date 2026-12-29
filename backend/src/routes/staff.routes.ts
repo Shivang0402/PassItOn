@@ -2,8 +2,14 @@ import express from "express";
 import auth, { requireStaff } from "../middleware/auth.ts";
 import { directory, setRole } from "../controllers/staffController.ts";
 
+import * as review from "../controllers/reviewController.ts";
+
 const router = express.Router();
 router.use(auth);
 router.get("/", requireStaff("moderator", "admin"), directory);
 router.put("/members/:id/role", requireStaff("admin"), setRole);
+router.get("/members/pending", requireStaff("admin"), review.members);
+router.put("/members/:id/verification", requireStaff("admin"), review.reviewMember);
+router.get("/listings/pending", requireStaff("moderator", "admin"), review.listings);
+router.put("/listings/:id/review", requireStaff("moderator", "admin"), review.reviewListing);
 export default router;

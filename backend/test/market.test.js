@@ -6,6 +6,11 @@ test("marketplace workflow", async t => {
   const { server, request, signup, second } = await setup(t);
   const [owner, a, b] = await Promise.all(["owner","a","b"].map(name => signup(name)));
   const outsider = await signup("outside", second.id, "a");
+  const User = require("mongoose").model("User");
+  await User.updateMany({}, { verificationStatus: "verified" });
+  await User.updateOne({ name: "a" }, { role: "moderator" });
+  const review = revision => request("staff/listings/" + created.data._id + "/review",
+    a, { action: "approve", revision }, "PUT");
   const listing = { title: "Book", description: "C++ (beginner)", price: 0 };
   await t.test("invalid request fields return 400", async () => {
     assert.equal((await request("items", owner, { ...listing, title: 123 })).status, 400);
@@ -20,6 +25,8 @@ test("marketplace workflow", async t => {
   });
   const created = await request("items", owner, listing);
   assert.equal(created.status, 201);
+  assert.deepEqual((await request("items?q=book", b)).data, []);
+  assert.equal((await review(0)).status, 200);
   assert.equal((await request("items?q=book", a)).data.length, 1);
   assert.equal((await request("items?q=.", a)).data.length, 0);
   const term = encodeURIComponent("C++ (beginner)");
@@ -38,6 +45,8 @@ test("marketplace workflow", async t => {
     assert.equal(free.data.title, listing.title);
     assert.equal(free.data.description, listing.description);
   });
+  assert.equal((await review(0)).status, 409);
+  assert.equal((await review(2)).status, 200);
   const claim = token => request(path + "/claim", token, null, "PUT");
   await t.test("other campuses cannot browse, edit or claim", async () => {
     assert.deepEqual((await request("items", outsider)).data, []);

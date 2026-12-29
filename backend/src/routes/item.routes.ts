@@ -2,7 +2,7 @@ import express from "express";
 import { upload } from "../middleware/upload.ts";
 import * as browse from "../controllers/catalogController.ts";
 import * as itemController from "../controllers/itemController.ts";
-import auth from "../middleware/auth.ts";
+import auth, { requireVerified } from "../middleware/auth.ts";
 
 const router = express.Router();
 
@@ -11,11 +11,14 @@ router.param("id", (req, res, next, id) => {
   next();
 });
 
-router.get("/", auth, browse.getAllItems);
-router.get("/mine", auth, browse.getMyItems);
-router.get("/claimed", auth, browse.getClaimedItems);
-router.post("/", auth, upload, itemController.createItem);
-router.put("/:id", auth, upload, itemController.updateItem);
-router.put("/:id/claim", auth, itemController.claimItem);
+router.use(auth);
+router.get("/mine", browse.getMyItems);
+router.use(requireVerified);
+router.get("/", browse.getAllItems);
+router.get("/claimed", browse.getClaimedItems);
+router.get("/:id", browse.detail);
+router.post("/", upload, itemController.createItem);
+router.put("/:id", upload, itemController.updateItem);
+router.put("/:id/claim", itemController.claimItem);
 
 export default router;

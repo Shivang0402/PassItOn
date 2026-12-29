@@ -22,10 +22,17 @@ const UserSchema = new mongoose.Schema(
     isEmailVerified: { type: Boolean, default: false },
     role: { type: String, enum: roles, required: true, default: "student" },
     verificationStatus: { type: String, enum: ["unverified", "review", "verified", "rejected"], default: "unverified" },
+    verificationReason: { type: String, default: "" },
+    verificationRevision: { type: Number, default: 0 },
+    verifiedBy: { type: mongoose.Schema.Types.ObjectId, ref: "User" },
     verificationMethod: { type: String, enum: ["manual", "erp"], default: null },
   },
   { timestamps: true },
 );
 
 UserSchema.index({ collegeId: 1, enrollmentNumber: 1 });
+UserSchema.index({ collegeId: 1, enrollmentNumber: 1 }, {
+  unique: true, name: "verified_enrollment",
+  partialFilterExpression: { verificationStatus: "verified" },
+});
 export default mongoose.model("User", UserSchema);

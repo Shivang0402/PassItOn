@@ -19,6 +19,11 @@ const auth: RequestHandler = async (req, res, next) => {
 
 export default auth;
 
+export const requireVerified: Handler = (_req, res, next) => {
+  if (!res.locals.user.verified) return res.status(403).json({ message: "College verification required." });
+  next();
+};
+
 export function requireStaff(...allowed: Exclude<Role, "student">[]): Handler {
   return (_req, res, next) => {
     const user = res.locals.user;

@@ -91,11 +91,17 @@ export const updateItem: Handler = async (req, res) => {
     }
     if (req.file && !changes.status) changes.imageUrl = "/uploads/" + req.file.filename;
 
+    if (!Object.keys(changes).length || (req.file && changes.status)) {
+      return res.status(400).json({ message: "Provide listing changes or a status update." });
+    }
     // Check the status again in the write in case someone just reserved the item.
     const requiredStatus = changes.status === "received" ? "claimed" : "available";
     const updated = await Item.findOneAndUpdate(
       { collegeId: res.locals.user.collegeId, _id: item._id, owner: res.locals.user.id, status: requiredStatus },
-      { $set: changes }, { returnDocument: "after", runValidators: true }
+      changes.status ? { $set: changes } : {
+        $set: { ...changes, moderationStatus: "pending", rejectionReason: "" },
+        $unset: { reviewedBy: 1 }, $inc: { revision: 1 },
+      }, { returnDocument: "after", runValidators: true }
     );
     if (!updated) return res.status(409).json({ message: "Listing status changed." });
     return res.json(updated);
@@ -108,7 +114,7 @@ export const updateItem: Handler = async (req, res) => {
 export const claimItem: Handler = async (req, res) => {
   try {
     const item = await Item.findOneAndUpdate(
-      { collegeId: res.locals.user.collegeId, _id: req.params.id, status: "available", owner: { $ne: res.locals.user.id } },
+      { collegeId: res.locals.user.collegeId, _id: req.params.id, status: "available", moderationStatus: "approved", owner: { $ne: res.locals.user.id } },
       { $set: { status: "claimed", claimedBy: res.locals.user.id, claimedByName: res.locals.user.name } },
       { returnDocument: "after" }
     );
