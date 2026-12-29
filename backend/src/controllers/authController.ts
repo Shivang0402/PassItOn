@@ -1,10 +1,11 @@
 import { createHmac, randomInt, timingSafeEqual } from "node:crypto";
-import { isText, type Handler } from "../types/http.ts";
 import secret from "../config/secret.ts";
-import { sendCode } from "../services/mail.ts";
 import { Otp, Rate } from "../models/Otp.ts";
 import User from "../models/User.ts";
+import { sendCode } from "../services/mail.ts";
 import { cookie, session } from "../services/session.ts";
+import type { Handler } from "../types/http.ts";
+import { isText } from "../validation.ts";
 
 function address(value: unknown) {
   if (isText(value) && value.length <= 254 && /^[^\s@,;<>]+@[^\s@,;<>]+\.[^\s@,;<>]+$/.test(value.trim())) {

@@ -1,14 +1,15 @@
+import Item from "../models/Item.ts";
+import User from "../models/User.ts";
 import * as notices from "../services/notifications.ts";
 import type { Handler } from "../types/http.ts";
-import User from "../models/User.ts";
-import Item from "../models/Item.ts";
+import { isObjectId, isRevision, matchRevision } from "../validation.ts";
 
 const membershipQueue = { isEmailVerified: true, verificationStatus: { $in: ["unverified" as const, "review" as const] } };
 const listingQueue = { status: "available" as const, moderationStatus: { $in: ["pending" as const, null] } };
 
 function cursor(after: unknown) {
   if (after === undefined) return {};
-  if (typeof after !== "string" || !/^[a-f0-9]{24}$/i.test(after)) return null;
+  if (!isObjectId(after)) return null;
   return { $gt: after };
 }
 
@@ -32,10 +33,8 @@ export const listings: Handler = async (req, res) => {
 
 function decision(body: Record<string, unknown>, id: string) {
   const { action, revision, reason } = body ?? {};
-  if (!/^[a-f0-9]{24}$/i.test(id) || typeof revision !== "number" ||
-      !Number.isSafeInteger(revision) || revision < 0) return null;
-  // Records predating review have no stored revision.
-  const version = revision === 0 ? { $in: [0, null] } : revision;
+  if (!isObjectId(id) || !isRevision(revision)) return null;
+  const version = matchRevision(revision);
   if (action === "approve") return { revision, approved: true, reason: "", version };
   if (action === "reject" && typeof reason === "string" && reason.trim() && reason.length <= 500) {
     return { revision, approved: false, reason: reason.trim(), version };
@@ -100,7 +99,7 @@ export const reviewListing: Handler = async (req, res) => {
 
 export const history: Handler = async (req, res) => {
   const { kind, id } = req.params;
-  if (!/^[a-f0-9]{24}$/i.test(id)) return res.sendStatus(400);
+  if (!isObjectId(id)) return res.sendStatus(400);
   const filter = { _id: id, collegeId: res.locals.user.collegeId };
   const record = kind === "members" ? await User.findOne(filter).select("reviewHistory")
     : kind === "listings" ? await Item.findOne(filter).select("reviewHistory") : null;

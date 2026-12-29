@@ -1,5 +1,15 @@
 import Item from "../models/Item.ts";
 
+export function schedulingDeadline(now: Date) {
+  return new Date(now.getTime() + 24 * 60 * 60_000);
+}
+
+// Clear the entire reservation together, including any occupied desk seat.
+export const reservationFields = {
+  appointment: 1, proposedSlots: 1, reservationId: 1, agreedPrice: 1, expiresAt: 1, handover: 1,
+};
+export const unclaimed = { status: "available" as const, claimedBy: null, claimedByName: "" };
+
 // Only the still-active reservation can release its listing.
 export async function release(itemId: string, collegeId: string, reservationId: string, state: "expired" | "cancelled", now: Date) {
   return Item.updateOne({
@@ -9,9 +19,9 @@ export async function release(itemId: string, collegeId: string, reservationId: 
       : { $or: [{ appointment: null, expiresAt: { $gt: now } }, { "appointment.startsAt": { $gt: now } }] }),
     requests: { $elemMatch: { _id: reservationId, state: "accepted" } },
   }, {
-    $set: { status: "available", claimedBy: null, claimedByName: "",
+    $set: { ...unclaimed,
       "requests.$.state": state, "requests.$.endedAt": now },
-    $unset: { appointment: 1, proposedSlots: 1, reservationId: 1, agreedPrice: 1, expiresAt: 1 },
+    $unset: reservationFields,
   });
 }
 

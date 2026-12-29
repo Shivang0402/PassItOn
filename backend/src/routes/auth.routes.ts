@@ -1,9 +1,8 @@
-import { requestCode, verify, logout } from "../controllers/authController.ts";
 import express from "express";
-import auth from "../middleware/auth.ts";
 import * as account from "../controllers/accountController.ts";
-
+import { requestCode, verify, logout } from "../controllers/authController.ts";
 import { resubmit } from "../controllers/reviewController.ts";
+import auth from "../middleware/auth.ts";
 
 const router = express.Router();
 router.post("/code", requestCode);

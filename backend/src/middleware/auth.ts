@@ -1,8 +1,7 @@
 import type { RequestHandler } from "express";
-import User from "../models/User.ts";
-import type { Role } from "../models/User.ts";
-import type { Handler } from "../types/http.ts";
+import User, { type Role } from "../models/User.ts";
 import { subject } from "../services/session.ts";
+import type { Handler } from "../types/http.ts";
 
 const auth: RequestHandler = async (req, res, next) => {
   const id = subject(req, "market");
@@ -24,7 +23,7 @@ export const requireVerified: Handler = (_req, res, next) => {
   next();
 };
 
-export function requireStaff(...allowed: Exclude<Role, "student">[]): Handler {
+function allowRoles(...allowed: Exclude<Role, "student">[]): Handler {
   return (_req, res, next) => {
     const user = res.locals.user;
     if (!user?.verified || user.role === "student" || !allowed.includes(user.role)) {
@@ -33,3 +32,6 @@ export function requireStaff(...allowed: Exclude<Role, "student">[]): Handler {
     next();
   };
 }
+
+export const requireStaff = allowRoles("moderator", "admin");
+export const requireAdmin = allowRoles("admin");

@@ -1,23 +1,24 @@
-import * as notices from "../services/notifications.ts";
-import { validAmount } from "../services/price.ts";
 import { Types } from "mongoose";
 import Item from "../models/Item.ts";
+import * as notices from "../services/notifications.ts";
+import { validAmount } from "../services/price.ts";
+import { release, schedulingDeadline } from "../services/reservations.ts";
 import type { Handler } from "../types/http.ts";
-import { release } from "../services/reservations.ts";
+import { isObjectId, isRevision, matchRevision } from "../validation.ts";
 
 const conflict = { message: "Request or listing changed. Refresh before trying again." };
 const maxRequests = 500;
-const day = 24 * 60 * 60 * 1000;
+const maxOfferVersion = 5; // Initial offer plus two counters per participant.
 
 export const create: Handler = async (req, res) => {
   const { id, collegeId, name } = res.locals.user;
   const { revision, amount } = req.body ?? {};
-  if (typeof revision !== "number" || !Number.isSafeInteger(revision) || revision < 0) {
+  if (!isRevision(revision)) {
     return res.status(400).json({ message: "Supply the current listing revision." });
   }
   const filter = {
     _id: req.params.id, collegeId, moderationStatus: "approved" as const, status: "available" as const,
-    revision: revision === 0 ? { $in: [0, null] } : revision,
+    revision: matchRevision(revision),
   };
   const item = await Item.findOne(filter).select("owner price title");
   if (!item) return res.status(409).json(conflict);
@@ -44,7 +45,7 @@ export const create: Handler = async (req, res) => {
 export const mine: Handler = async (req, res) => {
   const { id, collegeId } = res.locals.user;
   const { before } = req.query;
-  if (before !== undefined && (typeof before !== "string" || !/^[a-f0-9]{24}$/i.test(before))) {
+  if (before !== undefined && !isObjectId(before)) {
     return res.sendStatus(400);
   }
   const items = await Item.find({
@@ -53,18 +54,22 @@ export const mine: Handler = async (req, res) => {
   }).select("owner title revision status expiresAt appointment._id +requests").sort("-_id").limit(25);
   return res.json(items.map(item => {
     const seller = item.owner.equals(id);
-    const requests = (item.requests ?? []).filter(r => seller || r.buyer.equals(id)).map(r => {
+    const visible = (item.requests ?? []).filter(r => seller || r.buyer.equals(id));
+    const requests = visible.map(r => {
       const current = r.revision === item.revision;
-      const state = r.state !== "open" ? r.state : !current || item.status === "received" ? "closed"
-        : item.status === "available" ? "open" : "standby";
+      let state: string = r.state;
+      if (state === "open") {
+        if (!current || item.status === "received") state = "closed";
+        else if (item.status !== "available") state = "standby";
+      }
       return { ...r.toObject(), state, version: r.offers.length,
         frozen: state === "accepted" && item.status === "frozen",
         expiresAt: state === "accepted" && item.status === "claimed" ? item.expiresAt : undefined,
         appointmentId: state === "accepted" || state === "completed" ? item.appointment?._id : undefined };
     });
     // A buyer must never see the text of an unapproved replacement revision.
-    return { itemId: item._id, seller, title: seller || requests.some(r => r.revision === item.revision)
-      ? item.title : undefined, requests };
+    const showTitle = seller || visible.some(r => r.revision === item.revision);
+    return { itemId: item._id, seller, title: showTitle ? item.title : undefined, requests };
   }));
 };
 
@@ -72,8 +77,8 @@ export const respond: Handler = async (req, res) => {
   const { id, collegeId } = res.locals.user;
   const { action, version, amount } = req.body ?? {};
   const { requestId } = req.params;
-  if (!/^[a-f0-9]{24}$/i.test(requestId) || typeof version !== "number" ||
-      !Number.isInteger(version) || version < 1 || version > 5 ||
+  if (!isObjectId(requestId) || typeof version !== "number" ||
+      !Number.isInteger(version) || version < 1 || version > maxOfferVersion ||
       typeof action !== "string" || !["counter", "accept", "decline", "withdraw", "cancel"].includes(action) || (action !== "counter" && amount !== undefined)) {
     return res.status(400).json({ message: "Invalid request action or offer version." });
   }
@@ -100,12 +105,12 @@ export const respond: Handler = async (req, res) => {
 
   const filter = {
     ...scope, status: "available" as const,
-    revision: item.revision === 0 ? { $in: [0, null] } : item.revision,
+    revision: matchRevision(item.revision),
     requests: { $elemMatch: { _id: request._id, state: "open" as const, offers: { $size: version } } },
   };
   if (action === "counter") {
     if (!item.price || !validAmount(amount) || amount === last.amount) return res.sendStatus(400);
-    if (version >= 5) return res.status(409).json({ message: "Counteroffer limit reached." });
+    if (version >= maxOfferVersion) return res.status(409).json({ message: "Counteroffer limit reached." });
     const result = await Item.updateOne(filter, {
       $push: { "requests.$.offers": { author: id, amount, at: now } },
     });
@@ -114,7 +119,7 @@ export const respond: Handler = async (req, res) => {
     return res.json({ state: "open", version: version + 1, amount });
   }
   if (action === "accept") {
-    const expiresAt = new Date(now.getTime() + day);
+    const expiresAt = schedulingDeadline(now);
     const result = await Item.updateOne(filter, { $set: {
       status: "claimed", claimedBy: request.buyer, claimedByName: request.buyerName,
       agreedPrice: last.amount, reservationId: request._id, expiresAt,

@@ -25,6 +25,7 @@ test("marketplace workflow", async t => {
   });
   const created = await request("items", owner, listing);
   assert.equal(created.status, 201);
+  assert.equal(created.data.imageUrl, "../assets/sheet container.avif");
   assert.deepEqual((await request("items?q=book", b)).data, []);
   assert.equal((await review(0)).status, 200);
   assert.equal((await request("items?q=book", a)).data.length, 1);
@@ -104,5 +105,28 @@ test("marketplace workflow", async t => {
     assert.equal((await respond(1-index, "accept")).status, 200);
     assert.equal((await respond(1-index, "cancel")).status, 200);
     assert.equal((await respond(1-index, "cancel")).status, 409);
+  });
+  await t.test("cancellation clears the reservation and preserves the request history", async () => {
+    const [item] = (await request("items/mine", owner)).data;
+    assert.equal(item.status, "available");
+    assert.equal(item.claimedBy, null);
+    assert.equal(item.claimedByName, "");
+    for (const key of ["reservationId", "agreedPrice", "expiresAt", "appointment"]) {
+      assert.equal(item[key], undefined);
+    }
+    const [entry] = (await request("items/requests", owner)).data;
+    assert.deepEqual(entry.requests.map(r => r.state).sort(), ["cancelled", "expired"]);
+  });
+  await t.test("legacy listings without stored revisions can be reviewed and requested", async () => {
+    const legacy = (await request("items", owner, listing)).data;
+    await require("mongoose").model("Item").updateOne({ _id: legacy._id }, {
+      $unset: { revision: 1, moderationStatus: 1 },
+    });
+    const url = "staff/listings/" + legacy._id + "/review";
+    assert.equal((await request(url, a, { action: "approve", revision: 1 }, "PUT")).status, 409);
+    assert.equal((await request(url, a, { action: "approve", revision: 0 }, "PUT")).status, 200);
+    const submit = revision => request("items/" + legacy._id + "/requests", b, { revision });
+    assert.equal((await submit("0")).status, 400);
+    assert.equal((await submit(0)).status, 201);
   });
 });

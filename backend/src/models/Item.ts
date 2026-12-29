@@ -1,5 +1,5 @@
-import { reviewHistory } from "./ReviewEvent.ts";
 import mongoose, { type InferSchemaType } from "mongoose";
+import { reviewHistory } from "./ReviewEvent.ts";
 
 const RequestSchema = new mongoose.Schema({
   buyer: { type: mongoose.Schema.Types.ObjectId, required: true },
@@ -87,14 +87,10 @@ const ItemSchema = new mongoose.Schema(
   },
   { timestamps: true },
 );
-
 ItemSchema.index({ collegeId: 1, status: 1, moderationStatus: 1, _id: -1 });
-
 ItemSchema.index({ status: 1, expiresAt: 1 });
 ItemSchema.index({ collegeId: 1, "requests.buyer": 1 });
-
 ItemSchema.index({ collegeId: 1, "appointment._id": 1 });
-
 ItemSchema.index({ collegeId: 1, "issues.exchangeId": 1 });
 
 // One document per reserved listing, one exclusive seat per appointment.
@@ -103,6 +99,5 @@ ItemSchema.index({ "appointment.slotId": 1, "appointment.seat": 1 }, {
 });
 ItemSchema.index({ collegeId: 1, reservationId: 1 });
 
-// In a type, "typeof" reads the schema type so Mongoose can infer the fields.
 export type ItemRecord = InferSchemaType<typeof ItemSchema>;
 export default mongoose.model("Item", ItemSchema);

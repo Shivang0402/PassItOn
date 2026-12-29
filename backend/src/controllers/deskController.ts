@@ -1,6 +1,7 @@
-import { isText, type Handler } from "../types/http.ts";
 import Desk from "../models/Desk.ts";
 import Item from "../models/Item.ts";
+import type { Handler } from "../types/http.ts";
+import { isText } from "../validation.ts";
 
 const clock = (v: unknown): v is string => typeof v === "string" && /^([01]\d|2[0-3]):[0-5]\d$/.test(v);
 const instant = (v: unknown): v is string => typeof v === "string" &&

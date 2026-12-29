@@ -1,15 +1,15 @@
 import express from "express";
-import { upload } from "../middleware/upload.ts";
 import * as browse from "../controllers/catalogController.ts";
 import * as itemController from "../controllers/itemController.ts";
-import auth, { requireVerified } from "../middleware/auth.ts";
-
 import * as requests from "../controllers/requestController.ts";
+import auth, { requireVerified } from "../middleware/auth.ts";
+import { upload } from "../middleware/upload.ts";
+import { isObjectId } from "../validation.ts";
 
 const router = express.Router();
 
 router.param("id", (req, res, next, id) => {
-  if (!/^[a-f0-9]{24}$/i.test(id)) return res.status(400).json({ message: "Invalid item ID." });
+  if (!isObjectId(id)) return res.status(400).json({ message: "Invalid item ID." });
   next();
 });
 

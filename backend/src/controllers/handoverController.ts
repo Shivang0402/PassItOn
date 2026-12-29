@@ -1,7 +1,9 @@
-import * as notices from "../services/notifications.ts";
 import { createHash, randomBytes } from "node:crypto";
-import Item from "../models/Item.ts";
-import { isText, type Handler } from "../types/http.ts";
+import Item, { type ItemRecord } from "../models/Item.ts";
+import * as notices from "../services/notifications.ts";
+import { reservationFields, unclaimed } from "../services/reservations.ts";
+import type { Handler } from "../types/http.ts";
+import { isText } from "../validation.ts";
 
 function active(collegeId: string, appointmentId: string) {
   return { collegeId, "appointment._id": appointmentId, status: "claimed" as const,
@@ -32,6 +34,17 @@ export const deskAppointments: Handler = async (req, res) => {
   })));
 };
 
+function nextStep(item: Pick<ItemRecord, "status" | "handover" | "agreedPrice">) {
+  const h = item.handover;
+  if (item.status === "frozen") return "frozen";
+  if (h?.closedAt) return "completed";
+  if (!h?.buyerAt || !h.sellerAt) return "check-in";
+  if (!h.inspectedAt) return "inspection";
+  if (item.agreedPrice && !h.paidAt) return "payment";
+  if (!h.receivedAt) return "possession";
+  return "close";
+}
+
 export const summary: Handler = async (req, res) => {
   const { collegeId, id, role } = res.locals.user;
   const item = await Item.findOne({ collegeId, "appointment._id": req.params.id }).select("+handover");
@@ -39,9 +52,7 @@ export const summary: Handler = async (req, res) => {
   const participant = item.owner.equals(id) || item.claimedBy?.equals(id);
   if (!participant && (role === "student" || item.status === "received")) return res.sendStatus(404);
   const h = item.handover;
-  const next = item.status === "frozen" ? "frozen" : h?.closedAt ? "completed" : !h?.buyerAt || !h.sellerAt ? "check-in"
-    : !h.inspectedAt ? "inspection" : item.agreedPrice && !h.paidAt ? "payment"
-    : !h.receivedAt ? "possession" : "close";
+  const next = nextStep(item);
   // Never return pass digests, staff notes or other requests.
   return res.json({
     reference: item.appointment._id, exchangeId: item.reservationId, itemId: item._id,
@@ -75,8 +86,11 @@ export const checkIn: Handler = async (req, res) => {
   const { side, code, manualReason } = req.body ?? {};
   if (side !== "buyer" && side !== "seller") return res.sendStatus(400);
   const manual = manualReason !== undefined;
-  if (manual ? (code !== undefined || !isText(manualReason) || manualReason.length > 300)
-    : (typeof code !== "string" || !/^[a-f0-9]{32}$/.test(code))) return res.sendStatus(400);
+  if (manual) {
+    if (code !== undefined || !isText(manualReason) || manualReason.length > 300) return res.sendStatus(400);
+  } else if (typeof code !== "string" || !/^[a-f0-9]{32}$/.test(code)) {
+    return res.sendStatus(400);
+  }
   const pass = `handover.${side}Pass`;
   const attendance = `handover.${side}At`;
   const now = new Date();
@@ -96,8 +110,6 @@ export const checkIn: Handler = async (req, res) => {
 };
 
 // Only an inspection refusal or incomplete attendance can release an in-progress booking.
-const clearBooking = { appointment: 1, proposedSlots: 1, reservationId: 1, agreedPrice: 1, handover: 1 };
-
 export const inspect: Handler = async (req, res) => {
   const { collegeId, id } = res.locals.user;
   const { accepted, reason } = req.body ?? {};
@@ -110,9 +122,9 @@ export const inspect: Handler = async (req, res) => {
   const result = await Item.updateOne(filter, accepted ? {
     $set: { "handover.inspectedAt": now },
   } : {
-    $set: { status: "available", moderationStatus: "rejected", rejectionReason: "Inspection declined. Correct the listing and resubmit.",
-      claimedBy: null, claimedByName: "", "requests.$.state": "rejected", "requests.$.endedAt": now },
-    $inc: { revision: 1 }, $unset: clearBooking,
+    $set: { ...unclaimed, moderationStatus: "rejected", rejectionReason: "Inspection declined. Correct the listing and resubmit.",
+      "requests.$.state": "rejected", "requests.$.endedAt": now },
+    $inc: { revision: 1 }, $unset: reservationFields,
     $push: { reviewHistory: { actor: id, appointmentId: req.params.id, action: "inspection-declined", reason } },
   });
   if (!result.modifiedCount) return res.status(409).json(conflict);
@@ -162,9 +174,9 @@ export const noShow: Handler = async (req, res) => {
     $or: [{ "handover.buyerAt": null }, { "handover.sellerAt": null }],
     "requests.state": "accepted", "handover.inspectedAt": null,
   }, {
-    $set: { status: "available", claimedBy: null, claimedByName: "",
+    $set: { ...unclaimed,
       "requests.$.state": "no-show", "requests.$.endedAt": now },
-    $unset: clearBooking,
+    $unset: reservationFields,
     $push: { reviewHistory: { actor: id, appointmentId: req.params.id, action: "no-show" } },
   });
   if (!result.modifiedCount) return res.status(409).json(conflict);

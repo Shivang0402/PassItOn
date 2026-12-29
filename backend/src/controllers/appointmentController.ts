@@ -1,10 +1,10 @@
-import * as notices from "../services/notifications.ts";
 import { Types } from "mongoose";
-import type { Handler } from "../types/http.ts";
 import Desk from "../models/Desk.ts";
 import Item from "../models/Item.ts";
+import * as notices from "../services/notifications.ts";
+import type { Handler } from "../types/http.ts";
+import { isObjectId } from "../validation.ts";
 
-const validId = (id: unknown): id is string => typeof id === "string" && /^[a-f0-9]{24}$/i.test(id);
 const conflict = { message: "Availability changed. Refresh your appointment." };
 
 function exchange(collegeId: string, reservationId: string) {
@@ -24,7 +24,7 @@ export const read: Handler = async (req, res) => {
 export const propose: Handler = async (req, res) => {
   const { collegeId, id } = res.locals.user;
   const ids = req.body?.slotIds;
-  if (!Array.isArray(ids) || !ids.length || ids.length > 20 || !ids.every(validId)) return res.sendStatus(400);
+  if (!Array.isArray(ids) || !ids.length || ids.length > 20 || !ids.every(isObjectId)) return res.sendStatus(400);
   const slots = new Set(ids.map(id => id.toLowerCase()));
   if (slots.size !== ids.length) return res.sendStatus(400);
   const desks = await Desk.find({ collegeId, "slots._id": { $in: ids } });
@@ -46,7 +46,7 @@ export const propose: Handler = async (req, res) => {
 export const book: Handler = async (req, res) => {
   const { collegeId, id } = res.locals.user;
   const { slotId, previousId = null } = req.body ?? {};
-  if (!validId(slotId) || (previousId !== null && !validId(previousId))) return res.sendStatus(400);
+  if (!isObjectId(slotId) || (previousId !== null && !isObjectId(previousId))) return res.sendStatus(400);
   const scope = { ...exchange(collegeId, req.params.id), claimedBy: id };
   const item = await Item.findOne(scope).select("+proposedSlots");
   if (!item) return res.sendStatus(404);

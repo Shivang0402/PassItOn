@@ -1,5 +1,6 @@
 import User from "../models/User.ts";
 import type { Handler } from "../types/http.ts";
+import { isObjectId } from "../validation.ts";
 
 export const directory: Handler = async (_req, res) => {
   const staff = await User.find({
@@ -14,7 +15,7 @@ export const directory: Handler = async (_req, res) => {
 export const setRole: Handler = async (req, res) => {
   const { id } = req.params;
   const role = req.body?.role;
-  if (!/^[a-f0-9]{24}$/i.test(id) || (role !== "student" && role !== "moderator") ||
+  if (!isObjectId(id) || (role !== "student" && role !== "moderator") ||
       Object.keys(req.body).length !== 1) {
     return res.status(400).json({ message: "Provide a member ID and a student or moderator role." });
   }

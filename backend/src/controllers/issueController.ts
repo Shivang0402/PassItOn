@@ -1,10 +1,11 @@
-import * as notices from "../services/notifications.ts";
 import { Types } from "mongoose";
 import Item from "../models/Item.ts";
-import { isText, type Handler } from "../types/http.ts";
+import * as notices from "../services/notifications.ts";
+import { reservationFields, schedulingDeadline, unclaimed } from "../services/reservations.ts";
+import type { Handler } from "../types/http.ts";
+import { isObjectId, isText } from "../validation.ts";
 
 const conflict = { message: "Exchange changed. Refresh before trying again." };
-const validId = (id: unknown): id is string => typeof id === "string" && /^[a-f0-9]{24}$/i.test(id);
 
 export const report: Handler = async (req, res) => {
   const { id, collegeId } = res.locals.user;
@@ -56,7 +57,7 @@ function independentStaff(collegeId: string, id: string) {
 export const queue: Handler = async (req, res) => {
   const { collegeId, id } = res.locals.user;
   const { after } = req.query;
-  if (after !== undefined && !validId(after)) return res.sendStatus(400);
+  if (after !== undefined && !isObjectId(after)) return res.sendStatus(400);
   const items = await Item.find({
     ...independentStaff(collegeId, id), ...(after ? { _id: { $gt: after } } : {}),
   }).select("title reservationId appointment +issues +handover").sort("_id").limit(50);
@@ -69,7 +70,7 @@ export const queue: Handler = async (req, res) => {
 export const resolve: Handler = async (req, res) => {
   const { id, collegeId } = res.locals.user;
   const { outcome, resolution } = req.body ?? {};
-  if (!validId(req.params.id) || (outcome !== "resume" && outcome !== "cancel") ||
+  if (!isObjectId(req.params.id) || (outcome !== "resume" && outcome !== "cancel") ||
       !isText(resolution) || resolution.length > 500) {
     return res.status(400).json({ message: "Choose resume or cancel and give a reason of up to 500 characters." });
   }
@@ -90,12 +91,12 @@ export const resolve: Handler = async (req, res) => {
     const result = await Item.updateOne({
       ...filter, "handover.inspectedAt": null, "handover.paidAt": null, "handover.receivedAt": null,
     }, {
-      $set: { ...decision, status: "available", moderationStatus: "rejected",
+      $set: { ...decision, ...unclaimed, moderationStatus: "rejected",
         rejectionReason: "Exchange cancelled after review. Edit and resubmit before publishing.",
-        claimedBy: null, claimedByName: "", "requests.$[winner].state": "cancelled",
+        "requests.$[winner].state": "cancelled",
         "requests.$[winner].endedAt": now },
       $inc: { revision: 1 },
-      $unset: { appointment: 1, proposedSlots: 1, reservationId: 1, expiresAt: 1, agreedPrice: 1, handover: 1 },
+      $unset: reservationFields,
     }, { arrayFilters: [report, { "winner._id": issue.exchangeId }] });
     if (!result.modifiedCount) return res.status(409).json({ message: "Cannot cancel after inspection or a newer decision." });
   } else {
@@ -103,7 +104,7 @@ export const resolve: Handler = async (req, res) => {
     // A slot missed during review should not count as a no-show.
     const rebook = item.appointment && item.appointment.endsAt > issue.openedAt &&
       item.appointment.endsAt <= now && !(item.handover?.buyerAt && item.handover?.sellerAt);
-    const deadline = rebook ? new Date(now.getTime() + 24 * 60 * 60_000)
+    const deadline = rebook ? schedulingDeadline(now)
       : item.expiresAt && new Date(item.expiresAt.getTime() + paused);
     const result = await Item.updateOne(filter, {
       $set: { ...decision, status: "claimed", ...(deadline && { expiresAt: deadline }) },

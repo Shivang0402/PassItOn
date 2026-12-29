@@ -1,8 +1,9 @@
-import { isText, type Handler } from "../types/http.ts";
-import User from "../models/User.ts";
 import College from "../models/College.ts";
 import Item from "../models/Item.ts";
+import User from "../models/User.ts";
 import { session, subject } from "../services/session.ts";
+import type { Handler } from "../types/http.ts";
+import { isObjectId, isText } from "../validation.ts";
 
 export const colleges: Handler = async (req, res) => {
   if (!subject(req, "enroll")) return res.status(401).json({ message: "Verify your email again." });
@@ -18,7 +19,7 @@ export const enroll: Handler = async (req, res) => {
       !isText(enrollmentNumber) || !/^[a-z0-9][a-z0-9./_-]{0,49}$/i.test(enrollmentNumber.trim()) ||
       typeof graduationYear !== "number" || !Number.isInteger(graduationYear) ||
       graduationYear < year - 1 || graduationYear > year + 10 ||
-      !isText(collegeId) || !/^[a-f0-9]{24}$/i.test(collegeId) ||
+      !isObjectId(collegeId) ||
       !await College.exists({ _id: collegeId, active: true })) {
     return res.status(400).json({ message: "Check your college, course, enrollment number and graduation year." });
   }
