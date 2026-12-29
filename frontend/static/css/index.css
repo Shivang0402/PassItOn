@@ -296,3 +296,115 @@ footer {
     font-size: 13px;
   }
 }
+
+.motion-toggle[hidden], .finds[aria-hidden] {
+  display: none;
+}
+.motion-toggle {
+  font-size: .84rem;
+  padding-inline: 12px;
+}
+.lane {
+  margin-top: 18px;
+  display: flex;
+  overflow: hidden;
+}
+.finds {
+  flex: none;
+  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+}
+.finds figure {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  background: white;
+  border: 1px solid var(--line);
+  padding: 10px;
+  border-radius: var(--radius);
+}
+.finds .photo {
+  flex: none;
+  width: 94px;
+  aspect-ratio: 1;
+  border-radius: 12px;
+  background-size: 402% 201%;
+  --y: 99.7%;
+}
+.finds :is(.lamp, .books, .calculator, .audio) {
+  --y: .3%;
+}
+.finds figcaption {
+  margin: 0;
+  line-height: 1.35;
+}
+.finds strong {
+  margin-top: 6px;
+}
+@media (max-width: 1180px) {
+  .finds { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 620px) {
+  .finds { grid-template-columns: 1fr; }
+  .finds .photo { width: 76px; }
+}
+@keyframes glide {
+  to { transform: translateX(-100%); }
+}
+@keyframes rise {
+  from { opacity: 0; transform: translateY(22px); }
+}
+@keyframes underline {
+  from { transform: rotate(-3deg) scaleX(0); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .intro > *, .collage .photo {
+    animation: rise .65s ease-out backwards;
+  }
+  .intro p, .collage > div:last-child .photo { animation-delay: .12s; }
+  .intro .row, .collage .photo:last-child { animation-delay: .24s; }
+  .hero h1 span:after {
+    transform-origin: left;
+    animation: underline .5s .45s ease-out backwards;
+  }
+  .moving .lane {
+    mask-image: linear-gradient(90deg, transparent, black 4%, black 96%, transparent);
+  }
+  .moving .finds {
+    display: grid;
+    width: max(100%, 1160px);
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    padding-right: 16px;
+    animation: glide 36s linear infinite;
+  }
+  .moving .lane:last-child .finds {
+    animation-direction: reverse;
+    animation-delay: -4.5s;
+  }
+  .paused .finds { animation-play-state: paused; }
+  #how li, .faq, .join {
+    transition: opacity .55s, transform .55s, box-shadow .25s;
+  }
+  .waiting:not(:focus-within) {
+    opacity: 0;
+    transform: translateY(26px);
+  }
+  @media (min-width: 901px) {
+    #how li:nth-child(2) { transition-delay: .09s; }
+    #how li:nth-child(3) { transition-delay: .18s; }
+    #how li:nth-child(4) { transition-delay: .27s; }
+  }
+  #how li:not(.waiting):hover {
+    transition-delay: 0s;
+    transform: translateY(-5px);
+    box-shadow: 0 12px 28px #145c4714;
+  }
+  .finds .photo, .button span { transition: transform .25s; }
+  figure:hover .photo { transform: scale(1.05); }
+  .button:hover span { transform: translateX(4px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+}
