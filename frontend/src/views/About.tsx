@@ -1,3 +1,4 @@
+import { Link } from "react-router-dom";
 export function About() {
   return (
     <main className="wrap workspace stack">
@@ -22,9 +23,9 @@ export function About() {
             free. Staff record the handover and can pause an exchange if a problem comes up.
           </p>
           <p>
-            <a className="button" href="dashboard.html">
+            <Link className="button" to="/dashboard.html">
               Open marketplace →
-            </a>
+            </Link>
           </p>
         </article>
         <div className="about-photo" role="img" aria-label="A stack of used textbooks" />

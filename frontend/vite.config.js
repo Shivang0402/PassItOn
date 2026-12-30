@@ -7,7 +7,7 @@ export default defineConfig({
   server: {
     open: "/index.html",
     proxy: Object.fromEntries(
-      ["/api", "/docs", "/openapi.json", "/uploads", "/assets", "/css", "/js", "/index.html"].map((path) => [
+      ["/student-records.csv", "/api", "/docs", "/openapi.json", "/uploads", "/assets", "/css", "/js", "/index.html"].map((path) => [
         path,
         backend,
       ]),

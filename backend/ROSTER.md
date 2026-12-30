@@ -4,6 +4,10 @@
 
 With MONGO_URI set to mongodb://127.0.0.1:27018/passiton?replicaSet=passitonLocal, npm start and npm run dev check the local replica and restart it if needed. The data directory is backend/.local-mongo. Keep it out of file synchronization while running and back it up with MongoDB tools. The original standalone database on port 27017 is independent. Future writes do not sync. For a fresh empty local instance only, run node scripts/local-replica.mjs --init from backend. This command does not copy any data.
 
+## Local demo data
+
+From backend, run `node scripts/demo.mjs seed` only for a fresh demo campus. For the original demo campus use `node scripts/demo.mjs link` to connect DEMO-001 and DEMO-002 to the roster. This leaves pending accounts and real identities alone.
+
 ## Database and first administrator
 
 Use a MongoDB replica set or transaction-capable sharded cluster. Startup checks the topology and waits for the user, roster and event indexes. For a new local database, create an empty data directory, run `mongod --replSet rs0 --bind_ip 127.0.0.1 --dbpath <empty-directory>`, then run `rs.initiate()` once in mongosh. Set MONGO_URI to the replica set URI in .env.example. Use separate ports and data directories if MongoDB is already running. Back up existing deployments and arrange a managed replica set migration with the database operator before switching the application URI.
@@ -44,4 +48,4 @@ All routes under /api/staff/records require a college administrator. Provide X-P
 
 Download [synthetic CSV](../frontend/static/student-records.csv) or use /student-records.csv. Upload UTF-8 .csv files, up to 512 KiB and 1,000 students. Use one physical line per record. Quote commas and escape quotes by doubling them. Required headers are enrollmentNumber, name, email and graduationYear. Optional headers are department and status (active, inactive, graduated). Omitting optional columns preserves existing values. New records default to active. Format enrollment numbers as text before exporting. Matching email and enrollment permit previewed updates. Duplicate or conflicting keys block the whole import. Omitted rows are preserved.
 
-Run `npm run test:replica` in backend with mongod on PATH or MONGOD set to its full executable path. This uses an isolated temporary database directory and port 27891. Alternatively `npm test` expects a local replica set on port 27017. Tests intercept outbound email.
+Run `npm run test:replica` in backend with mongod on PATH or MONGOD set to its full executable path. This uses an isolated temporary database directory and port 27891. `npm test` also uses the disposable replica. For a running replica, set TEST_MONGO_PORT to its port and run `npm run test:existing`. Tests intercept outbound email.

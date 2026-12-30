@@ -12,6 +12,16 @@ export function Status({ value }: { value: string }) {
   return <span className={"badge " + value}>{value.replaceAll("-", " ")}</span>;
 }
 
+export function Buffering({ screen = false }: { screen?: boolean }) {
+  return (
+    <div className={screen ? "buffer buffer-screen" : "buffer"} role="status"
+      aria-label={screen ? "Loading PassItOn" : "Loading"}>
+      {screen && <span className="buffer-logo" aria-hidden="true">PassItOn</span>}
+      <span className="buffer-track" aria-hidden="true" />
+    </div>
+  );
+}
+
 export function Loading({ error, retry }: { error: string; retry: () => void }) {
   return error ? (
     <div className="stack">
@@ -19,7 +29,7 @@ export function Loading({ error, retry }: { error: string; retry: () => void }) 
       <button onClick={retry}>Try again</button>
     </div>
   ) : (
-    <p role="status">Loading…</p>
+    <Buffering />
   );
 }
 

@@ -6,12 +6,69 @@
     <title>PassItOn</title>
 
     <link rel="icon" href="/assets/mark.svg" />
+    <style>
+      /* Available before the app bundle arrives. */
+      body { margin: 0; }
+      .buffer {
+        display: grid;
+        place-content: center;
+        justify-items: center;
+        gap: 18px;
+        min-height: 96px;
+        grid-column: 1 / -1;
+      }
+      .buffer-screen {
+        min-height: 100vh;
+        min-height: 100dvh;
+        background: #fafaf7;
+      }
+      .buffer:not(.buffer-screen) { animation: reveal-buffer 300ms step-end; }
+      @keyframes reveal-buffer { from { visibility: hidden; } to { visibility: visible; } }
+      .buffer-logo {
+        display: flex;
+        align-items: center;
+        gap: 9px;
+        font: 700 24px/1.2 "Segoe UI", sans-serif;
+        letter-spacing: -0.055em;
+        color: #145c47;
+      }
+      .buffer-logo::before {
+        content: "";
+        width: 44px;
+        height: 28px;
+        background: url("./static/assets/mark.svg") center / contain no-repeat;
+      }
+      .buffer-track {
+        width: 80px;
+        height: 4px;
+        background: #dce8df;
+        border-radius: 8px;
+        overflow: hidden;
+      }
+      .buffer-screen .buffer-track { width: 144px; }
+      .buffer-track::after {
+        content: "";
+        display: block;
+        width: 40%;
+        height: 100%;
+        border-radius: inherit;
+        background: #145c47;
+        transform: translateX(75%);
+      }
+      @media (prefers-reduced-motion: no-preference) {
+        .buffer-track::after { animation: pass-along 850ms ease-in-out infinite alternate; }
+        @keyframes pass-along {
+          from { transform: translateX(0); }
+          to { transform: translateX(150%); }
+        }
+      }
+    </style>
   </head>
   <body>
     <div id="root">
-      <div class="page-state" role="status">
-        <span class="brand">PassItOn</span>
-        <p>Loading…</p>
+      <div class="buffer buffer-screen" role="status" aria-label="Loading PassItOn">
+        <span class="buffer-logo" aria-hidden="true">PassItOn</span>
+        <span class="buffer-track" aria-hidden="true"></span>
         <noscript>Enable JavaScript to use the marketplace.</noscript>
       </div>
     </div>

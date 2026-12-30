@@ -41,7 +41,7 @@ export function Progress({ record: r }: { record: Record }) {
   );
 }
 
-export function Handover({ id, seller, complete }: { id: string; seller: boolean; complete: boolean }) {
+export function Handover({ id, seller, complete, onDecline }: { id: string; seller: boolean; complete: boolean; onDecline: () => void }) {
   const base = "appointments/" + id;
   const { data: r, error, refresh } = useData<Record>(base, complete ? 0 : 5000);
   const { data: desks } = useData<Desk[]>("desks");
@@ -56,7 +56,7 @@ export function Handover({ id, seller, complete }: { id: string; seller: boolean
         setPass(await api<{ code: string; expiresAt: string }>(base + "/pass", "POST"));
         setCopied(false);
       } else await api(base + "/" + step, "POST", body);
-      if (step === "inspection" && body && "accepted" in body && !body.accepted) location.reload();
+      if (step === "inspection" && body && "accepted" in body && !body.accepted) onDecline();
       else refresh();
     });
   }

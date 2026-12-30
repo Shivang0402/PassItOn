@@ -9,7 +9,9 @@ async function main() {
   const dir = fs.mkdtempSync(path.join(require("node:os").tmpdir(), "passiton-replica-"));
   const port = 27891;
   const host = "127.0.0.1:" + port;
-  const db = spawn(process.env.MONGOD || "mongod", ["--dbpath", dir, "--bind_ip", "127.0.0.1",
+  const windowsBinary = "C:/Program Files/MongoDB/Server/8.2/bin/mongod.exe";
+  const binary = process.env.MONGOD || (fs.existsSync(windowsBinary) ? windowsBinary : "mongod");
+  const db = spawn(binary, ["--dbpath", dir, "--bind_ip", "127.0.0.1",
     "--port", String(port), "--replSet", "test", "--oplogSize", "64", "--logpath", path.join(dir,"mongod.log")],
     { windowsHide: true });
   const closed = once(db, "close");

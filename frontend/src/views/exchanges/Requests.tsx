@@ -1,3 +1,4 @@
+import { Link, useSearchParams } from "react-router-dom";
 import { Exchange } from "./Exchange";
 import { useState } from "react";
 import { Empty, Loading, Status, price, time } from "../../components/Common";
@@ -53,9 +54,9 @@ function Negotiation({ trade, thread, refresh }: { trade: Trade; thread: Thread;
           }
         />
         {exchange && (
-          <a className="button" href={"exchanges.html?id=" + trade._id}>
+          <Link className="button" to={"/exchanges.html?id=" + trade._id}>
             View exchange
-          </a>
+          </Link>
         )}
       </div>
       <details open={active && canRespond}>
@@ -119,7 +120,7 @@ function Negotiation({ trade, thread, refresh }: { trade: Trade; thread: Thread;
 }
 
 export function Requests({ exchanges = false }: { exchanges?: boolean }) {
-  const params = new URLSearchParams(location.search);
+  const params = useSearchParams()[0];
   const [received, setReceived] = useState(params.get("sent") === "no");
   const [filter, setFilter] = useState(params.get("item"));
   const { data, error, refresh } = useData<Thread[]>("items/requests", 30000, {
@@ -142,7 +143,7 @@ export function Requests({ exchanges = false }: { exchanges?: boolean }) {
       <Exchange key={id} {...entry} refresh={refresh} />
     ) : (
       <Empty>
-        Exchange unavailable. <a href="exchanges.html">Return to exchanges</a>
+        Exchange unavailable. <Link to="/exchanges.html">Return to exchanges</Link>
       </Empty>
     );
   }
@@ -201,9 +202,9 @@ export function Requests({ exchanges = false }: { exchanges?: boolean }) {
               />
               {trade.expiresAt && <p>Book by {time(trade.expiresAt)}</p>}
             </div>
-            <a className="button" href={"exchanges.html?id=" + trade._id}>
+            <Link className="button" to={"/exchanges.html?id=" + trade._id}>
               {trade.state === "completed" ? "View receipt" : "View details"}
-            </a>
+            </Link>
           </article>
         ) : (
           <Negotiation key={trade._id} thread={thread} trade={trade} refresh={refresh} />

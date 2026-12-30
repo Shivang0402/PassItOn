@@ -1,3 +1,5 @@
+import { useState } from "react";
+import { Link, useSearchParams } from "react-router-dom";
 import { StudentRecords } from "./StudentRecords";
 import type { Listing, Profile } from "../../types/marketplace";
 import { useData } from "../../hooks/useData";
@@ -8,6 +10,11 @@ import { Reviews, type Report } from "./Reviews";
 import "../../styles/staff.css";
 
 export default function Staff({ profile }: { profile: Profile }) {
+  const [version, setVersion] = useState(0);
+  return <Workspace key={version} profile={profile} refresh={() => setVersion(n => n + 1)} />;
+}
+
+function Workspace({ profile, refresh }: { profile: Profile; refresh: () => void }) {
   const admin = profile.role === "admin";
   const links = [
     ["overview", "Overview"],
@@ -22,7 +29,7 @@ export default function Staff({ profile }: { profile: Profile }) {
       ["desks", "Collection desks"],
       ["audit", "Audit history"],
     );
-  const selected = new URLSearchParams(location.search).get("tab");
+  const selected = useSearchParams()[0].get("tab");
   const [tab, label] = links.find(([slug]) => slug === selected) || links[0];
   const page = { size: 50, cursor: "after" as const, key: "_id" };
   const listing = useData<Listing[]>(
@@ -37,10 +44,10 @@ export default function Staff({ profile }: { profile: Profile }) {
   const queue = tab === "issues" ? report : listing;
   function count(title: string, key: string, data?: unknown[], error?: string) {
     return (
-      <a className="panel stack" href={"?tab=" + key}>
+      <Link className="panel stack" to={"?tab=" + key}>
         <span>{title}</span>
         <strong>{error ? "Unavailable" : (data?.length ?? "…")}</strong>
-      </a>
+      </Link>
     );
   }
   return (
@@ -49,17 +56,17 @@ export default function Staff({ profile }: { profile: Profile }) {
         <strong>Staff workspace</strong>
         <nav>
           {links.map(([slug, title]) => (
-            <a key={slug} href={"?tab=" + slug} aria-current={slug === tab ? "page" : undefined}>
+            <Link key={slug} to={"?tab=" + slug} aria-current={slug === tab ? "page" : undefined}>
               {title}
-            </a>
+            </Link>
           ))}
         </nav>
-        <a href="dashboard.html">← Marketplace</a>
+        <Link to="/dashboard.html">← Marketplace</Link>
       </aside>
       <section className="stack">
         <div className="row between">
           <h1>{tab === "overview" ? profile.college : label}</h1>
-          <button className="secondary" onClick={() => location.reload()}>
+          <button className="secondary" onClick={refresh}>
             Refresh
           </button>
         </div>
@@ -68,11 +75,11 @@ export default function Staff({ profile }: { profile: Profile }) {
             <div className="counts">
               {count("Listings to review", "listings", listing.data, listing.error)}
               {count("Open issues", "issues", report.data, report.error)}
-              {admin && <a className="panel stack" href="?tab=records">Student Records →</a>}
+              {admin && <Link className="panel stack" to="?tab=records">Student Records →</Link>}
             </div>
-            <a className="line" href="?tab=operations">
+            <Link className="line" to="?tab=operations">
               Open desk schedule and check in participants →
-            </a>
+            </Link>
           </>
         ) : tab === "operations" || tab === "desks" ? (
           <Desks admin={tab === "desks"} />

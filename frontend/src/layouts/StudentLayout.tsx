@@ -1,3 +1,4 @@
+import { Link } from "react-router-dom";
 import type { Profile } from "../types/marketplace";
 
 const links = [
@@ -24,34 +25,34 @@ export function StudentLayout({
     .toUpperCase();
   function link([slug, label]: string[]) {
     return (
-      <a key={slug} aria-current={page === slug ? "page" : undefined} href={slug + ".html"}>
+      <Link key={slug} aria-current={page === slug ? "page" : undefined} to={"/" + slug + ".html"}>
         {label}
-      </a>
+      </Link>
     );
   }
   return (
     <>
       <header className="mast">
         <div className="wrap row between">
-          <a className="brand" href="dashboard.html">
+          <Link className="brand" to="/dashboard.html">
             PassItOn
-          </a>
+          </Link>
           {verified && <nav className="desktop row">{links.map(link)}</nav>}
           <div className="row">
             {verified && profile.role !== "student" && (
-              <a className="staff-link" href="staff.html">
+              <Link className="staff-link" to="/staff.html">
                 Staff workspace
-              </a>
+              </Link>
             )}
             {verified && (
-              <a className="button desktop" href="list-item.html">
+              <Link className="button desktop" to="/list-item.html">
                 ＋ List an item
-              </a>
+              </Link>
             )}
-            <a className="identity" href="account.html" aria-label="My account">
+            <Link className="identity" to="/account.html" aria-label="My account">
               <b>{initials}</b>
               <span>{profile.college}</span>
-            </a>
+            </Link>
           </div>
         </div>
       </header>
@@ -60,9 +61,9 @@ export function StudentLayout({
         <nav className="bottom">
           {link(links[0])}
           {link(links[2])}
-          <a className="plus" aria-label="List an item" href="list-item.html">
+          <Link className="plus" aria-label="List an item" to="/list-item.html">
             +
-          </a>
+          </Link>
           {link(links[3])}
           {link(["account", "Account"])}
         </nav>

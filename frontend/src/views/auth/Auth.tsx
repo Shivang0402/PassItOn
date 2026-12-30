@@ -1,7 +1,9 @@
+import { useNavigate } from "react-router-dom";
 import { useEffect, useState, type FormEvent } from "react";
 import { api, errorMessage } from "../../services/api";
 
 export function Auth() {
+  const navigate = useNavigate();
   const [step, setStep] = useState<"email" | "code" | "enroll">("email");
   const [email, setEmail] = useState("");
   const [support, setSupport] = useState("");
@@ -15,6 +17,12 @@ export function Auth() {
     const timer = setTimeout(() => setWait(wait - 1), 1000);
     return () => clearTimeout(timer);
   }, [wait]);
+
+  useEffect(() => {
+    if (!success) return;
+    const timer = window.setTimeout(() => navigate("/dashboard.html", { replace: true }), 1200);
+    return () => clearTimeout(timer);
+  }, [success, navigate]);
 
   async function send() {
     await api("auth/code", "POST", { email });
@@ -46,10 +54,9 @@ export function Auth() {
       } else {
         await api("auth/profile", "POST", { enrollmentNumber: values.enrollmentNumber });
         setSuccess(true);
-        window.setTimeout(() => location.replace("/pages/dashboard.html"), 1200);
         return;
       }
-      location.replace("/pages/dashboard.html");
+      navigate("/dashboard.html", { replace: true });
     } catch (err) {
       setError(errorMessage(err));
     } finally {

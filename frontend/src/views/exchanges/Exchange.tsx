@@ -1,3 +1,4 @@
+import { Link, useNavigate } from "react-router-dom";
 import { useAction } from "../../hooks/useAction";
 import { useData } from "../../hooks/useData";
 import { Loading, price, time, Status } from "../../components/Common";
@@ -23,6 +24,7 @@ export function Exchange({
   trade: Trade;
   refresh: () => void;
 }) {
+  const navigate = useNavigate();
   const active = trade.state === "accepted";
   const base = "exchanges/" + trade._id;
   const schedule = useData<Schedule>(active ? base + "/appointments" : "", 10000);
@@ -39,7 +41,7 @@ export function Exchange({
   }
   return (
     <section className="stack">
-      <a href="exchanges.html">← All exchanges</a>
+      <Link to="/exchanges.html">← All exchanges</Link>
       <div className="row between">
         <h1>{thread.title || "Earlier listing"}</h1>
         <button className="secondary" onClick={reload}>
@@ -103,7 +105,7 @@ export function Exchange({
                       action: "cancel",
                       version: trade.version,
                     });
-                    location.assign("exchanges.html");
+                    navigate("/exchanges.html");
                   });
               }}
             >
@@ -120,6 +122,7 @@ export function Exchange({
               id={booked?._id || trade.appointmentId!}
               seller={thread.seller}
               complete={!active}
+              onDecline={reload}
             />
           )}
           {canSchedule && schedule.data && (

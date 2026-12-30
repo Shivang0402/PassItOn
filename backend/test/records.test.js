@@ -140,3 +140,41 @@ test("legacy migration preserves ownership and only links exact verified account
   assert.equal(await StudentRecord.countDocuments({ collegeId: first.id, userId: user.id }), 1);
   assert.equal(await linkVerifiedStudent(user.id, true), false);
 });
+
+test("downloaded template imports and activates students through the shared login", async t => {
+  const { server, signup, request, codes } = await setup(t);
+  const admin = await signup("admin");
+  await User.updateOne({ name: "admin" }, { role: "admin" });
+  const response = await fetch("http://127.0.0.1:" + server.address().port + "/student-records.csv");
+  assert.equal(response.status, 200);
+  const file = await response.blob();
+  const form = new FormData();
+  form.set("file", file, "student-records.csv");
+  const preview = await request(path + "/preview", admin, form);
+  assert.equal(preview.status, 200);
+  form.set("token", preview.data.token);
+  assert.equal((await request(path + "/import", admin, form)).data.added, 3);
+  const email = "asha@example.org";
+  await request("auth/code", null, { email });
+  const login = await request("auth/verify", null, { email, code: codes.get(email) });
+  const activation = await request("auth/profile", login.cookie, { enrollmentNumber: "00123001" });
+  assert.equal(activation.status, 200);
+  assert.equal((await request("auth/me", activation.cookie)).data.name, "Asha Example");
+});
+
+test("demo seed and repeat linking preserve verified student access", async t => {
+  await setup(t);
+  const mongoose = require("mongoose");
+  const { execFile } = require("node:child_process");
+  const run = require("node:util").promisify(execFile);
+  const { canAccess } = require("../src/services/membership.ts");
+  const uri = "mongodb://127.0.0.1:" + mongoose.connection.port + "/" + mongoose.connection.name;
+  for (const action of ["seed", "link"]) {
+    await run(process.execPath, [require("node:path").join(__dirname, "../scripts/demo.mjs"), action],
+      { env: { ...process.env, MONGO_URI: uri, NODE_ENV: "test" }, windowsHide: true });
+    const students = await User.find({ role: "student" });
+    assert.equal(students.length, 2);
+    assert.equal(await StudentRecord.countDocuments(), 2);
+    for (const user of students) assert.equal(await canAccess(user), true);
+  }
+});

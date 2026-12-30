@@ -1,3 +1,4 @@
+import { Link, useNavigate } from "react-router-dom";
 import { LegacyClaims } from "./marketplace/LegacyClaims";
 import { useState } from "react";
 import { api, logout } from "../services/api";
@@ -16,10 +17,11 @@ export function Account({
   profile: Profile;
   onProfile: () => void;
 }) {
+  const navigate = useNavigate();
   const [saved, setSaved] = useState(false);
   const { run, busy, error } = useAction();
   if (page === "list-item")
-    return <ListingForm done={() => location.assign("my-listings.html?submitted")} />;
+    return <ListingForm done={() => navigate("/my-listings.html?submitted")} />;
   if (page === "my-listings")
     return <ListingList verified={profile.verificationStatus === "verified"} />;
   return (
@@ -60,11 +62,11 @@ export function Account({
         <button disabled={busy}>Save changes</button>
         {saved && <p role="status">Name updated.</p>}
       </form>
-      <a href="my-listings.html">My listings →</a>
-      <a href="requests.html">Requests →</a>
-      <a href="exchanges.html">Exchange history →</a>
+      <Link to="/my-listings.html">My listings →</Link>
+      <Link to="/requests.html">Requests →</Link>
+      <Link to="/exchanges.html">Exchange history →</Link>
       <LegacyClaims />
-      <a href="about.html">About PassItOn →</a>
+      <Link to="/about.html">About PassItOn →</Link>
       {error && <p role="alert">{error}</p>}
       <button className="secondary" onClick={() => run(logout)}>
         Sign out

@@ -1,3 +1,4 @@
+import { Link, useSearchParams } from "react-router-dom";
 import { ListingImage } from "../../components/ListingImage";
 import { useState } from "react";
 import { Empty, Loading, price } from "../../components/Common";
@@ -15,7 +16,7 @@ function Detail({ id, profile }: { id: string; profile: Profile }) {
   if (!item)
     return (
       <div className="stack">
-        <a href="dashboard.html">← Discover</a>
+        <Link to="/dashboard.html">← Discover</Link>
         <Loading error={error} retry={refresh} />
       </div>
     );
@@ -29,7 +30,7 @@ function Detail({ id, profile }: { id: string; profile: Profile }) {
   }
   return (
     <div className="stack">
-      <a href="dashboard.html">← Back to marketplace</a>
+      <Link to="/dashboard.html">← Back to marketplace</Link>
       <div className="split">
         <ListingImage className="product" alt={item.title} src={item.imageUrl} />
         <section className="stack">
@@ -40,12 +41,12 @@ function Detail({ id, profile }: { id: string; profile: Profile }) {
             Listed by {item.ownerName} · {profile.college}
           </small>
           {mine ? (
-            <a className="button" href="my-listings.html">
+            <Link className="button" to="/my-listings.html">
               Manage listing
-            </a>
+            </Link>
           ) : sent ? (
             <div className="note">
-              Request sent. <a href="requests.html">View requests →</a>
+              Request sent. <Link to="/requests.html">View requests →</Link>
             </div>
           ) : (
             <>
@@ -81,7 +82,7 @@ function Detail({ id, profile }: { id: string; profile: Profile }) {
           )}
           {action.error && (
             <p role="alert">
-              {action.error} <a href="requests.html">Check requests</a>
+              {action.error} <Link to="/requests.html">Check requests</Link>
             </p>
           )}
           <p className="note">
@@ -124,7 +125,7 @@ function Discover() {
       {message && <Loading error={message} retry={retry} />}
       <div className="products" aria-busy={busy}>
         {items.map((item) => (
-          <a key={item._id} href={"dashboard.html?item=" + item._id} className="card">
+          <Link key={item._id} to={"/dashboard.html?item=" + item._id} className="card">
             <ListingImage src={item.imageUrl} alt={item.title} />
             <h3>{item.title}</h3>
             <strong className={item.price ? "money" : "badge free"}>{price(item.price)}</strong>
@@ -137,7 +138,7 @@ function Discover() {
                     month: "short",
                   })}
             </small>
-          </a>
+          </Link>
         ))}
         {busy && Array.from({ length: 4 }, (_, i) => <div key={i} className="skeleton" />)}
       </div>
@@ -147,7 +148,7 @@ function Discover() {
             "No matches. Try a different search."
           ) : (
             <>
-              No listings yet. <a href="list-item.html">List the first item</a>
+              No listings yet. <Link to="/list-item.html">List the first item</Link>
             </>
           )}
         </Empty>
@@ -162,6 +163,6 @@ function Discover() {
 }
 
 export function Dashboard({ profile }: { profile: Profile }) {
-  const id = new URLSearchParams(location.search).get("item");
+  const id = useSearchParams()[0].get("item");
   return id ? <Detail id={encodeURIComponent(id)} profile={profile} /> : <Discover />;
 }

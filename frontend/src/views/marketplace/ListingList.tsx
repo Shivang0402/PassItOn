@@ -1,3 +1,4 @@
+import { Link, useSearchParams } from "react-router-dom";
 import { ListingImage } from "../../components/ListingImage";
 import { FinishLegacy } from "./LegacyClaims";
 import { useState } from "react";
@@ -9,7 +10,8 @@ import type { Listing } from "../../types/marketplace";
 export function ListingList({ verified }: { verified: boolean }) {
   const { data, error, refresh } = useData<Listing[]>("items/mine");
   const [editing, setEditing] = useState<Listing>();
-  const [saved, setSaved] = useState(location.search.includes("submitted"));
+  const [params] = useSearchParams();
+  const [saved, setSaved] = useState(params.has("submitted"));
   if (editing)
     return (
       <ListingForm
@@ -53,17 +55,17 @@ export function ListingList({ verified }: { verified: boolean }) {
                 </button>
               )}
               {verified && available && item.moderationStatus === "approved" && (
-                <a className="button" href={"requests.html?sent=no&item=" + item._id}>
+                <Link className="button" to={"/requests.html?sent=no&item=" + item._id}>
                   View requests
-                </a>
+                </Link>
               )}
               {verified && !item.reservationId && item.status === "claimed" && (
                 <FinishLegacy item={item} refresh={refresh} />
               )}
               {verified && item.reservationId && (
-                <a className="button" href={"exchanges.html?id=" + item.reservationId}>
+                <Link className="button" to={"/exchanges.html?id=" + item.reservationId}>
                   View exchange
-                </a>
+                </Link>
               )}
             </article>
           );

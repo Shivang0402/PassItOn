@@ -1,5 +1,6 @@
-import { lazy, Suspense } from "react";
-import { Loading } from "./components/Common";
+import { lazy, Suspense, useLayoutEffect } from "react";
+import { BrowserRouter, Route, Routes, useLocation } from "react-router-dom";
+import { Buffering, Loading } from "./components/Common";
 import { useData } from "./hooks/useData";
 import { StudentLayout } from "./layouts/StudentLayout";
 import type { Profile } from "./types/marketplace";
@@ -7,37 +8,61 @@ import { Auth } from "./views/auth/Auth";
 import { About } from "./views/About";
 import { Dashboard } from "./views/marketplace/Dashboard";
 import { Account } from "./views/Account";
-
 import { Requests } from "./views/exchanges/Requests";
 
 const Staff = lazy(() => import("./views/staff/Staff"));
-const page = location.pathname.split("/").pop()?.split(".")[0] || "login";
 
 function Member() {
-  const { data: profile, error, refresh } = useData<Profile>("auth/me");
+  const { pathname, search } = useLocation();
+  const page = pathname.slice(1, -".html".length);
+  const { data: profile, error, refresh } = useData<Profile>("auth/me", 300000);
+  if (!profile && !error) return <Buffering screen />;
   if (!profile)
     return (
       <main className="wrap workspace">
         <Loading error={error} retry={refresh} />
       </main>
     );
-  function view(user: Profile) {
-    if (page === "staff")
-      return user.role === "student" ? <p>Staff access required.</p> : <Staff profile={user} />;
-    if (page === "dashboard") return <Dashboard profile={user} />;
-    if (page === "requests" || page === "exchanges")
-      return <Requests exchanges={page === "exchanges"} />;
-    return <Account page={page} profile={user} onProfile={refresh} />;
-  }
+
   return (
     <StudentLayout page={page} profile={profile}>
-      <Suspense fallback={<p>Loading…</p>}>{view(profile)}</Suspense>
+      <Suspense fallback={<Buffering />}>
+        <Routes key={pathname + search}>
+          <Route path="dashboard.html" element={<Dashboard profile={profile} />} />
+          <Route path="requests.html" element={<Requests />} />
+          <Route path="exchanges.html" element={<Requests exchanges />} />
+          <Route path="staff.html" element={
+            profile.role === "student" ? <p>Staff access required.</p> : <Staff profile={profile} />
+          } />
+          {["account", "list-item", "my-listings"].map(slug => (
+            <Route key={slug} path={slug + ".html"}
+              element={<Account page={slug} profile={profile} onProfile={refresh} />} />
+          ))}
+        </Routes>
+      </Suspense>
     </StudentLayout>
   );
 }
 
+function Pages() {
+  const { pathname, search } = useLocation();
+  useLayoutEffect(() => {
+    window.scrollTo(0, 0);
+  }, [pathname, search]);
+  return (
+    <Routes>
+      <Route path="login.html" element={<Auth />} />
+      <Route path="register.html" element={<Auth />} />
+      <Route path="about.html" element={<About />} />
+      <Route path="*" element={<Member />} />
+    </Routes>
+  );
+}
+
 export function App() {
-  if (page === "about") return <About />;
-  if (page === "login" || page === "register") return <Auth />;
-  return <Member />;
+  return (
+    <BrowserRouter basename="/pages">
+      <Pages />
+    </BrowserRouter>
+  );
 }

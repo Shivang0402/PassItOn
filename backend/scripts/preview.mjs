@@ -1,6 +1,7 @@
 ﻿import express from "express";
 import { randomBytes } from "node:crypto";
 import { campus, email } from "./demo.mjs";
+import { canAccess } from "../src/services/membership.ts";
 import College from "../src/models/College.ts";
 import User from "../src/models/User.ts";
 
@@ -10,7 +11,7 @@ delete process.env.BREVO_API_KEY;
 const { default: app } = await import("../src/app.ts");
 const { session } = await import("../src/services/session.ts");
 const college = await College.findOne({name: campus}).orFail();
-const roles = ["student", "seller", "pending", "moderator", "admin"];
+const roles = ["student", "seller", "moderator", "admin"];
 const server = express();
 const host = "127.0.0.1:3100";
 const path = "/" + randomBytes(18).toString("hex");
@@ -30,6 +31,7 @@ server.post(path, express.urlencoded({extended:false}), async (req,res) => {
   if (req.get("Origin") !== "http://" + host || !roles.includes(key)) return res.sendStatus(403);
   const user = await User.findOne({collegeId:college._id,email:email(key)});
   if (!user) return res.sendStatus(404);
+  if (!await canAccess(user)) return res.status(403).send("This demo account is inactive or unlinked.");
   const page = ["admin","moderator"].includes(user.role) ? "staff" : "dashboard";
   session({cookie:res.cookie.bind(res), json:()=>res.redirect(303,"/pages/"+page+".html")}, user.id);
 });

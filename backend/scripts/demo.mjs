@@ -1,5 +1,6 @@
 ﻿import "dotenv/config";
 import mongoose from "mongoose";
+import { StudentRecord } from "../src/models/StudentRecord.ts";
 import College from "../src/models/College.ts";
 import User from "../src/models/User.ts";
 import Desk from "../src/models/Desk.ts";
@@ -13,21 +14,42 @@ await mongoose.connect(uri);
 export const campus = "PassItOn Demo College";
 export const email = key => key + "@passiton.example.invalid";
 
+// Only repair the two known synthetic marketplace participants.
+async function linkDemoStudents() {
+  const college = await College.findOne({ name: campus }).orFail();
+  await Promise.all([StudentRecord.init(), User.init()]);
+  await mongoose.connection.transaction(async session => {
+    for (const [key, enrollmentNumber] of [["student", "DEMO-001"], ["seller", "DEMO-002"]]) {
+      const identity = { collegeId: college._id, email: email(key), enrollmentNumber };
+      const user = await User.findOne({ ...identity, role: "student", isEmailVerified: true,
+        verificationStatus: "verified" }).session(session).orFail();
+      const row = await StudentRecord.findOne(identity).session(session);
+      if (row && !row.userId?.equals(user._id)) throw new Error("Conflicting demo record");
+      if (!row) await StudentRecord.create([{ ...identity, name: user.name, department: user.course,
+        graduationYear: user.graduationYear, userId: user._id }], { session });
+      if (user.verificationMethod !== "roster")
+        await User.updateOne({ _id: user._id }, { verificationMethod: "roster" }, { session });
+    }
+  });
+  console.log("Demo student and seller linked");
+}
+
 async function seed() {
-  const keys = ["student", "seller", "admin", "moderator", "pending"];
+  const keys = ["student", "seller", "admin", "moderator"];
   if (await College.exists({ name: campus }) || await User.exists({ email: { $in: keys.map(email) } })) {
     throw new Error("Demo records already exist. Leaving the database unchanged.");
   }
   const college = await College.create({ name: campus });
   const collegeId = college._id;
-  const names = ["Asha Mehta", "Rohan Shah", "Neha Rao", "Kabir Jain", "Mira Das"];
+  const names = ["Asha Mehta", "Rohan Shah", "Neha Rao", "Kabir Jain"];
   const [student, seller, admin] = await User.create(keys.map((key, i) => ({
     name: names[i], email: email(key), collegeId, enrollmentNumber: "DEMO-00" + (i + 1),
     course: "Computer Science", graduationYear: new Date().getFullYear() + 2,
     isEmailVerified: true, role: ["admin", "moderator"].includes(key) ? key : "student",
-    verificationStatus: key === "pending" ? "unverified" : "verified",
-    verificationMethod: key === "pending" ? null : "manual",
+    verificationStatus: "verified",
+    verificationMethod: "manual",
   })));
+  await linkDemoStudents();
   const slots = Array.from({length: 6}, (_, i) => {
     const start = new Date(Date.now() + (1 + Math.floor(i / 2)) * 86400000);
     start.setUTCHours(i % 2 ? 9 : 5, 0, 0, 0);
@@ -56,6 +78,6 @@ async function seed() {
   ]);
   console.log("Created", campus);
 }
-if (process.argv[2] === "seed") {
-  try { await seed(); } finally { await mongoose.disconnect(); }
+if (["seed", "link"].includes(process.argv[2])) {
+  try { await (process.argv[2] === "seed" ? seed() : linkDemoStudents()); } finally { await mongoose.disconnect(); }
 }
