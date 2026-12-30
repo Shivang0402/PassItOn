@@ -1,3 +1,4 @@
+import { SlotDate } from "./SlotDate";
 import { useState } from "react";
 import { Empty, Loading, Status, time } from "../../components/Common";
 import { useData } from "../../hooks/useData";
@@ -193,10 +194,7 @@ export function Publish({ desk }: { desk: Desk }) {
           Enter times in your device time zone ({Intl.DateTimeFormat().resolvedOptions().timeZone}).
         </small>
         <div className="row">
-          <label>
-            Date
-            <input type="date" name="day" required />
-          </label>
+          <SlotDate />
           <label>
             From
             <input type="time" name="start" required />
