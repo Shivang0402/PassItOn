@@ -1,3 +1,4 @@
+import * as records from "../controllers/recordsController.ts";
 import express from "express";
 import auth, { requireAdmin, requireStaff } from "../middleware/auth.ts";
 import { directory, setRole } from "../controllers/staffController.ts";
@@ -9,8 +10,12 @@ router.use(auth);
 
 router.get("/", requireStaff, directory);
 router.put("/members/:id/role", requireAdmin, setRole);
-router.get("/members/pending", requireAdmin, review.members);
-router.put("/members/:id/verification", requireAdmin, review.reviewMember);
+router.get("/records", requireAdmin, records.list);
+router.get("/records/events", requireAdmin, records.events);
+router.post("/records", requireAdmin, records.save);
+router.put("/records/:id", requireAdmin, records.save);
+router.post("/records/preview", requireAdmin, records.upload, records.batch);
+router.post("/records/import", requireAdmin, records.upload, records.batch);
 router.get("/listings/pending", requireStaff, review.listings);
 router.put("/listings/:id/review", requireStaff, review.reviewListing);
 router.get("/issues", requireStaff, issues.queue);

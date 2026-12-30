@@ -1,0 +1,4 @@
+enrollmentNumber,name,email,department,graduationYear
+00123001,Asha Example,asha@example.org,IT,2032
+00123002,Ravi Example,ravi@example.org,CE,2033
+00123003,"Example, Lee",lee@example.org,,2031

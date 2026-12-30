@@ -5,14 +5,6 @@ import { useAction } from "../../hooks/useAction";
 import { api } from "../../services/api";
 import type { Listing } from "../../types/marketplace";
 
-export type Member = {
-  _id: string;
-  name: string;
-  enrollmentNumber: string;
-  course: string;
-  graduationYear: number;
-  verificationRevision: number;
-};
 export type Report = {
   itemId: string;
   title: string;
@@ -24,17 +16,17 @@ export function Reviews({
   rows,
   refresh,
 }: {
-  rows: (Listing | Member | Report)[];
+  rows: (Listing | Report)[];
   refresh: () => void;
 }) {
   const [query, setQuery] = useState("");
   const action = useAction();
   const filtered = rows.filter((r) =>
-    ("name" in r ? r.name + " " + r.enrollmentNumber : r.title)
+    r.title
       .toLowerCase()
       .includes(query.toLowerCase()),
   );
-  function decide(row: Listing | Member | Report, outcome: string, form: HTMLFormElement) {
+  function decide(row: Listing | Report, outcome: string, form: HTMLFormElement) {
     const reason = new FormData(form).get("reason");
     void action.run(async () => {
       if ("issue" in row) {
@@ -42,12 +34,11 @@ export function Reviews({
           return;
         await api("staff/issues/" + row.issue._id + "/resolve", "PUT", { outcome, resolution: reason });
       } else {
-        const member = "name" in row;
-        const path = member ? "members/" + row._id + "/verification" : "listings/" + row._id + "/review";
+        const path = "listings/" + row._id + "/review";
         await api("staff/" + path, "PUT", {
           action: outcome,
           reason,
-          revision: (member ? row.verificationRevision : row.revision) ?? 0,
+          revision: row.revision ?? 0,
         });
       }
       refresh();
@@ -69,22 +60,13 @@ export function Reviews({
         return (
           <details className="line" key={report ? row.issue._id : row._id}>
             <summary>
-              {"name" in row
-                ? row.name + " · " + row.enrollmentNumber
-                : row.title + (report ? " · " + time(row.issue.openedAt) : " · " + price(row.price))}
+              {row.title + (report ? " · " + time(row.issue.openedAt) : " · " + price(row.price))}
             </summary>
             <div className="stack">
               {report ? (
                 <>
                   <p>{row.issue.description}</p>
                   <small>Exchange {row.issue.exchangeId}</small>
-                </>
-              ) : "name" in row ? (
-                <>
-                  <p>
-                    {row.course} · Class of {row.graduationYear}
-                  </p>
-                  <small>Check their college ID in person. Member ID {row._id}</small>
                 </>
               ) : (
                 <div className="row">

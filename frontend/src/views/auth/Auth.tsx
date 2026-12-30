@@ -1,11 +1,11 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { api, errorMessage } from "../../services/api";
-import { EnrollmentFields, type College } from "./EnrollmentFields";
 
 export function Auth() {
-  const [step, setStep] = useState<"email" | "code" | "profile">("email");
+  const [step, setStep] = useState<"email" | "code" | "enroll">("email");
   const [email, setEmail] = useState("");
-  const [colleges, setColleges] = useState<College[]>([]);
+  const [support, setSupport] = useState("");
+  const [success, setSuccess] = useState(false);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [wait, setWait] = useState(0);
@@ -34,23 +34,20 @@ export function Auth() {
         return;
       }
       if (step === "code") {
-        const result = await api<{ onboarding: boolean }>("auth/verify", "POST", {
+        const result = await api<{ onboarding: boolean; support?: string }>("auth/verify", "POST", {
           email,
           code: values.code,
         });
         if (result.onboarding) {
-          setStep("profile");
-          setColleges(await api<College[]>("auth/colleges"));
+          setStep("enroll");
+          setSupport(result.support ?? "");
           return;
         }
       } else {
-        const college = colleges.find((c) => c.name === values.college);
-        if (!college) return setError("Select a college from the list.");
-        await api("auth/profile", "POST", {
-          ...values,
-          collegeId: college._id,
-          graduationYear: Number(values.graduationYear),
-        });
+        await api("auth/profile", "POST", { enrollmentNumber: values.enrollmentNumber });
+        setSuccess(true);
+        window.setTimeout(() => location.replace("/pages/dashboard.html"), 1200);
+        return;
       }
       location.replace("/pages/dashboard.html");
     } catch (err) {
@@ -72,7 +69,12 @@ export function Auth() {
         </div>
       </aside>
       <section>
-        <form className="stack" onSubmit={submit} key={step}>
+        {success ? (
+          <div role="status" className="stack">
+            <h1>You're verified</h1>
+            <p>Opening your dashboard…</p>
+          </div>
+        ) : <form className="stack" onSubmit={submit} key={step}>
           {step !== "email" && (
             <button
               type="button"
@@ -91,7 +93,7 @@ export function Auth() {
               ? "Welcome to PassItOn"
               : step === "code"
                 ? "Check your inbox"
-                : "Tell us about you"}
+                : "Verify student membership"}
           </h1>
           {step === "email" && (
             <>
@@ -130,16 +132,32 @@ export function Auth() {
               </label>
             </>
           )}
-          {step === "profile" && <EnrollmentFields colleges={colleges} busy={busy} />}
+          {step === "enroll" && (
+            <>
+              <p>Verified email · <strong>{email.trim().toLowerCase()}</strong></p>
+              <label>Enrollment number
+                <input autoFocus required name="enrollmentNumber" maxLength={50}
+                  autoComplete="off" placeholder="As shown in your college records" />
+              </label>
+              <details>
+                <summary>Report a missing or incorrect record</summary>
+                <p>Email {support || "your college registrar"} from your verified address.
+                  Include your college and describe the correction. Never share your sign-in code.</p>
+                <a href={"mailto:" + support + "?subject=PassItOn%20student%20record%20correction"}>
+                  Draft a report
+                </a>
+              </details>
+            </>
+          )}
           {error && <p role="alert">{error}</p>}
-          <button disabled={busy || (step === "profile" && !colleges.length)}>
+          <button disabled={busy}>
             {busy
               ? "Please wait…"
               : step === "email"
                 ? "Continue →"
                 : step === "code"
                   ? "Verify code"
-                  : "Submit for verification"}
+                  : "Verify and continue"}
           </button>
           {step === "code" && (
             <button className="link" formNoValidate value="resend" disabled={busy || wait > 0}>
@@ -148,11 +166,10 @@ export function Auth() {
           )}
           {step === "email" && (
             <small>
-              New here? You can create an account with the same code. We’ll ask for your college details
-              next.
+              First visit? Have your college enrollment number ready.
             </small>
           )}
-        </form>
+        </form>}
       </section>
     </main>
   );

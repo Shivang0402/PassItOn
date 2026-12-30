@@ -21,5 +21,5 @@ export function session(res: Response, id: string, onboarding = false) {
     subject: id, audience: onboarding ? "enroll" : "market", expiresIn: seconds,
   });
   res.cookie("passiton", token, { ...cookie, maxAge: seconds * 1000 });
-  return res.json({ onboarding });
+  return res.json({ onboarding, support: onboarding ? process.env.ROSTER_SUPPORT_EMAIL : undefined });
 }

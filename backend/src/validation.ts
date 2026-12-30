@@ -14,3 +14,9 @@ export function isRevision(value: unknown): value is number {
 export function matchRevision(revision: number) {
   return revision === 0 ? { $in: [0, null] } : revision;
 }
+
+export function address(value: unknown) {
+  if (isText(value) && value.length <= 254 && /^[^\s@,;<>]+@[^\s@,;<>]+\.[^\s@,;<>]+$/.test(value.trim())) {
+    return value.trim().toLowerCase();
+  }
+}

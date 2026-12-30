@@ -19,7 +19,7 @@ const UserSchema = new mongoose.Schema(
     reviewHistory,
     collegeId: { type: mongoose.Schema.Types.ObjectId, ref: "College", required: true },
     enrollmentNumber: { type: String, required: true },
-    course: { type: String, required: true },
+    course: { type: String, default: "" },
     graduationYear: { type: Number, required: true },
     isEmailVerified: { type: Boolean, default: false },
     role: { type: String, enum: roles, required: true, default: "student" },
@@ -27,7 +27,7 @@ const UserSchema = new mongoose.Schema(
     verificationReason: { type: String, default: "" },
     verificationRevision: { type: Number, default: 0 },
     verifiedBy: { type: mongoose.Schema.Types.ObjectId, ref: "User" },
-    verificationMethod: { type: String, enum: ["manual", "erp"], default: null },
+    verificationMethod: { type: String, enum: ["manual", "erp", "roster"], default: null },
   },
   { timestamps: true },
 );

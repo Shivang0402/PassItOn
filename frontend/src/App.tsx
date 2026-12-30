@@ -4,7 +4,6 @@ import { useData } from "./hooks/useData";
 import { StudentLayout } from "./layouts/StudentLayout";
 import type { Profile } from "./types/marketplace";
 import { Auth } from "./views/auth/Auth";
-import { Verification } from "./views/auth/Verification";
 import { About } from "./views/About";
 import { Dashboard } from "./views/marketplace/Dashboard";
 import { Account } from "./views/Account";
@@ -22,10 +21,7 @@ function Member() {
         <Loading error={error} retry={refresh} />
       </main>
     );
-  const verified = profile.verificationStatus === "verified";
   function view(user: Profile) {
-    if (!verified && page !== "account" && page !== "my-listings")
-      return <Verification profile={user} />;
     if (page === "staff")
       return user.role === "student" ? <p>Staff access required.</p> : <Staff profile={user} />;
     if (page === "dashboard") return <Dashboard profile={user} />;

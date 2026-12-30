@@ -136,41 +136,6 @@
         }
       }
     },
-    "/auth/colleges": {
-      "get": {
-        "tags": [
-          "Account"
-        ],
-        "operationId": "listColleges",
-        "summary": "List active colleges",
-        "description": "Enrollment cookie only. Use the selected _id as collegeId.",
-        "responses": {
-          "200": {
-            "description": "Success",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "array",
-                  "items": {
-                    "type": "object",
-                    "properties": {
-                      "_id": {
-                        "type": "string",
-                        "pattern": "^[a-fA-F0-9]{24}$",
-                        "example": "65f0123456789abcdef01234"
-                      },
-                      "name": { "type": "string" }
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "401": { "$ref": "#/components/responses/E401" },
-          "403": { "$ref": "#/components/responses/E403" }
-        }
-      }
-    },
     "/auth/profile": {
       "post": {
         "tags": [
@@ -178,9 +143,11 @@
         ],
         "operationId": "enroll",
         "summary": "Complete enrollment",
-        "description": "Enrollment cookie only. Creates a student account and replaces the enrollment cookie. Duplicate enrollment numbers go to manual review.",
+        "description": "Enrollment cookie only. Link one active roster record using the OTP identity. Returns a marketplace session on success.",
         "parameters": [
-          { "$ref": "#/components/parameters/WriteHeader" }
+          {
+            "$ref": "#/components/parameters/WriteHeader"
+          }
         ],
         "requestBody": {
           "required": true,
@@ -189,46 +156,19 @@
               "schema": {
                 "type": "object",
                 "properties": {
-                  "name": {
-                    "type": "string",
-                    "minLength": 1,
-                    "maxLength": 100
-                  },
-                  "collegeId": {
-                    "type": "string",
-                    "pattern": "^[a-fA-F0-9]{24}$",
-                    "example": "65f0123456789abcdef01234"
-                  },
                   "enrollmentNumber": {
                     "type": "string",
                     "minLength": 1,
                     "maxLength": 50,
                     "pattern": "^[a-zA-Z0-9][a-zA-Z0-9./_-]*$"
-                  },
-                  "course": {
-                    "type": "string",
-                    "minLength": 1,
-                    "maxLength": 100
-                  },
-                  "graduationYear": {
-                    "type": "integer",
-                    "description": "Current year minus 1 through current year plus 10."
                   }
                 },
                 "required": [
-                  "name",
-                  "collegeId",
-                  "enrollmentNumber",
-                  "course",
-                  "graduationYear"
+                  "enrollmentNumber"
                 ]
               },
               "example": {
-                "name": "Asha",
-                "collegeId": "65f0123456789abcdef01234",
-                "enrollmentNumber": "CS-210",
-                "course": "Computer Science",
-                "graduationYear": 2030
+                "enrollmentNumber": "00123001"
               }
             }
           }
@@ -241,7 +181,9 @@
                 "schema": {
                   "type": "object",
                   "properties": {
-                    "onboarding": { "type": "boolean" }
+                    "onboarding": {
+                      "type": "boolean"
+                    }
                   }
                 }
               }
@@ -249,14 +191,307 @@
             "headers": {
               "Set-Cookie": {
                 "description": "Sets the HttpOnly passiton session cookie.",
-                "schema": { "type": "string" }
+                "schema": {
+                  "type": "string"
+                }
               }
             }
           },
-          "400": { "$ref": "#/components/responses/E400" },
-          "401": { "$ref": "#/components/responses/E401" },
-          "403": { "$ref": "#/components/responses/E403" },
-          "409": { "$ref": "#/components/responses/E409" }
+          "400": {
+            "description": "No eligible match"
+          },
+          "401": {
+            "$ref": "#/components/responses/E401"
+          },
+          "403": {
+            "$ref": "#/components/responses/E403"
+          },
+          "429": {
+            "description": "Attempt limit reached"
+          }
+        }
+      }
+    },
+    "/staff/records": {
+      "get": {
+        "tags": [
+          "Staff"
+        ],
+        "operationId": "records",
+        "summary": "Search student records (25 per page)",
+        "description": "College administrators only. Scope comes from the authenticated account.",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "q",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "status",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "registered",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Staff"
+        ],
+        "operationId": "addStudent",
+        "summary": "Add an unlinked student",
+        "description": "College administrators only. Scope comes from the authenticated account.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/WriteHeader"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string"
+                  },
+                  "email": {
+                    "type": "string"
+                  },
+                  "enrollmentNumber": {
+                    "type": "string"
+                  },
+                  "graduationYear": {
+                    "type": "integer"
+                  },
+                  "department": {
+                    "type": "string"
+                  },
+                  "status": {
+                    "type": "string",
+                    "enum": [
+                      "active",
+                      "inactive",
+                      "graduated"
+                    ]
+                  }
+                },
+                "required": [
+                  "name",
+                  "email",
+                  "enrollmentNumber",
+                  "graduationYear"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/staff/records/{id}": {
+      "put": {
+        "tags": [
+          "Staff"
+        ],
+        "operationId": "editStudent",
+        "summary": "Edit a record using its current updatedAt timestamp",
+        "description": "College administrators only. Scope comes from the authenticated account.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/WriteHeader"
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string"
+                  },
+                  "email": {
+                    "type": "string"
+                  },
+                  "enrollmentNumber": {
+                    "type": "string"
+                  },
+                  "graduationYear": {
+                    "type": "integer"
+                  },
+                  "department": {
+                    "type": "string"
+                  },
+                  "status": {
+                    "type": "string",
+                    "enum": [
+                      "active",
+                      "inactive",
+                      "graduated"
+                    ]
+                  },
+                  "updatedAt": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "name",
+                  "email",
+                  "enrollmentNumber",
+                  "graduationYear",
+                  "updatedAt"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/staff/records/events": {
+      "get": {
+        "tags": [
+          "Staff"
+        ],
+        "operationId": "rosterEvents",
+        "summary": "List import results and edits (20 per page)",
+        "description": "College administrators only. Scope comes from the authenticated account.",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "before",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success"
+          }
+        }
+      }
+    },
+    "/staff/records/preview": {
+      "post": {
+        "tags": [
+          "Staff"
+        ],
+        "operationId": "previewCsv",
+        "summary": "Validate a CSV and return rows and a preview token",
+        "description": "College administrators only. Scope comes from the authenticated account.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/WriteHeader"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "file": {
+                    "type": "string",
+                    "format": "binary"
+                  }
+                },
+                "required": [
+                  "file"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/staff/records/import": {
+      "post": {
+        "tags": [
+          "Staff"
+        ],
+        "operationId": "importCsv",
+        "summary": "Commit the same CSV with its preview token",
+        "description": "College administrators only. Scope comes from the authenticated account.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/WriteHeader"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "file": {
+                    "type": "string",
+                    "format": "binary"
+                  },
+                  "token": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "file",
+                  "token"
+                ]
+              }
+            }
+          }
         }
       }
     },
@@ -303,7 +538,7 @@
         ],
         "operationId": "profile",
         "summary": "Read your profile",
-        "description": "Signed-in users, including those awaiting verification.",
+        "description": "Active verified users.",
         "responses": {
           "200": {
             "description": "Success",
@@ -360,50 +595,6 @@
           "400": { "$ref": "#/components/responses/E400" },
           "401": { "$ref": "#/components/responses/E401" },
           "403": { "$ref": "#/components/responses/E403" }
-        }
-      }
-    },
-    "/auth/verification/resubmit": {
-      "post": {
-        "tags": [
-          "Account"
-        ],
-        "operationId": "resubmit",
-        "summary": "Request another verification review",
-        "description": "Only previously rejected members. Uses the existing enrollment details.",
-        "parameters": [
-          { "$ref": "#/components/parameters/WriteHeader" }
-        ],
-        "responses": {
-          "200": {
-            "description": "Success",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "_id": {
-                      "type": "string",
-                      "pattern": "^[a-fA-F0-9]{24}$",
-                      "example": "65f0123456789abcdef01234"
-                    },
-                    "verificationStatus": {
-                      "type": "string",
-                      "enum": [
-                        "unverified",
-                        "review",
-                        "verified",
-                        "rejected"
-                      ]
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "401": { "$ref": "#/components/responses/E401" },
-          "403": { "$ref": "#/components/responses/E403" },
-          "409": { "$ref": "#/components/responses/E409" }
         }
       }
     },
@@ -481,149 +672,6 @@
           "401": { "$ref": "#/components/responses/E401" },
           "403": { "$ref": "#/components/responses/E403" },
           "404": { "$ref": "#/components/responses/E404" }
-        }
-      }
-    },
-    "/staff/members/pending": {
-      "get": {
-        "tags": [
-          "Staff"
-        ],
-        "operationId": "pendingMembers",
-        "summary": "List membership reviews",
-        "description": "College admin only. Check credentials in person. Use verificationRevision in the decision.",
-        "parameters": [
-          {
-            "in": "query",
-            "name": "after",
-            "description": "Last _id from the previous page. Up to 50 rows, ascending ID.",
-            "schema": {
-              "type": "string",
-              "pattern": "^[a-fA-F0-9]{24}$",
-              "example": "65f0123456789abcdef01234"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Success",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "array",
-                  "items": {
-                    "type": "object",
-                    "properties": {
-                      "name": {
-                        "type": "string",
-                        "minLength": 1,
-                        "maxLength": 100
-                      },
-                      "enrollmentNumber": {
-                        "type": "string",
-                        "minLength": 1,
-                        "maxLength": 50,
-                        "pattern": "^[a-zA-Z0-9][a-zA-Z0-9./_-]*$"
-                      },
-                      "course": {
-                        "type": "string",
-                        "minLength": 1,
-                        "maxLength": 100
-                      },
-                      "graduationYear": {
-                        "type": "integer",
-                        "description": "Current year minus 1 through current year plus 10."
-                      },
-                      "_id": {
-                        "type": "string",
-                        "pattern": "^[a-fA-F0-9]{24}$",
-                        "example": "65f0123456789abcdef01234"
-                      },
-                      "verificationStatus": {
-                        "type": "string",
-                        "enum": [
-                          "unverified",
-                          "review",
-                          "verified",
-                          "rejected"
-                        ]
-                      },
-                      "verificationRevision": {
-                        "type": "integer",
-                        "minimum": 0
-                      }
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "400": { "$ref": "#/components/responses/E400" },
-          "401": { "$ref": "#/components/responses/E401" },
-          "403": { "$ref": "#/components/responses/E403" }
-        }
-      }
-    },
-    "/staff/members/{id}/verification": {
-      "put": {
-        "tags": [
-          "Staff"
-        ],
-        "operationId": "reviewMember",
-        "summary": "Decide a membership review",
-        "description": "College admin only. Send verificationRevision as revision. Reject requires a reason. Duplicate verified enrollments conflict.",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "id",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "pattern": "^[a-fA-F0-9]{24}$",
-              "example": "65f0123456789abcdef01234"
-            }
-          },
-          { "$ref": "#/components/parameters/WriteHeader" }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": { "$ref": "#/components/schemas/Decision" }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Success",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "_id": {
-                      "type": "string",
-                      "pattern": "^[a-fA-F0-9]{24}$",
-                      "example": "65f0123456789abcdef01234"
-                    },
-                    "verificationStatus": {
-                      "type": "string",
-                      "enum": [
-                        "unverified",
-                        "review",
-                        "verified",
-                        "rejected"
-                      ]
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "400": { "$ref": "#/components/responses/E400" },
-          "401": { "$ref": "#/components/responses/E401" },
-          "403": { "$ref": "#/components/responses/E403" },
-          "409": { "$ref": "#/components/responses/E409" }
         }
       }
     },
@@ -1096,7 +1144,7 @@
         ],
         "operationId": "myListings",
         "summary": "List your submissions",
-        "description": "Signed-in owners may view their history before college verification. Includes rejection reasons.",
+        "description": "Active owners may view their history. Includes rejection reasons.",
         "responses": {
           "200": {
             "description": "Success",

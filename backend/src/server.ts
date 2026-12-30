@@ -1,11 +1,17 @@
 import "dotenv/config";
+import { RosterEvent, StudentRecord } from "./models/StudentRecord.ts";
+import User from "./models/User.ts";
 import { expireReservations } from "./services/reservations.ts";
 import app from "./app.ts";
 import connectDatabase from "./config/database.ts";
 
 const PORT = Number(process.env.PORT || 3000);
 
-connectDatabase().then(() => {
+connectDatabase().then(async () => {
+  const hello = await User.db.db!.admin().command({ hello: 1 });
+  if (!hello.setName && hello.msg !== "isdbgrid")
+    throw new Error("Student registration requires MongoDB transactions. Configure a replica set in MONGO_URI.");
+  await Promise.all([User.init(), StudentRecord.init(), RosterEvent.init()]);
   const sweep = async () => {
     try {
       await expireReservations();

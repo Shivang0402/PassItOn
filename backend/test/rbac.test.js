@@ -19,8 +19,9 @@ test("college staff permissions follow current membership on each request", asyn
   assert.equal((await request("staff")).status, 401);
   assert.equal((await request("staff", student)).status, 403);
   assert.equal((await request("auth/me", student, { name: "Bob", role: "admin" }, "PUT")).status, 400);
+  await User.updateMany({ _id: { $in: [alice, bob] } }, { verificationStatus: "unverified" });
   await User.updateOne({ _id: alice }, { role: "admin" });
-  assert.equal(await change(admin, bob, "moderator"), 403);
+  assert.equal(await change(admin, bob, "moderator"), 401);
   await User.updateOne({ _id: alice }, { verificationStatus: "verified" });
   assert.equal(await change(admin, bob, "moderator"), 404);
   await User.updateMany({ _id: { $in: [bob, eve] } }, { verificationStatus: "verified" });

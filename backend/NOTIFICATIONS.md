@@ -6,7 +6,6 @@ After a successful state change, the controller calls src/services/notifications
 
 | Event | Recipients |
 | --- | --- |
-| Membership decision | Applicant, including rejected applicants |
 | Listing decision | Owner |
 | New request | Owner |
 | Counteroffer | Other participant |

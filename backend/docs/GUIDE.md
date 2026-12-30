@@ -6,7 +6,7 @@ Use this guide to complete a sale or donation against a local development databa
 
 Follow the [setup guide](../../README.md#local-development) for Node 24, MongoDB, a configured Brevo sender and at least one college. Use a different browser profile or cookie jar for the buyer, seller and independent staff member. The first administrator needs [manual setup](../RBAC.md). These actions write to the configured database and may send email.
 
-All paths below start at http://localhost:3000/api. Send X-PassItOn: 1 on every POST and PUT, including those without a body. Use JSON unless uploading a photo. Cookies are HTTP-only. Keep the same hostname throughout. Production cookies require HTTPS.
+All paths below start at http://localhost:3000/api. Send X-PassItOn: 1 on every POST and PUT, including those without a body. Use JSON unless uploading a photo or roster CSV. Cookies are HTTP-only. Keep the same hostname throughout. Production cookies require HTTPS.
 
 ## 1. Sign in and verify membership
 
@@ -21,16 +21,13 @@ Run this example in PowerShell from the repository root. Use an email address th
     $body = @{ email = $email; code = $code } | ConvertTo-Json
     $login = Invoke-RestMethod "$api/auth/verify" -Method Post -Headers $headers -ContentType application/json -Body $body -WebSession $session
     if ($login.onboarding) {
-      Invoke-RestMethod "$api/auth/colleges" -WebSession $session
+      $body = @{ enrollmentNumber = Read-Host "Enrollment number" } | ConvertTo-Json
+      Invoke-RestMethod "$api/auth/profile" -Method Post -Headers $headers -ContentType application/json -Body $body -WebSession $session
     } else {
       Invoke-RestMethod "$api/auth/me" -WebSession $session
     }
 
-On first sign-in, POST /auth/profile within 15 minutes using the same session. Replace the college ID and sample details.
-
-    {"name":"Asha","collegeId":"<collegeId>","enrollmentNumber":"CS-210","course":"Computer Science","graduationYear":2030}
-
-An admin reviews GET /staff/members/pending and sends PUT /staff/members/{id}/verification with {"action":"approve","revision":0}. Use the actual verificationRevision. Refresh GET /auth/me to confirm verification. A rejected student can POST /auth/verification/resubmit.
+Complete enrollment within 15 minutes. The verified email and enrollment number must match the [preloaded roster](../ROSTER.md). Staff and active registered accounts go directly to the marketplace. Check GET /auth/me with the same cookie.
 
 ## 2. Submit and approve
 

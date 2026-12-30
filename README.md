@@ -20,10 +20,9 @@ at their existing URLs. The landing page is static. About uses the shared React 
 For development run npm run dev in frontend/ alongside Express on port 3000.
 Vite transpiles TypeScript without a separate type check.
 
-Use Node 24 and local MongoDB. In backend/, run npm ci, copy .env.example
+Use Node 24 and a [MongoDB replica set](backend/ROSTER.md). In backend/, run npm ci, copy .env.example
 to .env if needed and set JWT_SECRET to a unique random secret of 32 or more
-characters. Run npm start and open http://localhost:3000. Run npm test for
-integration tests against a temporary database on localhost:27017.
+characters. Run npm start and open http://localhost:3000. Run npm run test:replica for isolated integration tests.
 
 ### Passwordless sign-in and campus setup
 
@@ -43,12 +42,9 @@ Login and registration both start with email. Codes expire after five minutes or
 Resends require a minute. Each clock hour allows 10 requests per email and 60 per client IP.
 Behind a reverse proxy, configure Express for your specific trusted proxy before relying on per-IP limits.
 Email verification grants 15 minutes to finish onboarding or a seven-day session for enrolled users.
-Existing password users must control their stored email address. On first enrollment their account ID
-is retained, their old password hash is removed and their listings move to their selected campus.
-Review legacy email ownership and outstanding reservations before rollout. A previous claimant
-who joins another campus will no longer see that reservation. Back up the database first.
+New students enter only their enrollment number. The backend matches the verified email and enrollment against one active college record. OTP verification allows 120 attempts per IP per hour. Enrollment allows 8 attempts per email and 100 per IP per hour.
 
-College membership requires manual approval. Email verification alone allows profile access and listing history. Follow [the administrator setup guide](backend/RBAC.md) to provision the first admin. Use the staff API for subsequent decisions so the application records the action and sends the notification.
+Before rollout, follow the [roster setup and migration guide](backend/ROSTER.md) for administrator provisioning, CSV imports, expiry policy, support email, migration and rollback.
 
 ### Backend TypeScript
 

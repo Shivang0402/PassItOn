@@ -28,7 +28,7 @@ export const setRole: Handler = async (req, res) => {
     _id: id,
     collegeId: actor.collegeId,
     role: { $in: ["student", "moderator", null] },
-    ...(role === "moderator" && { verificationStatus: "verified", isEmailVerified: true }),
+    ...(role === "moderator" && { verificationStatus: "verified", isEmailVerified: true, verificationMethod: "roster" }),
   }, { $set: { role }, $push: { reviewHistory: { actor: actor.id, action: "role:" + role } } }, { returnDocument: "after", runValidators: true }).select("role");
   if (!member) return res.status(404).json({ message: "No eligible member found." });
   return res.json({ id: member.id, role: member.role });

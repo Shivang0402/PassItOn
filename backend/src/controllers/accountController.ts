@@ -1,44 +1,27 @@
 import College from "../models/College.ts";
-import Item from "../models/Item.ts";
+import { allowed } from "./authController.ts";
+import { activate } from "../services/activation.ts";
+import { enrollment } from "../services/membership.ts";
 import User from "../models/User.ts";
 import { session, subject } from "../services/session.ts";
 import type { Handler } from "../types/http.ts";
-import { isObjectId, isText } from "../validation.ts";
-
-export const colleges: Handler = async (req, res) => {
-  if (!subject(req, "enroll")) return res.status(401).json({ message: "Verify your email again." });
-  return res.json(await College.find({ active: true }).select("name").sort("name"));
-};
+import { isText } from "../validation.ts";
 
 export const enroll: Handler = async (req, res) => {
   const email = subject(req, "enroll");
   if (!email) return res.status(401).json({ message: "Verify your email again." });
-  const { name, collegeId, enrollmentNumber, course, graduationYear } = req.body ?? {};
-  const year = new Date().getFullYear();
-  if (!isText(name) || name.length > 100 || !isText(course) || course.length > 100 ||
-      !isText(enrollmentNumber) || !/^[a-z0-9][a-z0-9./_-]{0,49}$/i.test(enrollmentNumber.trim()) ||
-      typeof graduationYear !== "number" || !Number.isInteger(graduationYear) ||
-      graduationYear < year - 1 || graduationYear > year + 10 ||
-      !isObjectId(collegeId) ||
-      !await College.exists({ _id: collegeId, active: true })) {
-    return res.status(400).json({ message: "Check your college, course, enrollment number and graduation year." });
+  if (!await allowed("enroll-ip:" + req.ip, 100) || !await allowed("enroll:" + email, 8))
+    return res.status(429).json({ message: "Too many attempts. Try again next hour." });
+  const number = enrollment(req.body?.enrollmentNumber);
+  if (number) {
+    try {
+      const id = await activate(email, number);
+      if (id) return session(res, id);
+    } catch (error) {
+      if ((error as { code?: number }).code !== 11000) throw error;
+    }
   }
-  const identity = { collegeId, enrollmentNumber: enrollmentNumber.trim().toUpperCase() };
-  // Retain the original MongoDB ID and listing ownership for password-era accounts.
-  const user = await User.findOneAndUpdate({ email, collegeId: null }, {
-    $set: { ...identity, name: name.trim(), course: course.trim(), graduationYear, isEmailVerified: true,
-      role: "student", verificationStatus: "unverified" },
-    $unset: { password: 1 },
-  }, { upsert: true, returnDocument: "after", strict: false }).catch(err => {
-    if (err.code !== 11000) throw err;
-    return null;
-  });
-  if (!user) return res.status(409).json({ message: "Already enrolled. Sign in again." });
-  if (await User.exists({ ...identity, _id: { $ne: user._id } })) {
-    await User.updateMany({ ...identity, verificationStatus: "unverified" }, { verificationStatus: "review" });
-  }
-  await Item.updateMany({ owner: user._id, collegeId: null }, { collegeId });
-  return session(res, user.id);
+  return res.status(400).json({ message: "We couldn't match an active student record. Check your enrollment number or try another email." });
 };
 
 export const profile: Handler = async (req, res) => {

@@ -4,8 +4,11 @@
   "description": "",
   "main": "src/app.ts",
   "scripts": {
+    "prestart": "node scripts/local-replica.mjs",
+    "predev": "node scripts/local-replica.mjs",
     "start": "node src/server.ts",
     "dev": "node --watch src/server.ts",
+    "test:replica": "node test/replica.cjs",
     "test": "node --test \"test/*.test.js\"",
     "setup:types": "npm install --no-save --package-lock=false typescript@5.9 @types/node@24 @types/express@5 @types/jsonwebtoken@9 @types/multer@1",
     "typecheck": "tsc --noEmit"

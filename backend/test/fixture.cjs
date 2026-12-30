@@ -6,7 +6,8 @@ const app = require("../src/app.ts").default;
 
 module.exports = async function setup(t, noticeStatus = 201) {
   const db = "passiton_test_" + randomUUID().replaceAll("-", "");
-  await mongoose.connect("mongodb://127.0.0.1:27017/" + db, { serverSelectionTimeoutMS: 3000 });
+  await mongoose.connect("mongodb://127.0.0.1:" + (process.env.TEST_MONGO_PORT || 27017) + "/" + db, { serverSelectionTimeoutMS: 3000 });
+  await Promise.all(mongoose.modelNames().map(name => mongoose.model(name).init()));
   const server = app.listen(0, "127.0.0.1");
   t.after(async () => {
     server.close();
@@ -53,10 +54,9 @@ module.exports = async function setup(t, noticeStatus = 201) {
     const login = await request("auth/verify", null, {email, code: codes.get(email)});
     assert.equal(login.data.onboarding, true);
     assert.equal((await request("items", login.cookie)).status, 401);
-    assert.equal((await request("auth/colleges", login.cookie)).data.length, 2);
-    const registration = await request("auth/profile", login.cookie, {
-      name, collegeId, course:"CS", graduationYear:new Date().getFullYear()+1, enrollmentNumber,
-    });
+    await mongoose.model("StudentRecord").create({ email, collegeId, name, enrollmentNumber,
+      department: "CS", graduationYear: new Date().getFullYear() + 1 });
+    const registration = await request("auth/profile", login.cookie, { enrollmentNumber });
     assert.equal(registration.status, 200);
     return registration.cookie;
   }

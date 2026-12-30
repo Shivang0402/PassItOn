@@ -1,3 +1,4 @@
+import { canAccess } from "../services/membership.ts";
 import type { RequestHandler } from "express";
 import User, { type Role } from "../models/User.ts";
 import { subject } from "../services/session.ts";
@@ -6,7 +7,7 @@ import type { Handler } from "../types/http.ts";
 const auth: RequestHandler = async (req, res, next) => {
   const id = subject(req, "market");
   const user = id && await User.findById(id);
-  if (!user || !user.collegeId || !user.isEmailVerified) {
+  if (!user || !user.collegeId || !await canAccess(user)) {
     return res.status(401).json({ message: "Sign in again." });
   }
   res.locals.user = {

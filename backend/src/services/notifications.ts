@@ -4,7 +4,7 @@ import { sendEmail } from "./mail.ts";
 
 type Id = Types.ObjectId | string;
 type Exchange = { owner: Id; claimedBy?: Id | null; title: string };
-type Audience = { ids: Id[]; verificationDecision?: boolean } | { staffExcept: Id[] };
+type Audience = { ids: Id[] } | { staffExcept: Id[] };
 type Message = { subject: string; text: string };
 
 const line = (value: string) => value.replace(/\s+/g, " ").trim();
@@ -15,7 +15,7 @@ const terms = (amount: number) => amount === 0 ? "Donation" : "INR " + amount.to
 async function notify(collegeId: string, audience: Audience, message: () => Message) {
   try {
     const filter = "ids" in audience
-      ? { _id: { $in: audience.ids }, ...(!audience.verificationDecision && { verificationStatus: "verified" as const }) }
+      ? { _id: { $in: audience.ids }, verificationStatus: "verified" as const }
       : { _id: { $nin: audience.staffExcept }, verificationStatus: "verified" as const,
           role: { $in: ["admin" as const, "moderator" as const] } };
     const recipients = await User.find({ collegeId, isEmailVerified: true, ...filter }).select("email").lean();
@@ -32,12 +32,6 @@ async function notify(collegeId: string, audience: Audience, message: () => Mess
 function both(collegeId: string, item: Exchange, message: () => Message) {
   if (!item.claimedBy) return;
   return notify(collegeId, { ids: [item.owner, item.claimedBy] }, message);
-}
-
-export function membership(collegeId: string, member: Id, approved: boolean, reason: string) {
-  return notify(collegeId, { ids: [member], verificationDecision: true }, () => approved
-    ? { subject: "PassItOn college verification approved", text: "Your college membership is verified. Sign in to browse or list items." }
-    : { subject: "PassItOn college verification rejected", text: "Your verification was declined. Reason: " + line(reason) + "\nSign in to request another review." });
 }
 
 export function listing(collegeId: string, item: Exchange, approved: boolean, reason: string) {

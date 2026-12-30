@@ -65,3 +65,6 @@
     padding: 54px 6%;
   }
 }
+
+.entry form { overflow-wrap: anywhere; }
+.entry summary { cursor: pointer; }

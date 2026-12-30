@@ -13,7 +13,7 @@ export function About() {
           </p>
           <h2>One verified campus</h2>
           <p>
-            College staff verify student details and review listings. Students can request an item or
+            Student details are matched against college records. Staff review listings. Students can request an item or
             negotiate a price without sharing contact details.
           </p>
           <h2>Meet at a staffed desk</h2>

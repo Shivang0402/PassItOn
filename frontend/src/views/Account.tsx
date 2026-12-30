@@ -32,7 +32,7 @@ export function Account({
       <p>
         {profile.email}
         <br />
-        {profile.college} · {profile.course} · Class of {profile.graduationYear}
+        {profile.college}{profile.course && " · " + profile.course} · Class of {profile.graduationYear}
       </p>
       <small>Member ID {profile.id}</small>
       <form
@@ -61,15 +61,9 @@ export function Account({
         {saved && <p role="status">Name updated.</p>}
       </form>
       <a href="my-listings.html">My listings →</a>
-      {profile.verificationStatus === "verified" ? (
-        <>
-          <a href="requests.html">Requests →</a>
-          <a href="exchanges.html">Exchange history →</a>
-        </>
-      ) : (
-        <a href="dashboard.html">Verification status →</a>
-      )}
-      {profile.verificationStatus === "verified" && <LegacyClaims />}
+      <a href="requests.html">Requests →</a>
+      <a href="exchanges.html">Exchange history →</a>
+      <LegacyClaims />
       <a href="about.html">About PassItOn →</a>
       {error && <p role="alert">{error}</p>}
       <button className="secondary" onClick={() => run(logout)}>

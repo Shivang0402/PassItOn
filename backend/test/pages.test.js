@@ -10,9 +10,9 @@ test("public site", async t => {
   await once(server, "listening");
   const get = path => fetch("http://127.0.0.1:" + server.address().port + path);
 
-  await t.test("landing page links to both account entry points", async () => {
+  await t.test("landing page links to unified sign-in", async () => {
     const html = await (await get("/")).text();
-    for (const page of ["login", "register"]) assert.ok(html.includes("pages/" + page + ".html"));
+    assert.ok(html.includes("pages/login.html"));
   });
   await t.test("unknown browser pages offer a way home", async () => {
     const response = await fetch("http://127.0.0.1:" + server.address().port + "/missing", {

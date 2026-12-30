@@ -1,9 +1,10 @@
+import { StudentRecords } from "./StudentRecords";
 import type { Listing, Profile } from "../../types/marketplace";
 import { useData } from "../../hooks/useData";
 import { Loading } from "../../components/Common";
 import { Desks } from "./DeskOperations";
 import { History, Roles } from "./Administration";
-import { Reviews, type Member, type Report } from "./Reviews";
+import { Reviews, type Report } from "./Reviews";
 import "../../styles/staff.css";
 
 export default function Staff({ profile }: { profile: Profile }) {
@@ -16,7 +17,7 @@ export default function Staff({ profile }: { profile: Profile }) {
   ];
   if (admin)
     links.push(
-      ["members", "Student verification"],
+      ["records", "Student Records"],
       ["roles", "Staff roles"],
       ["desks", "Collection desks"],
       ["audit", "Audit history"],
@@ -29,16 +30,11 @@ export default function Staff({ profile }: { profile: Profile }) {
     0,
     page,
   );
-  const member = useData<Member[]>(
-    admin && ["overview", "members"].includes(tab) ? "staff/members/pending" : "",
-    0,
-    page,
-  );
   const report = useData<Report[]>(["overview", "issues"].includes(tab) ? "staff/issues" : "", 0, {
     ...page,
     key: "itemId",
   });
-  const queue = tab === "members" ? member : tab === "issues" ? report : listing;
+  const queue = tab === "issues" ? report : listing;
   function count(title: string, key: string, data?: unknown[], error?: string) {
     return (
       <a className="panel stack" href={"?tab=" + key}>
@@ -72,7 +68,7 @@ export default function Staff({ profile }: { profile: Profile }) {
             <div className="counts">
               {count("Listings to review", "listings", listing.data, listing.error)}
               {count("Open issues", "issues", report.data, report.error)}
-              {admin && count("Awaiting verification", "members", member.data, member.error)}
+              {admin && <a className="panel stack" href="?tab=records">Student Records →</a>}
             </div>
             <a className="line" href="?tab=operations">
               Open desk schedule and check in participants →
@@ -80,6 +76,8 @@ export default function Staff({ profile }: { profile: Profile }) {
           </>
         ) : tab === "operations" || tab === "desks" ? (
           <Desks admin={tab === "desks"} />
+        ) : tab === "records" ? (
+          <StudentRecords />
         ) : tab === "roles" ? (
           <Roles />
         ) : tab === "audit" ? (

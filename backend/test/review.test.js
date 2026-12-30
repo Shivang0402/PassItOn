@@ -3,7 +3,7 @@ const assert = require("node:assert/strict");
 const setup = require("./fixture.cjs");
 const User = require("../src/models/User.ts").default;
 
-test("college verification and independent listing review", async t => {
+test("verified membership and independent listing review", async t => {
   const { signup, request, second, server, expectMail } = await setup(t);
   await User.init();
   const admin = await signup("admin");
@@ -14,25 +14,9 @@ test("college verification and independent listing review", async t => {
     { role: "admin", verificationStatus: "verified" });
   const me = async token => (await request("auth/me", token)).data;
   const id = (await me(seller)).id;
-  const verify = (token, target, revision = 0, action = "approve") =>
-    request("staff/members/" + target + "/verification", token, { action, revision, reason: "Bring campus ID" }, "PUT");
-  assert.equal((await request("items", seller)).status, 403);
-  assert.equal((await request("items", seller, {})).status, 403);
-  const queue = (await request("staff/members/pending", admin)).data;
-  assert.equal(queue.length, 2);
-  assert.equal((await request("staff/members/pending?after=" + queue[0]._id, admin)).data.length, 1);
   assert.equal((await request("staff/listings/pending?after=bad", admin)).status, 400);
-  assert.equal((await verify(remote, id)).status, 409);
-  assert.equal((await verify(admin, id, 0, "reject")).status, 200);
-  assert.equal((await me(seller)).verificationReason, "Bring campus ID");
-  assert.equal((await request("auth/verification/resubmit", seller, {})).status, 200);
-  assert.equal((await verify(admin, id)).status, 409);
-  assert.equal((await verify(admin, id, 1)).status, 200);
-  assert.equal((await verify(admin, (await me(buyer)).id)).status, 200);
-  const duplicate = await signup("duplicate", undefined, "seller");
-  assert.equal((await verify(admin, (await me(duplicate)).id)).status, 409);
   await User.updateOne({ _id: id }, { role: "moderator" });
-  assert.equal((await request("staff/members/pending", seller)).status, 403);
+  assert.equal((await request("staff/records", seller)).status, 403);
 
   const form = new FormData();
   form.append("title", "Book");
@@ -65,8 +49,6 @@ test("college verification and independent listing review", async t => {
   await request(path, seller, { price: 10 }, "PUT");
   assert.equal((await photo(buyer)).status, 404);
   assert.equal((await request(path, buyer)).status, 404);
-  expectMail("PassItOn college verification rejected", ["seller"], /Bring campus ID/);
-  expectMail("PassItOn college verification approved", ["seller","buyer"]);
   expectMail("PassItOn listing rejected", ["seller"], /Specify edition/);
   expectMail("PassItOn listing approved", ["seller"]);
   const history = "staff/listings/" + item._id + "/history";
@@ -77,5 +59,5 @@ test("college verification and independent listing review", async t => {
   assert.equal(events[0].reason, "Specify edition");
   assert.ok(events[0].at);
   const account = await request("staff/members/" + id + "/history", admin);
-  assert.deepEqual(account.data.map(e => e.action), ["rejected", "resubmitted", "verified"]);
+  assert.deepEqual(account.data.map(e => e.action), []);
 });

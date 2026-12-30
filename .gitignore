@@ -118,3 +118,5 @@ uploads/
 README.md
 PassitOn.md
 RBAC.md
+# Local development replica set
+backend/.local-mongo/

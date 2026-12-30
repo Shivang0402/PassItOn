@@ -18,7 +18,7 @@ export async function api<T>(
   const body = data instanceof FormData ? data : JSON.stringify(data);
   if (typeof body === "string") headers.set("Content-Type", "application/json");
   const res = await fetch("/api/" + path, { method, headers, body, signal });
-  if (res.status === 401 && !["auth/profile", "auth/colleges"].includes(path))
+  if (res.status === 401 && path !== "auth/profile")
     location.replace("/pages/login.html");
   if (!res.ok) {
     const error = await res.json().catch(() => ({}));

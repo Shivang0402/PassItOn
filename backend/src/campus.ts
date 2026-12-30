@@ -1,3 +1,5 @@
+import { linkVerifiedStudent } from "./services/migrateStudent.ts";
+import { StudentRecord } from "./models/StudentRecord.ts";
 import "dotenv/config";
 import mongoose from "mongoose";
 import connectDatabase from "./config/database.ts";
@@ -14,15 +16,17 @@ try {
       await College.updateOne({ name }, { $setOnInsert: { active: true } }, { upsert: true });
       console.log(name);
     }
-  } else if (action === "review") {
-    console.table(await User.find({ verificationStatus: "review" })
-      .select("email collegeId enrollmentNumber").lean());
-  } else if (action === "resolve" && args.length === 2 && ["verified", "rejected"].includes(args[1])) {
-    const result = await User.updateOne({ _id: args[0], verificationStatus: "review" },
-      { verificationStatus: args[1], verificationMethod: "manual" });
-    if (!result.modifiedCount) throw new Error("No matching pending review");
+  } else if (action === "link" && (!args.length || (args.length === 1 && args[0] === "--apply"))) {
+    await Promise.all([User.init(), StudentRecord.init()]);
+    const apply = args[0] === "--apply";
+    const candidates = User.find({ isEmailVerified: true, verificationStatus: "verified",
+      verificationMethod: { $ne: "roster" }, role: { $in: ["student", null] } }).select("_id").cursor();
+    for await (const user of candidates) {
+      const matched = await linkVerifiedStudent(user.id, apply);
+      console.log(user.id, matched ? (apply ? "linked" : "match") : "check manually");
+    }
   } else {
-    throw new Error('Use add "Campus name", review, or resolve USER_ID verified|rejected');
+    throw new Error('Use add "Campus name" or link [--apply]');
   }
 } finally {
   await mongoose.disconnect();

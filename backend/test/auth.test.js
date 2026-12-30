@@ -33,7 +33,7 @@ test("authentication and enrollment", async t => {
     assert.equal(results.find(r => r.status === 200).data.onboarding, false);
     assert.equal((await request("items")).status, 401);
   });
-  await t.test("five attempts, expiry and duplicate review", async () => {
+  await t.test("five attempts, expiry and membership", async () => {
     const email = "limit@example.org";
     await request("auth/code", null, {email});
     const code = codes.get(email);
@@ -41,9 +41,7 @@ test("authentication and enrollment", async t => {
     assert.equal((await request("auth/verify", null, {email,code})).status,400);
     await mongoose.model("Otp").updateOne({_id:email},{attempts:5,expiresAt:new Date(0)});
     assert.equal((await request("auth/verify", null, {email,code})).status,400);
-    const duplicate = await signup("duplicate", first.id, "A");
-    assert.equal((await request("auth/me", duplicate)).data.verificationStatus, "review");
-    assert.equal((await request("auth/me", outsider)).data.verificationStatus, "unverified");
+    assert.equal((await request("auth/me", outsider)).data.verificationStatus, "verified");
   });
   await t.test("legacy users keep their listings after email verification", async () => {
     const old = await mongoose.model("User").collection.insertOne({

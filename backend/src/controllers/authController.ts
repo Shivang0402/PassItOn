@@ -1,3 +1,5 @@
+import { linkVerifiedStudent } from "../services/migrateStudent.ts";
+import { canAccess } from "../services/membership.ts";
 import { createHmac, randomInt, timingSafeEqual } from "node:crypto";
 import secret from "../config/secret.ts";
 import { Otp, Rate } from "../models/Otp.ts";
@@ -5,19 +7,13 @@ import User from "../models/User.ts";
 import { sendCode } from "../services/mail.ts";
 import { cookie, session } from "../services/session.ts";
 import type { Handler } from "../types/http.ts";
-import { isText } from "../validation.ts";
-
-function address(value: unknown) {
-  if (isText(value) && value.length <= 254 && /^[^\s@,;<>]+@[^\s@,;<>]+\.[^\s@,;<>]+$/.test(value.trim())) {
-    return value.trim().toLowerCase();
-  }
-}
+import { address } from "../validation.ts";
 
 function digest(email: string, code: string) {
   return createHmac("sha256", secret).update(JSON.stringify(["otp", email, code])).digest("hex");
 }
 
-async function allowed(key: string, limit: number) {
+export async function allowed(key: string, limit: number) {
   const hour = Math.floor(Date.now() / 3600000);
   const row = await Rate.findByIdAndUpdate(hour + ":" + key, {
     $inc: { count: 1 }, $setOnInsert: { expiresAt: new Date((hour + 1) * 3600000) },
@@ -58,17 +54,20 @@ export const verify: Handler = async (req, res) => {
   if (!email || typeof code !== "string" || !/^\d{6}$/.test(code)) {
     return res.status(400).json({ message: "Enter your email and six-digit code." });
   }
+  if (!await allowed("verify:" + req.ip, 120)) return res.status(429).json({ message: "Try again next hour." });
   const row = await Otp.findOneAndUpdate({
     _id: email, attempts: { $gt: 0 }, expiresAt: { $gt: new Date() },
   }, { $inc: { attempts: -1 } });
   // Only one concurrent verification can consume the digest. Keep sentAt for cooldown.
   if (!row || !timingSafeEqual(Buffer.from(row.digest), Buffer.from(digest(email, code))) ||
-      !(await Otp.updateOne({ _id: email, digest: row.digest, expiresAt: { $gt: new Date() } },
+      !(await Otp.updateOne({ _id: email, digest: row.digest, sentAt: row.sentAt, expiresAt: { $gt: new Date() } },
         { $set: { attempts: 0, digest: "" } })).modifiedCount) {
     return res.status(400).json({ message: "Invalid or expired code. Request a new one after five attempts." });
   }
   const user = await User.findOne({ email });
-  if (!user?.collegeId || !user.isEmailVerified) return session(res, email, true);
+  if (user?.role === "student" && user.isEmailVerified && user.verificationStatus === "verified" &&
+      user.verificationMethod !== "roster") await linkVerifiedStudent(user.id, true);
+  if (!user || !await canAccess(user)) return session(res, email, true);
   return session(res, user.id);
 };
 
