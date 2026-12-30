@@ -6,11 +6,11 @@ export function PublicHeader({ about = false }: { about?: boolean }) {
       <div className="wrap mast-inner">
         <a className="brand" href="/index.html">PassItOn</a>
         <nav className="public-nav" aria-label="Main">
-          <a className="nav-item" href="/index.html#how">How it works</a>
+          <a className="nav-item" href="/index.html#how"><span className="nav-label">How it works</span></a>
           {about ? (
             <Link className="button" to="/login.html">Sign in</Link>
           ) : (
-            <Link className="nav-item" to="/about.html">About</Link>
+            <Link className="nav-item" to="/about.html"><span className="nav-label">About</span></Link>
           )}
         </nav>
       </div>

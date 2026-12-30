@@ -32,7 +32,7 @@ export function StudentLayout({ profile, children }: {
             {destinations.map(({ slug, label, icon }) => (
               <NavLink key={slug} className="nav-item" to={"/" + slug + ".html"}>
                 <Icon path={icon} />
-                {label}
+                <span className="nav-label">{label}</span>
               </NavLink>
             ))}
             <NavLink className="button create-link" to="/list-item.html" aria-label="List an item">
@@ -43,7 +43,7 @@ export function StudentLayout({ profile, children }: {
           <div className="member-tools">
             {profile.role !== "student" && (
               <NavLink className="nav-item" to="/staff.html" aria-label="Staff workspace">
-                Staff<span> workspace</span>
+                <span className="nav-label">Staff<span className="staff-suffix"> workspace</span></span>
               </NavLink>
             )}
             <NavLink className="identity" to="/account.html" aria-label="My account"

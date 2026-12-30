@@ -629,7 +629,7 @@ footer a:hover {
 }
 .menu { display: none; }
 @media (max-width: 1080px) {
-  .mast-inner { flex-wrap: wrap; padding-block: 11px; }
+  .mast-inner { flex-wrap: wrap; padding-block: 5px; }
   .menu { display: inline-flex; min-width: 88px; }
   .menu:not([hidden])[aria-expanded="false"] + #navigation { display: none; }
   #navigation {

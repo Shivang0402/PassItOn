@@ -183,7 +183,7 @@ button:disabled {
 }
 
 /* Shared public and member navigation */
-:root { --mast-height: 76px; }
+:root { --mast-height: 60px; }
 html { scroll-padding-top: calc(var(--mast-height) + 16px); }
 .mast {
   position: sticky;
@@ -205,19 +205,27 @@ html { scroll-padding-top: calc(var(--mast-height) + 16px); }
   gap: clamp(12px, 2vw, 28px);
   justify-content: space-between;
 }
-.mast .brand { flex-shrink: 0; border-radius: 8px; }
-.mast .brand::before { transition: transform 180ms ease; }
-.mast .button { padding: 10px 16px; gap: 6px; white-space: nowrap; }
+.mast .brand { flex-shrink: 0; gap: 7px; font-size: 1.22rem; border-radius: 6px; }
+.mast .brand::before { width: 35px; height: 23px; }
+.mast .button, .mast .menu {
+  min-height: 34px;
+  padding: 6px 12px;
+  gap: 4px;
+  border-radius: 7px;
+  font-size: 0.85rem;
+  white-space: nowrap;
+}
 .nav-item,
 .identity {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-height: 44px;
-  padding: 9px 13px;
-  border-radius: 10px;
-  color: #40534b;
-  font-size: 0.9rem;
+  position: relative;
+  min-height: 36px;
+  padding: 6px 11px;
+  border-radius: 7px;
+  color: #46564e;
+  font-size: 0.875rem;
   line-height: 1.35;
   font-weight: 600;
   white-space: nowrap;
@@ -225,30 +233,39 @@ html { scroll-padding-top: calc(var(--mast-height) + 16px); }
 }
 .nav-item:hover,
 .identity:hover { text-decoration: none; }
-.nav-item:focus-visible { background: var(--pale); color: var(--deep); }
-@media (hover: hover) and (prefers-reduced-motion: no-preference) {
-  .mast .brand:hover::before { transform: translateX(3px); }
+.nav-label { position: relative; }
+.nav-label::after {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  bottom: -4px;
+  height: 2px;
+  border-radius: 2px;
+  background: currentColor;
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 170ms ease-out, opacity 170ms;
+  opacity: 0.45;
 }
 @media (hover: hover) {
-  .nav-item:hover { background: var(--pale); color: var(--deep); }
-  .identity:hover { background: #cbe975; box-shadow: 0 0 0 3px var(--pale); }
+  .nav-item:hover { color: var(--green); }
+  .nav-item:hover .nav-label::after { transform: scaleX(1); }
+  .identity:hover { box-shadow: inset 0 0 0 1px var(--green); }
 }
-.nav-item[aria-current] {
-  background: #deefe6;
-  color: var(--deep);
-  box-shadow: inset 0 0 0 1px #c6e4d4;
+.nav-item:is([aria-current], :focus-visible, :active) { color: var(--green); }
+.nav-item:is([aria-current], :focus-visible) .nav-label::after {
+  transform: scaleX(1);
+  opacity: 1;
 }
-.nav-item:active { background: #c6e4d4; }
-.mast .button[aria-current],
-.identity[aria-current] { box-shadow: 0 0 0 2px white, 0 0 0 4px var(--green); }
+.identity[aria-current] { box-shadow: inset 0 0 0 1px var(--green); }
 @media (max-width: 1080px) {
-  :root { --mast-height: 66px; }
+  :root { --mast-height: 54px; }
   .mast-inner { gap: 8px; }
-  .mast .brand { gap: 5px; font-size: 1.25rem; }
-  .mast .brand::before { width: 34px; }
+  .mast .brand { gap: 5px; font-size: 1.125rem; }
+  .mast .brand::before { width: 30px; }
+  .mast .nav-item, .mast .menu, .mast .button { min-height: 44px; }
 }
 @media (max-width: 540px) {
   .mast-inner { width: 92%; }
-  .mast .button { padding-inline: 12px; font-size: 0.85rem; }
   .public-nav > a:first-child { display: none; }
 }

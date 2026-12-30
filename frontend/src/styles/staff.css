@@ -35,6 +35,7 @@
     overflow-x: auto;
     white-space: nowrap;
   }
+  .staff-layout .nav-item { min-height: 44px; }
   .staff-layout > aside {
     gap: 8px;
   }

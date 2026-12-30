@@ -57,7 +57,7 @@ function Workspace({ profile, refresh }: { profile: Profile; refresh: () => void
         <nav aria-label="Staff workspace">
           {links.map(([slug, title]) => (
             <Link className="nav-item" key={slug} to={"?tab=" + slug} aria-current={slug === tab ? "page" : undefined}>
-              {title}
+              <span className="nav-label">{title}</span>
             </Link>
           ))}
         </nav>
