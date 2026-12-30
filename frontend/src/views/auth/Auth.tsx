@@ -67,9 +67,6 @@ export function Auth() {
   return (
     <main className="entry">
       <aside>
-        <a className="brand" href="/index.html">
-          PassItOn
-        </a>
         <div>
           <h2>Good things deserve another turn.</h2>
           <p>Your campus, your community, one verified marketplace.</p>

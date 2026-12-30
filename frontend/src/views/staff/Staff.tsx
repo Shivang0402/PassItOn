@@ -54,14 +54,13 @@ function Workspace({ profile, refresh }: { profile: Profile; refresh: () => void
     <div className="staff-layout">
       <aside className="stack">
         <strong>Staff workspace</strong>
-        <nav>
+        <nav aria-label="Staff workspace">
           {links.map(([slug, title]) => (
-            <Link key={slug} to={"?tab=" + slug} aria-current={slug === tab ? "page" : undefined}>
+            <Link className="nav-item" key={slug} to={"?tab=" + slug} aria-current={slug === tab ? "page" : undefined}>
               {title}
             </Link>
           ))}
         </nav>
-        <Link to="/dashboard.html">← Marketplace</Link>
       </aside>
       <section className="stack">
         <div className="row between">

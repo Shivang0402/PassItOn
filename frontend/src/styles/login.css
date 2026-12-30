@@ -1,5 +1,5 @@
 .entry {
-  min-height: 100dvh;
+  min-height: calc(100dvh - var(--mast-height));
   display: grid;
   grid-template-columns: 1fr 1fr;
   background: white;
@@ -19,14 +19,6 @@
 .entry aside p {
   color: white;
   margin-top: 20px;
-}
-.entry .brand {
-  position: absolute;
-  top: 7%;
-  color: white;
-}
-.entry .brand:before {
-  filter: drop-shadow(0 0 1px white);
 }
 .entry aside h2 {
   color: var(--lime);
@@ -53,13 +45,7 @@
     display: block;
   }
   .entry aside {
-    padding: 22px 6%;
-  }
-  .entry aside div {
     display: none;
-  }
-  .entry .brand {
-    position: static;
   }
   .entry section {
     padding: 54px 6%;

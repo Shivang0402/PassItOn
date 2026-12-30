@@ -181,3 +181,74 @@ button:disabled {
     animation: none;
   }
 }
+
+/* Shared public and member navigation */
+:root { --mast-height: 76px; }
+html { scroll-padding-top: calc(var(--mast-height) + 16px); }
+.mast {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  background: #fff;
+  box-shadow: 0 1px 0 var(--line);
+}
+.mast-inner,
+.public-nav,
+.market-nav,
+.member-tools {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.mast-inner {
+  min-height: var(--mast-height);
+  gap: clamp(12px, 2vw, 28px);
+  justify-content: space-between;
+}
+.mast .brand { flex-shrink: 0; border-radius: 8px; }
+.mast .brand::before { transition: transform 180ms ease; }
+.mast .button { padding: 10px 16px; gap: 6px; white-space: nowrap; }
+.nav-item,
+.identity {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 9px 13px;
+  border-radius: 10px;
+  color: #40534b;
+  font-size: 0.9rem;
+  line-height: 1.35;
+  font-weight: 600;
+  white-space: nowrap;
+  transition: color 160ms, background-color 160ms, box-shadow 160ms;
+}
+.nav-item:hover,
+.identity:hover { text-decoration: none; }
+.nav-item:focus-visible { background: var(--pale); color: var(--deep); }
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .mast .brand:hover::before { transform: translateX(3px); }
+}
+@media (hover: hover) {
+  .nav-item:hover { background: var(--pale); color: var(--deep); }
+  .identity:hover { background: #cbe975; box-shadow: 0 0 0 3px var(--pale); }
+}
+.nav-item[aria-current] {
+  background: #deefe6;
+  color: var(--deep);
+  box-shadow: inset 0 0 0 1px #c6e4d4;
+}
+.nav-item:active { background: #c6e4d4; }
+.mast .button[aria-current],
+.identity[aria-current] { box-shadow: 0 0 0 2px white, 0 0 0 4px var(--green); }
+@media (max-width: 1080px) {
+  :root { --mast-height: 66px; }
+  .mast-inner { gap: 8px; }
+  .mast .brand { gap: 5px; font-size: 1.25rem; }
+  .mast .brand::before { width: 34px; }
+}
+@media (max-width: 540px) {
+  .mast-inner { width: 92%; }
+  .mast .button { padding-inline: 12px; font-size: 0.85rem; }
+  .public-nav > a:first-child { display: none; }
+}

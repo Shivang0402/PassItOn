@@ -1,3 +1,4 @@
+import { PublicHeader } from "./layouts/PublicHeader";
 import { lazy, Suspense, useLayoutEffect } from "react";
 import { BrowserRouter, Route, Routes, useLocation } from "react-router-dom";
 import { Buffering, Loading } from "./components/Common";
@@ -14,8 +15,15 @@ const Staff = lazy(() => import("./views/staff/Staff"));
 
 function Member() {
   const { pathname, search } = useLocation();
-  const page = pathname.slice(1, -".html".length);
   const { data: profile, error, refresh } = useData<Profile>("auth/me", 300000);
+  if (!profile && pathname === "/about.html") {
+    return (
+      <>
+        <PublicHeader about />
+        <main className="wrap workspace"><About /></main>
+      </>
+    );
+  }
   if (!profile && !error) return <Buffering screen />;
   if (!profile)
     return (
@@ -25,9 +33,10 @@ function Member() {
     );
 
   return (
-    <StudentLayout page={page} profile={profile}>
+    <StudentLayout profile={profile}>
       <Suspense fallback={<Buffering />}>
         <Routes key={pathname + search}>
+          <Route path="about.html" element={<About />} />
           <Route path="dashboard.html" element={<Dashboard profile={profile} />} />
           <Route path="requests.html" element={<Requests />} />
           <Route path="exchanges.html" element={<Requests exchanges />} />
@@ -49,11 +58,16 @@ function Pages() {
   useLayoutEffect(() => {
     window.scrollTo(0, 0);
   }, [pathname, search]);
+  const login = (
+    <>
+      <PublicHeader />
+      <Auth />
+    </>
+  );
   return (
     <Routes>
-      <Route path="login.html" element={<Auth />} />
-      <Route path="register.html" element={<Auth />} />
-      <Route path="about.html" element={<About />} />
+      <Route path="login.html" element={login} />
+      <Route path="register.html" element={login} />
       <Route path="*" element={<Member />} />
     </Routes>
   );

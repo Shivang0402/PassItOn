@@ -18,7 +18,9 @@ export async function api<T>(
   const body = data instanceof FormData ? data : JSON.stringify(data);
   if (typeof body === "string") headers.set("Content-Type", "application/json");
   const res = await fetch("/api/" + path, { method, headers, body, signal });
-  if (res.status === 401 && path !== "auth/profile")
+  // About can use the signed-in header, but guests can read it too.
+  const publicProfile = path === "auth/me" && location.pathname === "/pages/about.html";
+  if (res.status === 401 && path !== "auth/profile" && !publicProfile)
     location.replace("/pages/login.html");
   if (!res.ok) {
     const error = await res.json().catch(() => ({}));

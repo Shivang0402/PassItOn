@@ -62,9 +62,6 @@ export function Account({
         <button disabled={busy}>Save changes</button>
         {saved && <p role="status">Name updated.</p>}
       </form>
-      <Link to="/my-listings.html">My listings →</Link>
-      <Link to="/requests.html">Requests →</Link>
-      <Link to="/exchanges.html">Exchange history →</Link>
       <LegacyClaims />
       <Link to="/about.html">About PassItOn →</Link>
       {error && <p role="alert">{error}</p>}
