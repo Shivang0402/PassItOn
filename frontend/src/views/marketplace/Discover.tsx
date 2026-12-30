@@ -4,11 +4,9 @@ import { Loading, price } from "../../components/Common";
 import { ListingImage } from "../../components/ListingImage";
 import { useMarketplace, type Summary } from "../../hooks/useMarketplace";
 import type { Profile } from "../../types/marketplace";
-import "../../styles/catalog.css";
 
 const icons = {
   campus: "M2 9 12 3l10 6H2Zm3 3v6m5-6v6m4-6v6m5-6v6M2 21h20",
-  search: "M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0Zm-2 5 6 6",
   clear: "M6 6l12 12M6 18 18 6",
   grid: "M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z",
   list: "M3 5h3v3H3zM10 6.5h11M3 11h3v3H3zM10 12.5h11M3 17h3v3H3zM10 18.5h11",
@@ -45,10 +43,17 @@ function Search({ query, submit }: { query: string; submit: (text: string) => vo
     <form className="catalog-search" role="search" onSubmit={e => {
       e.preventDefault();
       submit(text.trim());
+      if (!text.trim()) field.current?.focus();
     }}>
-      <Icon name="search" />
-      <input ref={field} type="search" value={text} maxLength={100} aria-label="Search items, descriptions or sellers"
-        placeholder="Search items or sellers" onChange={e => setText(e.target.value)}
+      <label className="search-icon" htmlFor="catalog-query">
+        <svg aria-hidden="true" width="20" height="20" viewBox="0 0 20 20" fill="none"
+          stroke="currentColor" strokeWidth="1.6" strokeLinecap="round">
+          <circle cx="8.5" cy="8.5" r="6.25" />
+          <path d="M13 13l4.5 4.5" />
+        </svg>
+      </label>
+      <input id="catalog-query" ref={field} type="search" value={text} maxLength={100} aria-label="Search item titles and descriptions"
+        placeholder="Search items" onChange={e => setText(e.target.value)}
         onKeyDown={e => { if (e.key === "Escape") clear(); }} />
       {text && <button type="button" className="clear-search" aria-label="Clear search" onClick={clear}>
         <Icon name="clear" />

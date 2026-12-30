@@ -152,7 +152,8 @@ test("catalog counts, search, sorting and pages stay within the verified college
   assert.deepEqual((await browse("q=book&sort=high&page=2")).data.items.map(i=>i.price), [1,0]);
   assert.equal((await browse("kind=paid&sort=low")).data.items[0].price, 1);
   assert.equal((await browse("kind=free")).data.items.length, 1);
-  assert.equal((await browse("q=reader")).data.counts.all, 27);
+  assert.equal((await browse("q=reader")).data.counts.all, 0);
+  assert.deepEqual((await request("items?q=reader", member)).data, []);
   assert.equal((await browse("q=unmatched")).data.counts.all, 0);
   for (const q of ["sort=bad", "kind=bad", "page=0"]) assert.equal((await browse(q)).status,400);
 });

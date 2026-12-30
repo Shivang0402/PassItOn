@@ -183,7 +183,7 @@ button:disabled {
 }
 
 /* Shared public and member navigation */
-:root { --mast-height: 60px; }
+:root { --mast-height: 54px; }
 html { scroll-padding-top: calc(var(--mast-height) + 16px); }
 .mast {
   position: sticky;
@@ -222,10 +222,10 @@ html { scroll-padding-top: calc(var(--mast-height) + 16px); }
   justify-content: center;
   position: relative;
   min-height: 36px;
-  padding: 6px 11px;
+  padding: 5px 9px;
   border-radius: 7px;
   color: #46564e;
-  font-size: 0.875rem;
+  font-size: 0.84rem;
   line-height: 1.35;
   font-weight: 600;
   white-space: nowrap;
@@ -259,7 +259,7 @@ html { scroll-padding-top: calc(var(--mast-height) + 16px); }
 }
 .identity[aria-current] { box-shadow: inset 0 0 0 1px var(--green); }
 @media (max-width: 1080px) {
-  :root { --mast-height: 54px; }
+  :root { --mast-height: 50px; }
   .mast-inner { gap: 8px; }
   .mast .brand { gap: 5px; font-size: 1.125rem; }
   .mast .brand::before { width: 30px; }

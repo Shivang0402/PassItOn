@@ -13,7 +13,7 @@ function searchFilter(collegeId: string, q: unknown) {
   // Treat search text as literal characters, even for terms like C++.
   const escaped = term.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
   const pattern = new RegExp(escaped, "i");
-  return { ...scope, $or: [{ title: pattern }, { description: pattern }, { ownerName: pattern }] };
+  return { ...scope, $or: [{ title: pattern }, { description: pattern }] };
 }
 
 // Count both price groups before filtering and paging the matching campus listings.

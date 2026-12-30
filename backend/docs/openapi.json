@@ -1020,7 +1020,7 @@
         ],
         "operationId": "browse",
         "summary": "Browse approved listings",
-        "description": "Available items in your college. Searches title, description and seller name as literal text. Up to 24 results.",
+        "description": "Available items in your college. Searches item titles and descriptions as literal text. Up to 24 results.",
         "parameters": [
           {
             "in": "query",
@@ -1169,7 +1169,7 @@
         ],
         "operationId": "catalog",
         "summary": "Search and sort available campus listings",
-        "description": "Returns 24 results per page. Counts cover all matches before price filtering.",
+        "description": "Searches item titles and descriptions. Returns up to 24 results per page. Counts cover all matches before price filtering.",
         "parameters": [
           {
             "name": "q",

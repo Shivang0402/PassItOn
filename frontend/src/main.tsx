@@ -5,6 +5,7 @@ import "./styles/base.css";
 import "./styles/exchange.css";
 import "./styles/login.css";
 import "./styles/dashboard.css";
+import "./styles/catalog.css";
 import "./styles/account.css";
 
 localStorage.removeItem("passiton_token");
