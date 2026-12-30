@@ -35,7 +35,7 @@ function Member() {
   return (
     <StudentLayout profile={profile}>
       <Suspense fallback={<Buffering />}>
-        <Routes key={pathname + search}>
+        <Routes key={pathname === "/dashboard.html" ? pathname : pathname + search}>
           <Route path="about.html" element={<About />} />
           <Route path="dashboard.html" element={<Dashboard profile={profile} />} />
           <Route path="requests.html" element={<Requests />} />
@@ -55,9 +55,11 @@ function Member() {
 
 function Pages() {
   const { pathname, search } = useLocation();
+  const params = new URLSearchParams(search);
+  const scrollKey = pathname === "/dashboard.html" ? [params.get("item"), params.get("page")].join("/") : search;
   useLayoutEffect(() => {
     window.scrollTo(0, 0);
-  }, [pathname, search]);
+  }, [pathname, scrollKey]);
   const login = (
     <>
       <PublicHeader />

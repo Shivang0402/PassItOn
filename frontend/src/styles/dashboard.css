@@ -66,61 +66,6 @@
 small {
   overflow-wrap: anywhere;
 }
-.search {
-  position: relative;
-  width: min(100%, 650px);
-  margin: 4px 0 20px;
-}
-.search svg {
-  position: absolute;
-  left: 17px;
-  top: 16px;
-  color: var(--muted);
-}
-.search input {
-  padding: 14px 16px 14px 48px;
-}
-.products {
-  display: grid;
-  gap: 36px 22px;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-}
-.card {
-  color: var(--ink);
-  min-width: 0;
-}
-.card img,
-.skeleton,
-.product {
-  width: 100%;
-  aspect-ratio: 4/3;
-  object-fit: cover;
-  border-radius: var(--radius);
-  background: #e7ede8;
-  display: block;
-  transition: transform 0.18s;
-}
-.card img {
-  margin-bottom: 14px;
-}
-.card:hover {
-  text-decoration: none;
-  color: var(--green);
-}
-.card:hover img {
-  transform: translateY(-3px);
-}
-.card h3,
-.card small {
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  overflow: hidden;
-}
-.card strong {
-  display: inline-block;
-  margin: 5px 0;
-}
 .money {
   color: var(--green);
 }
@@ -195,11 +140,6 @@ small {
   background: #ffe8df;
   color: var(--red);
 }
-@media (max-width: 1170px) {
-  .products {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-}
 @media (max-width: 1000px) {
   .workspace {
     padding-top: 30px;
@@ -209,19 +149,6 @@ small {
   .split {
     grid-template-columns: 100%;
     gap: 24px;
-  }
-  .products {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 24px 13px;
-  }
-  .card h3 {
-    font-size: 1rem;
-  }
-  .card img {
-    aspect-ratio: 1;
-  }
-  .search input {
-    font-size: 15px;
   }
   .product {
     max-height: 55vh;

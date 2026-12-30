@@ -17,6 +17,7 @@ router.use(auth);
 router.get("/mine", browse.getMyItems);
 router.use(requireVerified);
 router.get("/", browse.getAllItems);
+router.get("/catalog", browse.catalog);
 router.get("/claimed", browse.getClaimedItems);
 router.get("/requests", requests.mine);
 router.get("/:id", browse.detail);

@@ -130,3 +130,29 @@ test("marketplace workflow", async t => {
     assert.equal((await submit(0)).status, 201);
   });
 });
+
+test("catalog counts, search, sorting and pages stay within the verified college", async t => {
+  const { signup, request, first, second } = await setup(t);
+  const member = await signup("reader");
+  const owner = (await request("auth/me", member)).data.id;
+  const Item = require("mongoose").model("Item");
+  const row = { title: "Workbook", description: "C++", owner, ownerName: "Reader",
+    moderationStatus: "approved", collegeId: first.id, price: 0 };
+  await Item.insertMany([
+    ...Array.from({ length: 26 }, (_, price) => ({ ...row, price })),
+    { ...row, collegeId: second.id }, { ...row, moderationStatus: "pending" },
+    { ...row, status: "claimed" }, { ...row, title: "Different", description: "Math", price: 90 }
+  ]);
+  const browse = q => request("items/catalog?" + q, member);
+  const result = (await browse("q=C%2B%2B&sort=high")).data;
+  assert.deepEqual(result.counts, { all: 26, free: 1, paid: 25 });
+  assert.equal(result.items.length, 24);
+  assert.equal(result.items[0].price, 25);
+  assert.equal(result.items[0].collegeId, undefined);
+  assert.deepEqual((await browse("q=book&sort=high&page=2")).data.items.map(i=>i.price), [1,0]);
+  assert.equal((await browse("kind=paid&sort=low")).data.items[0].price, 1);
+  assert.equal((await browse("kind=free")).data.items.length, 1);
+  assert.equal((await browse("q=reader")).data.counts.all, 27);
+  assert.equal((await browse("q=unmatched")).data.counts.all, 0);
+  for (const q of ["sort=bad", "kind=bad", "page=0"]) assert.equal((await browse(q)).status,400);
+});
