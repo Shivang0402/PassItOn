@@ -1,5 +1,7 @@
 export const price = (n: number) =>
-  n === 0 ? "Free" : "₹" + n.toLocaleString("en-IN", { maximumFractionDigits: 2 });
+  n === 0
+    ? "Free"
+    : "₹" + n.toLocaleString("en-IN", { maximumFractionDigits: 2 });
 export const time = (value: string) =>
   new Date(value).toLocaleString("en-IN", {
     day: "numeric",
@@ -14,15 +16,28 @@ export function Status({ value }: { value: string }) {
 
 export function Buffering({ screen = false }: { screen?: boolean }) {
   return (
-    <div className={screen ? "buffer buffer-screen" : "buffer"} role="status"
-      aria-label={screen ? "Loading PassItOn" : "Loading"}>
-      {screen && <span className="buffer-logo" aria-hidden="true">PassItOn</span>}
+    <div
+      className={screen ? "buffer buffer-screen" : "buffer"}
+      role="status"
+      aria-label={screen ? "Loading PassItOn" : "Loading"}
+    >
+      {screen && (
+        <span className="buffer-logo" aria-hidden="true">
+          PassItOn
+        </span>
+      )}
       <span className="buffer-track" aria-hidden="true" />
     </div>
   );
 }
 
-export function Loading({ error, retry }: { error: string; retry: () => void }) {
+export function Loading({
+  error,
+  retry,
+}: {
+  error: string;
+  retry: () => void;
+}) {
   return error ? (
     <div className="stack">
       <p role="alert">{error}</p>

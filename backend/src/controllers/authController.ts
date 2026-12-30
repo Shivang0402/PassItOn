@@ -10,40 +10,60 @@ import type { Handler } from "../types/http.ts";
 import { address } from "../validation.ts";
 
 function digest(email: string, code: string) {
-  return createHmac("sha256", secret).update(JSON.stringify(["otp", email, code])).digest("hex");
+  return createHmac("sha256", secret)
+    .update(JSON.stringify(["otp", email, code]))
+    .digest("hex");
 }
 
 export async function allowed(key: string, limit: number) {
   const hour = Math.floor(Date.now() / 3600000);
-  const row = await Rate.findByIdAndUpdate(hour + ":" + key, {
-    $inc: { count: 1 }, $setOnInsert: { expiresAt: new Date((hour + 1) * 3600000) },
-  }, { upsert: true, returnDocument: "after" });
+  const row = await Rate.findByIdAndUpdate(
+    hour + ":" + key,
+    {
+      $inc: { count: 1 },
+      $setOnInsert: { expiresAt: new Date((hour + 1) * 3600000) },
+    },
+    { upsert: true, returnDocument: "after" },
+  );
   return (row.count ?? 0) <= limit;
 }
 
 export const requestCode: Handler = async (req, res) => {
   const email = address(req.body?.email);
   if (!email) return res.status(400).json({ message: "Enter a valid email." });
-  if (!await allowed("ip:" + req.ip, 60) || !await allowed(email, 10)) {
-    return res.status(429).json({ message: "Too many requests. Try again next hour." });
+  if (!(await allowed("ip:" + req.ip, 60)) || !(await allowed(email, 10))) {
+    return res
+      .status(429)
+      .json({ message: "Too many requests. Try again next hour." });
   }
   const code = String(randomInt(1000000)).padStart(6, "0");
   const hash = digest(email, code);
   const now = Date.now();
   try {
     // The unique email key also serializes concurrent requests during cooldown.
-    await Otp.updateOne({ _id: email, sentAt: { $lte: new Date(now - 60000) } }, {
-      digest: hash, attempts: 5, sentAt: new Date(now), expiresAt: new Date(now + 300000),
-    }, { upsert: true });
+    await Otp.updateOne(
+      { _id: email, sentAt: { $lte: new Date(now - 60000) } },
+      {
+        digest: hash,
+        attempts: 5,
+        sentAt: new Date(now),
+        expiresAt: new Date(now + 300000),
+      },
+      { upsert: true },
+    );
   } catch (err) {
     if ((err as { code?: number }).code !== 11000) throw err;
-    return res.status(429).json({ message: "Wait one minute before requesting another code." });
+    return res
+      .status(429)
+      .json({ message: "Wait one minute before requesting another code." });
   }
   try {
     await sendCode(email, code);
   } catch {
     await Otp.deleteOne({ _id: email, digest: hash });
-    return res.status(503).json({ message: "Could not send email. Please try again later." });
+    return res
+      .status(503)
+      .json({ message: "Could not send email. Please try again later." });
   }
   return res.json({ ok: true });
 };
@@ -52,22 +72,55 @@ export const verify: Handler = async (req, res) => {
   const email = address(req.body?.email);
   const code = req.body?.code;
   if (!email || typeof code !== "string" || !/^\d{6}$/.test(code)) {
-    return res.status(400).json({ message: "Enter your email and six-digit code." });
+    return res
+      .status(400)
+      .json({ message: "Enter your email and six-digit code." });
   }
-  if (!await allowed("verify:" + req.ip, 120)) return res.status(429).json({ message: "Try again next hour." });
-  const row = await Otp.findOneAndUpdate({
-    _id: email, attempts: { $gt: 0 }, expiresAt: { $gt: new Date() },
-  }, { $inc: { attempts: -1 } });
+  if (!(await allowed("verify:" + req.ip, 120)))
+    return res.status(429).json({ message: "Try again next hour." });
+  const row = await Otp.findOneAndUpdate(
+    {
+      _id: email,
+      attempts: { $gt: 0 },
+      expiresAt: { $gt: new Date() },
+    },
+    { $inc: { attempts: -1 } },
+  );
   // Only one concurrent verification can consume the digest. Keep sentAt for cooldown.
-  if (!row || !timingSafeEqual(Buffer.from(row.digest), Buffer.from(digest(email, code))) ||
-      !(await Otp.updateOne({ _id: email, digest: row.digest, sentAt: row.sentAt, expiresAt: { $gt: new Date() } },
-        { $set: { attempts: 0, digest: "" } })).modifiedCount) {
-    return res.status(400).json({ message: "Invalid or expired code. Request a new one after five attempts." });
+  if (
+    !row ||
+    !timingSafeEqual(
+      Buffer.from(row.digest),
+      Buffer.from(digest(email, code)),
+    ) ||
+    !(
+      await Otp.updateOne(
+        {
+          _id: email,
+          digest: row.digest,
+          sentAt: row.sentAt,
+          expiresAt: { $gt: new Date() },
+        },
+        { $set: { attempts: 0, digest: "" } },
+      )
+    ).modifiedCount
+  ) {
+    return res
+      .status(400)
+      .json({
+        message:
+          "Invalid or expired code. Request a new one after five attempts.",
+      });
   }
   const user = await User.findOne({ email });
-  if (user?.role === "student" && user.isEmailVerified && user.verificationStatus === "verified" &&
-      user.verificationMethod !== "roster") await linkVerifiedStudent(user.id, true);
-  if (!user || !await canAccess(user)) return session(res, email, true);
+  if (
+    user?.role === "student" &&
+    user.isEmailVerified &&
+    user.verificationStatus === "verified" &&
+    user.verificationMethod !== "roster"
+  )
+    await linkVerifiedStudent(user.id, true);
+  if (!user || !(await canAccess(user))) return session(res, email, true);
   return session(res, user.id);
 };
 

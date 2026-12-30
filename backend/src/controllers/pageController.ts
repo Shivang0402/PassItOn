@@ -5,6 +5,7 @@ import { buildPath } from "../config/paths.ts";
 
 export const renderPage: RequestHandler = (_req, res) => {
   const index = path.join(buildPath, "index.html");
-  if (!existsSync(index)) return res.status(503).send("Build the React app in frontend first.");
+  if (!existsSync(index))
+    return res.status(503).send("Build the React app in frontend first.");
   res.sendFile(index);
 };

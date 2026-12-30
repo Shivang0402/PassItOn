@@ -32,9 +32,7 @@ export const createItem: Handler = async (req, res) => {
     return res.status(201).json(item);
   } catch (error) {
     console.error(error);
-    return res
-      .status(500)
-      .json({ message: "Unable to add item." });
+    return res.status(500).json({ message: "Unable to add item." });
   }
 };
 
@@ -71,7 +69,9 @@ function readChanges(body: Record<string, unknown>): ListingChanges | string {
 export const updateItem: Handler = async (req, res) => {
   try {
     const { id, collegeId } = res.locals.user;
-    const item = await Item.findOne({ _id: req.params.id, collegeId }).select("owner");
+    const item = await Item.findOne({ _id: req.params.id, collegeId }).select(
+      "owner",
+    );
     if (!item) {
       return res.status(404).json({ message: "Item not found." });
     }
@@ -85,22 +85,41 @@ export const updateItem: Handler = async (req, res) => {
     if (typeof changes === "string") {
       return res.status(400).json({ message: changes });
     }
-    if (req.file && !changes.status) changes.imageUrl = "/uploads/" + req.file.filename;
+    if (req.file && !changes.status)
+      changes.imageUrl = "/uploads/" + req.file.filename;
 
     if (!Object.keys(changes).length || (req.file && changes.status)) {
-      return res.status(400).json({ message: "Provide listing changes or a status update." });
+      return res
+        .status(400)
+        .json({ message: "Provide listing changes or a status update." });
     }
     // Check the status again in the write in case someone just reserved the item.
-    const requiredStatus = changes.status === "received" ? "claimed" : "available";
+    const requiredStatus =
+      changes.status === "received" ? "claimed" : "available";
     const updated = await Item.findOneAndUpdate(
-      { collegeId, _id: item._id, owner: id, status: requiredStatus, reservationId: null },
-      changes.status ? { $set: changes } : {
-        $set: { ...changes, moderationStatus: "pending", rejectionReason: "" },
-        $push: { reviewHistory: { actor: id, action: "edited" } },
-        $unset: { reviewedBy: 1 }, $inc: { revision: 1 },
-      }, { returnDocument: "after", runValidators: true }
+      {
+        collegeId,
+        _id: item._id,
+        owner: id,
+        status: requiredStatus,
+        reservationId: null,
+      },
+      changes.status
+        ? { $set: changes }
+        : {
+            $set: {
+              ...changes,
+              moderationStatus: "pending",
+              rejectionReason: "",
+            },
+            $push: { reviewHistory: { actor: id, action: "edited" } },
+            $unset: { reviewedBy: 1 },
+            $inc: { revision: 1 },
+          },
+      { returnDocument: "after", runValidators: true },
     );
-    if (!updated) return res.status(409).json({ message: "Listing status changed." });
+    if (!updated)
+      return res.status(409).json({ message: "Listing status changed." });
     return res.json(updated);
   } catch (error) {
     console.error(error);

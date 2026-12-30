@@ -17,7 +17,7 @@ export function Roles() {
     });
   }
   return (
-    <section className="stack">
+    <section className="stack staff-roles">
       <form
         className="panel stack"
         onSubmit={(e) => {

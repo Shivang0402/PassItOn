@@ -39,10 +39,6 @@ function QueueCard({ title, slug, rows, error }: {
 
 export default function Staff({ profile }: { profile: Profile }) {
   const [version, setVersion] = useState(0);
-  return <Workspace key={version} profile={profile} refresh={() => setVersion(n => n + 1)} />;
-}
-
-function Workspace({ profile, refresh }: { profile: Profile; refresh: () => void }) {
   const admin = profile.role === "admin";
   const groups = [
     {
@@ -70,17 +66,6 @@ function Workspace({ profile, refresh }: { profile: Profile; refresh: () => void
   const [params, setParams] = useSearchParams();
   const selected = params.get("tab");
   const [tab, label] = links.find(([slug]) => slug === selected) || links[0];
-  const page = { size: 50, cursor: "after" as const, key: "_id" };
-  const listing = useData<Listing[]>(
-    ["overview", "listings"].includes(tab) ? "staff/listings/pending" : "",
-    0,
-    page,
-  );
-  const report = useData<Report[]>(["overview", "issues"].includes(tab) ? "staff/issues" : "", 0, {
-    ...page,
-    key: "itemId",
-  });
-  const queue = tab === "issues" ? report : listing;
   return (
     <div className="staff-layout">
       <aside className="staff-sidebar">
@@ -89,8 +74,8 @@ function Workspace({ profile, refresh }: { profile: Profile; refresh: () => void
             <div key={group.title}>
               <h2>{group.title}</h2>
               {group.links.map(([slug, title]) => (
-                <Link key={slug} to={"?tab=" + slug} aria-current={slug === tab ? "page" : undefined}>
-                  <span>{title}</span>
+                <Link className="nav-item" key={slug} to={"?tab=" + slug} aria-current={slug === tab ? "page" : undefined}>
+                  <span className="nav-label">{title}</span>
                 </Link>
               ))}
             </div>
@@ -110,33 +95,48 @@ function Workspace({ profile, refresh }: { profile: Profile; refresh: () => void
             <small>{profile.college}</small>
             <h1>{tab === "overview" ? "Staff dashboard" : label}</h1>
           </div>
-          <button className="secondary" onClick={refresh}>Refresh</button>
+          <button className="secondary" onClick={() => setVersion(n => n + 1)}>Refresh</button>
         </header>
-        {tab === "overview" ? (
-          <>
-            <Link className="desk-shortcut row between" to="?tab=operations">
-              <span><Icon name="operations" />Desk operations</span>
-              <span className="button lime">Schedule &amp; check-in <Icon name="arrow" /></span>
-            </Link>
-            <div className="counts">
-              <QueueCard title="Listings to review" slug="listings" rows={listing.data} error={listing.error} />
-              <QueueCard title="Open issues" slug="issues" rows={report.data} error={report.error} />
-            </div>
-          </>
-        ) : tab === "operations" || tab === "desks" ? (
-          <Desks admin={tab === "desks"} />
-        ) : tab === "records" ? (
-          <StudentRecords />
-        ) : tab === "roles" ? (
-          <Roles />
-        ) : tab === "audit" ? (
-          <History />
-        ) : queue.data ? (
-          <Reviews rows={queue.data} refresh={queue.refresh} />
-        ) : (
-          <Loading error={queue.error} retry={queue.refresh} />
-        )}
+        <StaffContent key={tab + ":" + version} tab={tab} />
       </section>
     </div>
+  );
+}
+
+function StaffContent({ tab }: { tab: string }) {
+  const page = { size: 50, cursor: "after" as const, key: "_id" };
+  const listing = useData<Listing[]>(
+    ["overview", "listings"].includes(tab) ? "staff/listings/pending" : "",
+    0,
+    page,
+  );
+  const report = useData<Report[]>(["overview", "issues"].includes(tab) ? "staff/issues" : "", 0, {
+    ...page,
+    key: "itemId",
+  });
+  const queue = tab === "issues" ? report : listing;
+  return tab === "overview" ? (
+    <>
+      <Link className="desk-shortcut row between" to="?tab=operations">
+        <span><Icon name="operations" />Desk operations</span>
+        <span className="button lime">Schedule &amp; check-in <Icon name="arrow" /></span>
+      </Link>
+      <div className="counts">
+        <QueueCard title="Listings to review" slug="listings" rows={listing.data} error={listing.error} />
+        <QueueCard title="Open issues" slug="issues" rows={report.data} error={report.error} />
+      </div>
+    </>
+  ) : tab === "operations" || tab === "desks" ? (
+    <Desks admin={tab === "desks"} />
+  ) : tab === "records" ? (
+    <StudentRecords />
+  ) : tab === "roles" ? (
+    <Roles />
+  ) : tab === "audit" ? (
+    <History />
+  ) : queue.data ? (
+    <Reviews rows={queue.data} refresh={queue.refresh} />
+  ) : (
+    <Loading error={queue.error} retry={queue.refresh} />
   );
 }
