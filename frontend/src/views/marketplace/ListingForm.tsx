@@ -1,5 +1,6 @@
 import { ListingImage } from "../../components/ListingImage";
-import { useEffect, useState } from "react";
+import { Gallery, photosOf } from "../../components/Gallery";
+import { useEffect, useRef, useState } from "react";
 import { price } from "../../components/Common";
 import { api } from "../../services/api";
 import { useAction } from "../../hooks/useAction";
@@ -10,20 +11,33 @@ export function ListingForm({ item, done, cancel }: Props) {
   const [title, setTitle] = useState(item?.title || "");
   const [amount, setAmount] = useState(item?.price?.toString() || "");
   const [free, setFree] = useState(item?.price === 0);
-  const [image, setImage] = useState("");
+  const [photos, setPhotos] = useState<{ url: string; file?: File }[]>(() => photosOf(item).map(url => ({ url })));
+  const [photoError, setPhotoError] = useState("");
+  const [condition, setCondition] = useState(item?.condition || "");
+  const urls = useRef(new Set<string>());
   const { run, busy, error } = useAction();
-  useEffect(
-    () => () => {
-      if (image) URL.revokeObjectURL(image);
-    },
-    [image],
-  );
+  useEffect(() => {
+    const current = urls.current;
+    return () => current.forEach(url => URL.revokeObjectURL(url));
+  }, []);
+
+  function add(files: File[]) {
+    if (photos.length + files.length > 6) return setPhotoError("Choose up to six photos in total.");
+    if (files.some(file => file.size > 5 * 1024 * 1024 || !["image/png","image/jpeg","image/gif"].includes(file.type)))
+      return setPhotoError("Each photo must be a JPEG, PNG or GIF up to 5 MB.");
+    setPhotoError("");
+    setPhotos([...photos, ...files.map(file => {
+      const url = URL.createObjectURL(file);
+      urls.current.add(url);
+      return { file, url };
+    })]);
+  }
 
   async function submit(form: HTMLFormElement) {
     const data = new FormData(form);
-    const file = data.get("image");
-    if (!(file instanceof File) || !file.name) data.delete("image");
-    else if (file.size > 5 * 1024 * 1024) throw new Error("Choose an image under 5 MB.");
+    if (item) data.set("revision", String(item.revision ?? 0));
+    for (const photo of photos) if (photo.file) data.append("image", photo.file);
+    data.set("imageOrder", JSON.stringify(photos.map(photo => photo.file ? null : photo.url)));
     if (free) data.set("price", "0");
     if (
       item &&
@@ -48,18 +62,30 @@ export function ListingForm({ item, done, cancel }: Props) {
           }}
         >
           <label className="upload">
-            Add a photo
-            <small>One JPEG, PNG or GIF up to 5 MB</small>
-            <input
-              type="file"
-              name="image"
-              accept="image/png,image/jpeg,image/gif"
-              onChange={(e) => {
-                const file = e.target.files?.[0];
-                setImage(file ? URL.createObjectURL(file) : "");
-              }}
-            />
+            Photos ({photos.length}/6)
+            <small>JPEG, PNG or GIF, up to 5 MB each. Include close-ups of any wear.</small>
+            <input type="file" multiple disabled={busy || photos.length === 6}
+              accept="image/png,image/jpeg,image/gif" onChange={e => {
+                add(Array.from(e.target.files ?? []));
+                e.target.value = "";
+              }} />
           </label>
+          {photoError && <p role="alert">{photoError}</p>}
+          {photos.length > 0 && <div className="photo-editor">
+            {photos.map((photo,i) => <div key={photo.url}>
+              <ListingImage src={photo.url} alt={"Photo " + (i + 1)} />
+              {i === 0 ? <strong>Cover</strong> :
+                <button type="button" className="secondary" disabled={busy}
+                  aria-label={"Make photo " + (i + 1) + " the cover"}
+                  onClick={() => setPhotos([photo, ...photos.filter(p => p !== photo)])}>Make cover</button>}
+              <button type="button" className="secondary" disabled={busy}
+                aria-label={"Remove photo " + (i + 1)} onClick={() => {
+                  if (urls.current.delete(photo.url)) URL.revokeObjectURL(photo.url);
+                  setPhotos(photos.filter(p => p !== photo));
+                  setPhotoError("");
+                }}>Remove</button>
+            </div>)}
+          </div>}
           <label>
             Title
             <input
@@ -79,6 +105,16 @@ export function ListingForm({ item, done, cancel }: Props) {
               defaultValue={item?.description}
               placeholder="Condition, edition and anything the buyer should know"
             />
+          </label>
+          <label>Condition
+            <select name="condition" required value={condition} onChange={e => setCondition(e.target.value)}>
+              <option value="">Select condition</option>
+              {["New", "Like new", "Good", "Fair", "Poor"].map(value => <option key={value}>{value}</option>)}
+            </select>
+          </label>
+          <label>Wear and defects
+            <textarea name="defects" maxLength={500} rows={2} defaultValue={item?.defects}
+              placeholder="Describe any damage, missing parts or marks, or say none known." />
           </label>
           <div className="tabs">
             {["Sell", "Donate"].map((label, i) => (
@@ -114,15 +150,9 @@ export function ListingForm({ item, done, cancel }: Props) {
         </form>
         <aside className="stack preview">
           <h3>Live preview</h3>
-          {image || item?.imageUrl ? (
-            <ListingImage
-              className="product"
-              src={image || item?.imageUrl || ""}
-              alt="Listing preview"
-            />
-          ) : (
-            <div className="empty">Your photo</div>
-          )}
+          {photos.length ? <Gallery key={photos[0].url} photos={photos.map(p => p.url)} title={title || "Listing preview"} />
+            : <div className="empty">Your photos will appear here</div>}
+          {condition && <small>{condition}</small>}
           <h2>{title || "Your item title"}</h2>
           <strong className="money">
             {free ? "Free" : amount ? price(Number(amount)) : "Enter a price"}

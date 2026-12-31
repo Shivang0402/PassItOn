@@ -47,6 +47,8 @@ export const catalog: Handler = async (req, res) => {
         ownerName: 1,
         price: 1,
         imageUrl: 1,
+        imageUrls: 1,
+        condition: 1,
         createdAt: 1,
       },
     },

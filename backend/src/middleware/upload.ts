@@ -10,8 +10,8 @@ if (!fs.existsSync(uploadPath)) {
 
 const parseImage = multer({
   storage: multer.memoryStorage(),
-  limits: { fileSize: 5 * 1024 * 1024, files: 1, fields: 5, fieldSize: 16384 },
-}).single("image");
+  limits: { fileSize: 5 * 1024 * 1024, files: 6, fields: 8, fieldSize: 16384 },
+}).array("image", 6);
 
 const formats = [
   ["jpeg", "ffd8ff"], ["png", "89504e470d0a1a0a"],
@@ -20,22 +20,29 @@ const formats = [
 
 export const upload: express.RequestHandler = (req, res, next) => {
   parseImage(req, res, async (error?: unknown) => {
-    if (error) return res.status(400).json({ message: "Upload one image up to 5 MB." });
-    if (!req.file) return next();
-    const { buffer, mimetype } = req.file;
-    const format = formats.find(([type, signature]) =>
-      mimetype === "image/" + type && buffer.subarray(0, 8).toString("hex").startsWith(signature)
-    );
-    if (!format) return res.status(400).json({ message: "Use a JPEG, PNG or GIF image." });
-    req.file.filename = randomUUID() + "." + format[0];
-    const destination = path.join(uploadPath, req.file.filename);
+    if (error) return res.status(400).json({ message: "Choose up to six photos, 5 MB each." });
+    if (!Array.isArray(req.files) || !req.files.length) return next();
+    for (const file of req.files) {
+      const format = formats.find(([type, signature]) =>
+        file.mimetype === "image/" + type && file.buffer.subarray(0, 8).toString("hex").startsWith(signature)
+      );
+      if (!format) return res.status(400).json({ message: "Use JPEG, PNG or GIF photos." });
+      file.filename = randomUUID() + "." + format[0];
+    }
+    const written: string[] = [];
+    const cleanup = () => written.forEach(file => fs.unlink(file, () => {}));
     try {
-      await fs.promises.writeFile(destination, buffer, { flag: "wx" });
+      for (const file of req.files) {
+        const destination = path.join(uploadPath, file.filename);
+        await fs.promises.writeFile(destination, file.buffer, { flag: "wx" });
+        written.push(destination);
+      }
       res.once("finish", () => {
-        if (res.statusCode >= 400) fs.unlink(destination, () => {});
+        if (res.statusCode >= 400) cleanup();
       });
       next();
     } catch (err) {
+      cleanup();
       next(err);
     }
   });

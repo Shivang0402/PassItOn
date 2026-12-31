@@ -1,3 +1,4 @@
+export const conditions = ["New", "Like new", "Good", "Fair", "Poor"] as const;
 import mongoose, { type InferSchemaType } from "mongoose";
 import { reviewHistory } from "./ReviewEvent.ts";
 
@@ -49,6 +50,9 @@ const ItemSchema = new mongoose.Schema(
     title: { type: String, required: true, trim: true },
     description: { type: String, required: true, trim: true },
     price: { type: Number, required: true, min: 0 },
+    condition: { type: String, enum: conditions },
+    defects: { type: String, trim: true, maxlength: 500 },
+    imageUrls: { type: [String], default: undefined },
     imageUrl: { type: String, default: "../assets/sheet container.avif" },
     owner: {
       type: mongoose.Schema.Types.ObjectId,

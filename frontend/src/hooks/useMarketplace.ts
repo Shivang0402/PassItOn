@@ -3,7 +3,7 @@ import { useData } from "./useData";
 import type { Listing } from "../types/marketplace";
 
 type Kind = "all" | "free" | "paid";
-export type Summary = Pick<Listing, "_id" | "title" | "description" | "imageUrl" |
+export type Summary = Pick<Listing, "_id" | "title" | "description" | "imageUrl" | "imageUrls" | "condition" |
   "price" | "owner" | "ownerName" | "createdAt">;
 type Catalog = { items: Summary[]; counts: Record<Kind, number> };
 

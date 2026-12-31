@@ -84,6 +84,7 @@ function ProductCard({ item, mine, to }: { item: Summary; mine: boolean; to: str
     <Link className="listing-card" to={to}>
       <div className="listing-photo">
         <ListingImage src={item.imageUrl} alt="" />
+        {item.imageUrls && item.imageUrls.length > 1 && <span className="photo-count">{item.imageUrls.length} photos</span>}
         <span className="open-item"><Icon name="arrow" /></span>
       </div>
       <div className="listing-copy">
@@ -91,7 +92,7 @@ function ProductCard({ item, mine, to }: { item: Summary; mine: boolean; to: str
           <h2>{item.title}</h2>
           <strong className={item.price ? "asking-price" : "gift-price"}>{price(item.price)}</strong>
         </div>
-        <p>{item.description}</p>
+        <p>{item.condition && <strong>{item.condition} &middot; </strong>}{item.description}</p>
         <Seller item={item} mine={mine} />
       </div>
     </Link>

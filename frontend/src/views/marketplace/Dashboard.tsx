@@ -1,5 +1,5 @@
 import { Link, useSearchParams } from "react-router-dom";
-import { ListingImage } from "../../components/ListingImage";
+import { Gallery, Condition, photosOf } from "../../components/Gallery";
 import { useState } from "react";
 import { Loading, price } from "../../components/Common";
 import { useData } from "../../hooks/useData";
@@ -36,12 +36,13 @@ function Detail({ id, profile }: { id: string; profile: Profile }) {
     <div className="stack item-detail">
       <Link to={browse}>← Back to marketplace</Link>
       <div className="split">
-        <ListingImage className="product" alt={item.title} src={item.imageUrl} />
+        <Gallery photos={photosOf(item)} title={item.title} />
         <section className="stack">
           <p className="campus-name">{profile.college}</p>
           <h1>{item.title}</h1>
           <h2 className="money">{price(item.price)}</h2>
           <p className="description">{item.description}</p>
+          <Condition item={item} />
           <Seller item={item} mine={mine} />
           {mine ? (
             <Link className="button" to="/my-listings.html">

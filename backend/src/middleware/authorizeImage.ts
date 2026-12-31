@@ -6,7 +6,8 @@ export const authorizeImage: RequestHandler = async (req, res, next) => {
   const { id, role, verified, collegeId } = res.locals.user;
   const reviewer = role === "moderator" || role === "admin";
   if (!verified || !/^\/[a-z0-9_.-]+$/i.test(req.path) || !await Item.exists({
-    imageUrl: "/uploads" + req.path, collegeId,
+    collegeId,
+    $and: [{ $or: [{ imageUrl: "/uploads" + req.path }, { imageUrls: "/uploads" + req.path }] }],
     $or: [
       { owner: id }, { claimedBy: id },
       { status: "available", moderationStatus: "approved" },

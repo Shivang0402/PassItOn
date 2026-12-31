@@ -1,4 +1,4 @@
-import { ListingImage } from "../../components/ListingImage";
+import { Gallery, Condition, photosOf } from "../../components/Gallery";
 import { useState } from "react";
 import { Empty, price, time } from "../../components/Common";
 import { useAction } from "../../hooks/useAction";
@@ -70,9 +70,10 @@ export function Reviews({
                 </>
               ) : (
                 <div className="row">
-                  <ListingImage className="review-photo" alt={row.title} src={row.imageUrl} />
+                  <div className="review-gallery"><Gallery photos={photosOf(row)} title={row.title} /></div>
                   <div className="grow">
                     <p>{row.description}</p>
+                    <Condition item={row} />
                     <small>
                       {row.ownerName} · Listing ID {row._id}
                     </small>

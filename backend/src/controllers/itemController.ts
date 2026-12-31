@@ -1,13 +1,49 @@
-import Item from "../models/Item.ts";
+import Item, { conditions } from "../models/Item.ts";
 import { validAmount } from "../services/price.ts";
 import type { Handler } from "../types/http.ts";
-import { isText } from "../validation.ts";
+import { isText, matchRevision } from "../validation.ts";
 
 function validPrice(value: unknown): boolean {
   // A form sends text, while JSON can send a number. Zero means free.
   if (typeof value !== "number" && !isText(value)) return false;
   const price = Number(value);
   return price === 0 || validAmount(price);
+}
+
+// Null entries consume new uploads. Retained URLs must belong to this listing.
+function productDetails(body: Record<string, unknown>, files: Express.Request["files"],
+  existing: string[] = []): ListingChanges | string {
+  const { condition, defects, imageOrder } = body;
+  const changes: ListingChanges = {};
+  if (condition !== undefined) {
+    const selected = conditions.find(value => value === condition);
+    if (!selected)
+      return "Choose a valid condition.";
+    changes.condition = selected;
+  }
+  if (defects !== undefined) {
+    if (typeof defects !== "string" || defects.length > 500) return "Describe defects in 500 characters or fewer.";
+    changes.defects = defects.trim();
+  }
+  const uploads = Array.isArray(files) ? files.map(f => "/uploads/" + f.filename) : [];
+  if (imageOrder === undefined && !uploads.length) return changes;
+  let urls = uploads;
+  if (imageOrder !== undefined) {
+    const invalid = "Check the photo selection and try again.";
+    if (typeof imageOrder !== "string") return invalid;
+    let order: unknown;
+    try { order = JSON.parse(imageOrder); } catch { return invalid; }
+    if (!Array.isArray(order) || order.length > 6) return invalid;
+    const available = new Set(existing);
+    urls = [];
+    for (const entry of order) {
+      const url = entry === null ? uploads.shift() : available.delete(entry) ? entry : undefined;
+      if (!url) return invalid;
+      urls.push(url);
+    }
+    if (uploads.length) return invalid;
+  }
+  return { ...changes, imageUrls: urls, imageUrl: urls[0] ?? "../assets/sheet container.avif" };
 }
 
 export const createItem: Handler = async (req, res) => {
@@ -19,11 +55,13 @@ export const createItem: Handler = async (req, res) => {
         .json({ message: "Title, description, and price are required." });
     }
 
+    const details = productDetails(req.body, req.files);
+    if (typeof details === "string") return res.status(400).json({ message: details });
     const item = await Item.create({
       title: title.trim(),
       description: description.trim(),
       price: Number(price),
-      imageUrl: req.file ? "/uploads/" + req.file.filename : undefined,
+      ...details,
       collegeId: res.locals.user.collegeId,
       owner: res.locals.user.id,
       ownerName: res.locals.user.name || "Unknown User",
@@ -41,6 +79,9 @@ type ListingChanges = {
   description?: string;
   price?: number;
   imageUrl?: string;
+  imageUrls?: string[];
+  condition?: typeof conditions[number];
+  defects?: string;
   status?: "received";
 };
 
@@ -70,7 +111,7 @@ export const updateItem: Handler = async (req, res) => {
   try {
     const { id, collegeId } = res.locals.user;
     const item = await Item.findOne({ _id: req.params.id, collegeId }).select(
-      "owner",
+      "owner imageUrl imageUrls revision",
     );
     if (!item) {
       return res.status(404).json({ message: "Item not found." });
@@ -85,10 +126,13 @@ export const updateItem: Handler = async (req, res) => {
     if (typeof changes === "string") {
       return res.status(400).json({ message: changes });
     }
-    if (req.file && !changes.status)
-      changes.imageUrl = "/uploads/" + req.file.filename;
-
-    if (!Object.keys(changes).length || (req.file && changes.status)) {
+    const existing = item.imageUrls ?? (item.imageUrl ? [item.imageUrl] : []);
+    const details = productDetails(req.body ?? {}, req.files, existing);
+    if (typeof details === "string") return res.status(400).json({ message: details });
+    if (req.body?.revision !== undefined && String(item.revision ?? 0) !== String(req.body.revision))
+      return res.status(409).json({ message: "This listing changed. Reopen it before editing." });
+    Object.assign(changes, details);
+    if (!Object.keys(changes).length || (changes.status && Object.keys(details).length)) {
       return res
         .status(400)
         .json({ message: "Provide listing changes or a status update." });
@@ -100,6 +144,7 @@ export const updateItem: Handler = async (req, res) => {
       {
         collegeId,
         _id: item._id,
+        revision: matchRevision(item.revision ?? 0),
         owner: id,
         status: requiredStatus,
         reservationId: null,

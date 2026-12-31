@@ -1223,7 +1223,7 @@
         ],
         "operationId": "createItem",
         "summary": "Submit a listing",
-        "description": "Price is in INR with up to two decimal places. Zero means donation. Use multipart for an image. A moderator must approve publication.",
+        "description": "Price is in INR with up to two decimal places. Zero means donation. Use multipart for up to six photos. A moderator must approve publication.",
         "parameters": [
           { "$ref": "#/components/parameters/WriteHeader" }
         ],
@@ -1265,10 +1265,17 @@
                     "minimum": 0,
                     "multipleOf": 0.01
                   },
-                  "image": {
+                  "condition": { "type": "string", "enum": ["New", "Like new", "Good", "Fair", "Poor"] },
+                  "defects": { "type": "string", "maxLength": 500 },
+                  "imageOrder": {
                     "type": "string",
-                    "format": "binary",
-                    "description": "One JPEG, PNG or GIF up to 5 MiB."
+                    "description": "JSON array of existing listing URLs and nulls for new files in upload order. First photo is the cover. Use [] to clear photos. Without this field, uploading files replaces the gallery."
+                  },
+                  "image": {
+                    "type": "array",
+                    "maxItems": 6,
+                    "items": { "type": "string", "format": "binary" },
+                    "description": "Repeat the image field for each JPEG, PNG or GIF up to 5 MiB."
                   }
                 },
                 "required": [
@@ -1396,6 +1403,8 @@
                           "price": {
                             "type": "number"
                           },
+                          "imageUrls": { "type": "array", "items": { "type": "string" } },
+                          "condition": { "type": "string" },
                           "imageUrl": {
                             "type": "string"
                           },
@@ -1604,10 +1613,17 @@
                       "received"
                     ]
                   },
-                  "image": {
+                  "condition": { "type": "string", "enum": ["New", "Like new", "Good", "Fair", "Poor"] },
+                  "defects": { "type": "string", "maxLength": 500 },
+                  "imageOrder": {
                     "type": "string",
-                    "format": "binary",
-                    "description": "One JPEG, PNG or GIF up to 5 MiB."
+                    "description": "JSON array of existing listing URLs and nulls for new files in upload order. First photo is the cover. Use [] to clear photos. Without this field, uploading files replaces the gallery."
+                  },
+                  "image": {
+                    "type": "array",
+                    "maxItems": 6,
+                    "items": { "type": "string", "format": "binary" },
+                    "description": "Repeat the image field for each JPEG, PNG or GIF up to 5 MiB."
                   }
                 }
               }
@@ -3205,6 +3221,9 @@
             "example": "65f0123456789abcdef01234"
           },
           "ownerName": { "type": "string" },
+          "imageUrls": { "type": "array", "items": { "type": "string" } },
+          "condition": { "type": "string" },
+          "defects": { "type": "string" },
           "imageUrl": { "type": "string" },
           "status": {
             "type": "string",

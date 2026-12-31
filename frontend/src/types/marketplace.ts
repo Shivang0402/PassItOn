@@ -16,6 +16,9 @@ export type Listing = {
   description: string;
   price: number;
   imageUrl: string;
+  imageUrls?: string[];
+  condition?: string;
+  defects?: string;
   owner: string;
   ownerName: string;
   claimedByName?: string;
