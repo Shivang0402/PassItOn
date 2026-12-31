@@ -2,7 +2,9 @@
 
 The backend uses the same Brevo HTTP API and sender as login codes. Configure BREVO_API_KEY, OTP_FROM and optionally OTP_FROM_NAME. Keep credentials outside source control.
 
-After a successful state change, the controller calls src/services/notifications.ts to look up eligible recipients in the same college. Each address gets a separate plain-text email through src/services/mail.ts.
+Set PUBLIC_SITE_URL to the HTTPS origin of the frontend to enable action buttons. Without a valid HTTPS origin, emails name the section to open instead. Sign-in codes never include action links. Both formats use src/services/emailTemplate.ts.
+
+After a successful state change, the controller calls src/services/notifications.ts to look up eligible recipients in the same college. Each address gets a separate HTML email with a plain-text alternative through src/services/mail.ts.
 
 | Event | Recipients |
 | --- | --- |

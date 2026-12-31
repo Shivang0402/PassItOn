@@ -27,6 +27,7 @@ module.exports = async function setup(t, noticeStatus = 201) {
     assert.equal(options.method, "POST");
     assert.equal(options.headers["api-key"], "fake");
     const mail = JSON.parse(options.body);
+    assert.match(mail.htmlContent, /<h1.*<\/h1>/);
     assert.deepEqual(mail.sender, { email: "test@example.org", name: "PassItOn Test" });
     if (mail.subject === "Your PassItOn sign-in code") {
       codes.set(mail.to[0].email, mail.textContent.match(/\d{6}/)[0]);
@@ -65,7 +66,10 @@ module.exports = async function setup(t, noticeStatus = 201) {
     assert.deepEqual(messages.map(m => m.to).sort((a,b) => a[0].email.localeCompare(b[0].email)),
       names.map(n => n + "@example.org").sort().map(email => [{email}]), subject);
     for (const mail of messages) {
-      if (content) assert.match(mail.textContent, content);
+      if (content) {
+        assert.match(mail.textContent, content);
+        assert.match(mail.htmlContent, content);
+      }
       assert.ok(!mail.cc && !mail.bcc);
     }
   }

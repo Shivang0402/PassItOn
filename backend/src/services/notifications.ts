@@ -1,14 +1,15 @@
 import type { Types } from "mongoose";
+import { renderEmail, type Message } from "./emailTemplate.ts";
 import User from "../models/User.ts";
 import { sendEmail } from "./mail.ts";
 
 type Id = Types.ObjectId | string;
 type Exchange = { owner: Id; claimedBy?: Id | null; title: string };
 type Audience = { ids: Id[] } | { staffExcept: Id[] };
-type Message = { subject: string; text: string };
+
 
 const line = (value: string) => value.replace(/\s+/g, " ").trim();
-const title = (value: string) => '"' + line(value).slice(0, 120) + '"';
+const title = (value: string) => line(value).slice(0, 120);
 const terms = (amount: number) => amount === 0 ? "Donation" : "INR " + amount.toFixed(2);
 
 // Resolve recipients in the originating college. Never wait for Brevo on the HTTP path.
@@ -19,10 +20,10 @@ async function notify(collegeId: string, audience: Audience, message: () => Mess
       : { _id: { $nin: audience.staffExcept }, verificationStatus: "verified" as const,
           role: { $in: ["admin" as const, "moderator" as const] } };
     const recipients = await User.find({ collegeId, isEmailVerified: true, ...filter }).select("email").lean();
-    const { subject, text } = message();
+    const mail = renderEmail(message());
     for (const user of recipients) {
-      void sendEmail(user.email, subject, text)
-        .catch(() => console.warn("PassItOn email delivery failed", subject));
+      void sendEmail(user.email, mail)
+        .catch(() => console.warn("PassItOn email delivery failed", mail.subject));
     }
   } catch {
     console.warn("Unable to prepare PassItOn notification");
@@ -35,31 +36,44 @@ function both(collegeId: string, item: Exchange, message: () => Message) {
 }
 
 export function listing(collegeId: string, item: Exchange, approved: boolean, reason: string) {
-  return notify(collegeId, { ids: [item.owner] }, () => approved
-    ? { subject: "PassItOn listing approved", text: title(item.title) + " is now available in your college marketplace." }
-    : { subject: "PassItOn listing rejected", text: title(item.title) + " needs changes. Reason: " + line(reason) + "\nEdit the listing to resubmit it." });
+  return notify(collegeId, { ids: [item.owner] }, () => ({
+    subject: approved ? "PassItOn listing approved" : "PassItOn listing rejected",
+    heading: approved ? "Your listing is live" : "Your listing needs changes",
+    warning: !approved,
+    details: { Listing: title(item.title), ...(!approved && { Reason: line(reason) }) },
+    text: approved ? "Students at your college can now find your listing and send requests."
+      : "Edit your listing to address the review feedback and submit it again.",
+    page: "My listings",
+  }));
 }
 
 export function request(collegeId: string, item: Exchange, amount: number) {
   return notify(collegeId, { ids: [item.owner] }, () => ({
     subject: "New request for your PassItOn listing",
-    text: (amount === 0 ? "A student requested your free listing " : "A student offered " + terms(amount) + " for ") +
-      title(item.title) + ".\n\nSign in to PassItOn to review the request. The item is still available until an offer is accepted.",
+    heading: amount === 0 ? "New request for your free listing" : "You received an offer",
+    details: { Listing: title(item.title), Offer: terms(amount) },
+    text: "Review the request in PassItOn. Your listing stays available until you accept an offer.",
+    page: "Requests",
   }));
 }
 
 export function counter(collegeId: string, recipient: Id, listing: string, amount: number) {
   return notify(collegeId, { ids: [recipient] }, () => ({
     subject: "New PassItOn counteroffer",
-    text: "You received a counteroffer of " + terms(amount) + " for " + title(listing) + ". Sign in to review the latest terms.",
+    heading: "You received a counteroffer",
+    details: { Listing: title(listing), Counteroffer: terms(amount) },
+    text: "Review the latest terms before you respond.",
+    page: "Requests",
   }));
 }
 
 export function reserved(collegeId: string, item: Exchange, amount: number, deadline: Date) {
   return both(collegeId, item, () => ({
     subject: "PassItOn reservation confirmed",
-    text: title(item.title) + " is reserved. " + terms(amount) +
-      ". The seller proposes desk slots and the buyer books one by " + deadline.toUTCString() + ".",
+    heading: "Reservation confirmed",
+    details: { Listing: title(item.title), "Agreed terms": terms(amount), "Book by": deadline.toUTCString() },
+    text: "The seller proposes handover times at a campus desk. The buyer must book one before the deadline.",
+    page: "Exchanges",
   }));
 }
 
@@ -69,8 +83,14 @@ export function booked(collegeId: string, item: Exchange, desk: Desk, slot: {sta
     const time = new Intl.DateTimeFormat("en-IN", { timeZone: desk.timeZone, dateStyle: "medium", timeStyle: "short" });
     return {
       subject: moved ? "PassItOn appointment rescheduled" : "PassItOn appointment confirmed",
-      text: title(item.title) + "\n" + line(desk.name) + ", " + line(desk.location) + "\n" +
-        time.formatRange(slot.startsAt, slot.endsAt) + " (" + desk.timeZone + ").\nBoth participants should check in at the desk.",
+      heading: moved ? "Appointment rescheduled" : "Appointment confirmed",
+      details: {
+        Listing: title(item.title),
+        [moved ? "New time" : "Time"]: time.formatRange(slot.startsAt, slot.endsAt) + " (" + desk.timeZone + ")",
+        Desk: line(desk.name), Location: line(desk.location),
+      },
+      text: "Both participants should check in at the desk at the scheduled time.",
+      page: "Exchanges",
     };
   });
 }
@@ -78,14 +98,20 @@ export function booked(collegeId: string, item: Exchange, desk: Desk, slot: {sta
 export function cancelled(collegeId: string, item: Exchange) {
   return both(collegeId, item, () => ({
     subject: "PassItOn reservation cancelled",
-    text: "The reservation for " + title(item.title) + " has been cancelled. Any associated desk appointment has been released.",
+    heading: "Reservation cancelled",
+    details: { Listing: title(item.title) },
+    text: "Any associated desk appointment has been released. You no longer need to check in.",
+    page: "Exchanges",
   }));
 }
 
 export function completed(collegeId: string, item: Exchange, reference: string) {
   return both(collegeId, item, () => ({
     subject: "PassItOn handover completed",
-    text: "The handover of " + title(item.title) + " is complete. Reference: " + reference + ". Sign in to view your private record.",
+    heading: "Handover complete",
+    details: { Listing: title(item.title), Reference: reference },
+    text: "Keep this reference for your records. Sign in to view your private handover record.",
+    page: "Exchanges",
   }));
 }
 
@@ -94,11 +120,18 @@ export async function reported(collegeId: string, item: Exchange, reference: Id)
   await Promise.all([
     both(collegeId, item, () => ({
       subject: "PassItOn exchange paused",
-      text: "An issue was reported for " + title(item.title) + ". Pause the handover and any payment until staff resolve it.",
+      heading: "Exchange paused",
+      warning: true,
+      details: { Listing: title(item.title) },
+      text: "An issue was reported. Wait for staff to resolve it before handing over the item or making any payment.",
+      page: "Exchanges",
     })),
     notify(collegeId, { staffExcept: [item.owner, item.claimedBy] }, () => ({
       subject: "PassItOn issue awaiting review",
-      text: "A college exchange needs review. Sign in to the staff issue queue. Reference: " + reference,
+      heading: "An issue needs your review",
+      details: { Reference: String(reference) },
+      text: "A campus exchange is on hold. Sign in to the staff issue queue to review the report.",
+      page: "Staff issues",
     })),
   ]);
 }
@@ -106,8 +139,10 @@ export async function reported(collegeId: string, item: Exchange, reference: Id)
 export function resolved(collegeId: string, item: Exchange, outcome: "cancel" | "resume") {
   return both(collegeId, item, () => ({
     subject: "PassItOn issue resolved",
-    text: "Staff reviewed the issue for " + title(item.title) + ". " +
-      (outcome === "cancel" ? "The reservation and any appointment were cancelled." : "The exchange can resume. Check your appointment status.") +
+    heading: "Staff resolved the issue",
+    details: { Listing: title(item.title), Decision: outcome === "cancel" ? "Reservation cancelled" : "Exchange can resume" },
+    text: (outcome === "cancel" ? "Any desk appointment was cancelled." : "Check your appointment status before meeting.") +
       " Sign in to read the decision.",
+    page: "Exchanges",
   }));
 }

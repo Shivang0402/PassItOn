@@ -64,7 +64,7 @@ test("exchange issues", async t => {
     expectMail("PassItOn issue awaiting review", ["staff"]);
     expectMail("PassItOn exchange paused", ["seller","buyer"]);
     expectMail("PassItOn issue resolved", ["seller","buyer"], /resume/);
-    for (const n of notices) assert.doesNotMatch(n.textContent, /Private details|Reviewed at desk/);
+    for (const n of notices) assert.doesNotMatch(n.textContent + n.htmlContent, /Private details|Reviewed at desk/);
     const second = await report(seller);
     assert.equal(second.status, 201);
     assert.equal((await resolve(issueId,staff,"resume")).status,404);
