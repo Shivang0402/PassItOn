@@ -5,7 +5,7 @@ import { createHash } from "node:crypto";
 import { StudentRecord, RosterEvent, statuses } from "../models/StudentRecord.ts";
 import { eligible } from "../services/membership.ts";
 import { parseCsv, student } from "../services/roster.ts";
-import { isObjectId } from "../validation.ts";
+import { isObjectId, literalSearch } from "../validation.ts";
 import type { Handler } from "../types/http.ts";
 
 export const list: Handler = async (req, res) => {
@@ -14,7 +14,7 @@ export const list: Handler = async (req, res) => {
       (q !== undefined && (typeof q !== "string" || q.length > 100)) ||
       (status && !statuses.some(s => s === status)) ||
       (registered && registered !== "yes" && registered !== "no")) return res.sendStatus(400);
-  const search = typeof q === "string" && q ? new RegExp(q.replace(/[.*+?^$\{\}()|[\]\\]/g, "\\$&"), "i") : null;
+  const search = typeof q === "string" && q ? literalSearch(q) : null;
   const filter = { collegeId: res.locals.user.collegeId,
     ...(search && { $or: [{ name: search }, { email: search }, { enrollmentNumber: search }] }),
     ...(status ? { status: status as typeof statuses[number] } : {}),

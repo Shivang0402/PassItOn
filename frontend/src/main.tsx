@@ -4,7 +4,8 @@ import "../static/css/common.css";
 import "./styles/base.css";
 import "./styles/exchange.css";
 import "./styles/login.css";
-import "./styles/dashboard.css";
+import "./styles/navigation.css";
+import "./styles/workspace.css";
 import "./styles/catalog.css";
 import "./styles/account.css";
 

@@ -124,7 +124,6 @@ html:has(.staff-layout) { scrollbar-gutter: stable; }
 .staff-roles .line h3 { margin: 0; font: 600 1rem/1.55 var(--heading); }
 .staff-roles .line, .records > details.line { padding: 12px 16px; }
 .staff-layout .row > label { min-width: 0; flex: 1 1 145px; }
-.review-photo { width: min(250px, 100%); border-radius: 12px; }
 @media (max-width: 900px) {
   .staff-layout, .staff-layout .split { grid-template-columns: 100%; gap: 14px; }
   .staff-sidebar nav { display: none; }

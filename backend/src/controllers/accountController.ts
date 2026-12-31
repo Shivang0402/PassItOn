@@ -1,5 +1,5 @@
 import College from "../models/College.ts";
-import { allowed } from "./authController.ts";
+import { allowed } from "../services/rateLimit.ts";
 import { activate } from "../services/activation.ts";
 import { enrollment } from "../services/membership.ts";
 import User from "../models/User.ts";

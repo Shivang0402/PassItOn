@@ -27,8 +27,8 @@ export async function api<T>(
     const messages: Record<number, string> = {
       400: "Check the details you entered.",
       401: "Session expired. Sign in again.",
-      403: "You don?t have permission for this action.",
-      404: "This record isn?t available. Refresh to check its status.",
+      403: "You don't have permission for this action.",
+      404: "This record isn't available. Refresh to check its status.",
       409: "This changed recently. Refresh before trying again.",
     };
     throw new Error(error.message || messages[res.status] || "Request failed. Please try again.");

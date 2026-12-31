@@ -2,7 +2,8 @@ import { linkVerifiedStudent } from "../services/migrateStudent.ts";
 import { canAccess } from "../services/membership.ts";
 import { createHmac, randomInt, timingSafeEqual } from "node:crypto";
 import secret from "../config/secret.ts";
-import { Otp, Rate } from "../models/Otp.ts";
+import { allowed } from "../services/rateLimit.ts";
+import { Otp } from "../models/Otp.ts";
 import User from "../models/User.ts";
 import { sendCode } from "../services/mail.ts";
 import { cookie, session } from "../services/session.ts";
@@ -13,19 +14,6 @@ function digest(email: string, code: string) {
   return createHmac("sha256", secret)
     .update(JSON.stringify(["otp", email, code]))
     .digest("hex");
-}
-
-export async function allowed(key: string, limit: number) {
-  const hour = Math.floor(Date.now() / 3600000);
-  const row = await Rate.findByIdAndUpdate(
-    hour + ":" + key,
-    {
-      $inc: { count: 1 },
-      $setOnInsert: { expiresAt: new Date((hour + 1) * 3600000) },
-    },
-    { upsert: true, returnDocument: "after" },
-  );
-  return (row.count ?? 0) <= limit;
 }
 
 export const requestCode: Handler = async (req, res) => {

@@ -231,7 +231,6 @@
 .catalog-empty h2 { margin-bottom: 20px; font-size: 1.3rem; }
 .item-detail { gap: 26px; }
 .item-detail > a { align-self: flex-start; font-size: 0.9rem; font-weight: 600; }
-.item-detail .product { width: 100%; border-radius: 16px; background: #f0f1ec; }
 .item-detail .seller-line { font-size: 0.92rem; margin: 0; }
 .item-detail .seller-mark { width: 34px; height: 34px; font-size: 0.8rem; }
 .item-detail .description { overflow-wrap: anywhere; }

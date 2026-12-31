@@ -4,13 +4,15 @@
 
 PassItOn is designed to promote affordability, sustainability, and community engagement by giving reusable items a second life instead of letting them go to waste.
 
+See the [project plan](docs/PassItOn.md) and [design system](docs/PassItOn%20Design%20System.pdf) for product background.
+
 ## API documentation
 
 Start Express and open the [searchable API reference](http://localhost:3000/docs). It works offline without a React build. Import the [OpenAPI 3.0.3 specification](backend/docs/openapi.json) into Postman or download it from [the running server](http://localhost:3000/openapi.json). If importing the file, set the base URL to http://localhost:3000/api.
 
 For interactive requests, run `npm --prefix backend/docs install` once from the repository root and open [Swagger UI](http://localhost:3000/docs?swagger=1). This optional installation serves assets locally. Use a development database and test accounts. Requests can change real data and trigger Brevo emails.
 
-Start with the [API walkthrough](backend/docs/GUIDE.md). For details see [roles and verification](backend/RBAC.md), [requests and offers](backend/REQUESTS.md), [appointments and issues](backend/SCHEDULING.md) and [email delivery](backend/NOTIFICATIONS.md).
+Start with the [API walkthrough](backend/docs/GUIDE.md). For details see [roles and verification](backend/docs/RBAC.md), [requests and offers](backend/docs/REQUESTS.md), [appointments and issues](backend/docs/SCHEDULING.md) and [notifications](backend/docs/NOTIFICATIONS.md).
 
 ## Local development
 
@@ -20,7 +22,7 @@ at their existing URLs. The landing page is static. About uses the shared React 
 For development run npm run dev in frontend/ alongside Express on port 3000.
 Vite transpiles TypeScript without a separate type check.
 
-Use Node 24 and a [MongoDB replica set](backend/ROSTER.md). In backend/, run npm ci, copy .env.example
+Use Node 24 and a [MongoDB replica set](backend/docs/ROSTER.md). In backend/, run npm ci, copy .env.example
 to .env if needed and set JWT_SECRET to a unique random secret of 32 or more
 characters. Run npm start and open http://localhost:3000. Run npm run test:replica for isolated integration tests.
 
@@ -44,7 +46,11 @@ Behind a reverse proxy, configure Express for your specific trusted proxy before
 Email verification grants 15 minutes to finish onboarding or a seven-day session for enrolled users.
 New students enter only their enrollment number. The backend matches the verified email and enrollment against one active college record. OTP verification allows 120 attempts per IP per hour. Enrollment allows 8 attempts per email and 100 per IP per hour.
 
-Before rollout, follow the [roster setup and migration guide](backend/ROSTER.md) for administrator provisioning, CSV imports, expiry policy, support email, migration and rollback.
+Before rollout, follow the [roster setup and migration guide](backend/docs/ROSTER.md) for administrator provisioning, CSV imports, expiry policy, support email, migration and rollback.
+
+### Listing photos
+
+Multer accepts up to six JPEG, PNG or GIF files of 5 MB each. Set CLOUDINARY_CLOUD_NAME, CLOUDINARY_API_KEY and CLOUDINARY_API_SECRET together in backend/.env for authenticated Cloudinary storage. With all three blank, new files go to uploads/. Keep this folder when switching to Cloudinary so older local photos remain available. The API checks college and listing access for both storage methods.
 
 ### Backend TypeScript
 
@@ -64,52 +70,25 @@ without changing the runtime lockfile.
 
 The React interface includes discovery, listing management, requests, supervised exchanges and a role-restricted staff workspace. The public landing page uses illustrative product images. Direct claiming is retired.
 
-## Tech Stack
-
-### Frontend
-
-* React 19, TypeScript and Vite
-* HTML and CSS for static pages
-
-### Backend
-
-* Node.js 24 and TypeScript
-* Express 5
-
-### Database
-
-* MongoDB
-* Mongoose
-
-### Authentication
-
-* JWT
-* Brevo email OTP
-
-### Development Tools
-
-* Git
-* GitHub
-* Postman
-* MongoDB
-* Visual Studio Code
-
-## MVC project structure
+## Project structure
 
 Express handles models and controllers. React renders the views in the browser.
 The two projects communicate through the existing JSON API.
 
 | Directory | Responsibility |
 | --- | --- |
+| backend/docs | API reference, OpenAPI schema and workflow guides |
+| backend/scripts | Local replica setup and demo seeding |
 | backend/src/models | Mongoose schemas for users, colleges, items, verification codes and rate limits |
 | backend/src/controllers | Authentication, profiles, enrollment, catalog queries, listing changes and page delivery |
-| frontend/src/views | Account, About and feature folders for auth, marketplace, exchanges and staff |
 | backend/src/routes | HTTP methods and URLs mapped to middleware and controllers |
 | backend/src/middleware | Authentication, upload processing and campus access checks for images |
-| backend/src/services | Brevo delivery, notifications, reservation lifecycle and session cookies |
+| backend/src/services | Listing validation, campus membership, notifications, storage, reservations and sessions |
 | backend/src/config | Database, secrets and filesystem paths |
 | backend/src/types | Typed HTTP handlers |
 | backend/test | Integration suites and a shared MongoDB and email fixture |
+| frontend/src/views | Account, About and feature folders for auth, marketplace, exchanges and staff |
+| frontend/src/layouts | Public and signed-in navigation |
 | frontend/src/components | Shared presentation and image fallbacks |
 | frontend/src/hooks | Search, cursor pagination, polling and mutation state |
 | frontend/src/services | HTTP client and logout |
@@ -127,9 +106,9 @@ After installing both packages and the backend compiler tools, run the following
 
 ## Request flow
 
-For example, the dashboard view uses the marketplace hook to request GET /api/items.
-The item router runs authentication middleware and calls getAllItems in catalogController.ts.
-The controller queries the Item model for available listings at the current user's college.
+For example, the dashboard view uses the marketplace hook to request GET /api/items/catalog.
+The item router runs authentication middleware and calls catalog in catalogController.ts.
+The controller queries the Item model for approved, available listings at the current user's college.
 The dashboard renders the JSON response. App.tsx selects views using the existing page URLs.
 
 ## API tests

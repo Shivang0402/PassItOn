@@ -1,0 +1,87 @@
+.workspace {
+  padding-block: 48px 98px;
+}
+.workspace :is(h1, h2, h3, strong, a),
+small {
+  overflow-wrap: anywhere;
+}
+.money {
+  color: var(--green);
+}
+.empty {
+  padding: 54px 18px;
+  border-radius: 16px;
+  text-align: center;
+  border: 1px dashed #c7d3ca;
+}
+.split {
+  display: grid;
+  grid-template-columns: 1.1fr 1fr;
+  gap: 6%;
+  align-items: start;
+}
+.description {
+  white-space: pre-wrap;
+}
+.note {
+  padding: 16px;
+  border-radius: 12px;
+  color: var(--deep);
+  background: var(--pale);
+  font-size: 0.94rem;
+  overflow-wrap: anywhere;
+}
+.badge {
+  font-size: 0.8rem;
+  border-radius: 40px;
+  padding: 4px 12px;
+  display: inline-block;
+  background: #e6ebe8;
+  color: #49554d;
+  font-weight: 600;
+  width: fit-content;
+}
+.badge:first-letter {
+  text-transform: uppercase;
+}
+.approved,
+.verified,
+.completed,
+.received,
+.accepted {
+  background: #dcf3e6;
+  color: #165638;
+}
+.free,
+.claimed,
+.reserved {
+  background: var(--lime);
+  color: var(--deep);
+}
+.pending,
+.open,
+.review {
+  background: #e2edff;
+  color: #245391;
+}
+.rejected,
+.cancelled,
+.frozen,
+.no-show {
+  background: #ffe8df;
+  color: var(--red);
+}
+@media (max-width: 1000px) {
+  .workspace {
+    padding-top: 30px;
+  }
+}
+@media (max-width: 700px) {
+  .split {
+    grid-template-columns: 100%;
+    gap: 24px;
+  }
+  .workspace h1 {
+    font-size: 1.65rem;
+  }
+}

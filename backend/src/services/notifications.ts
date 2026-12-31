@@ -8,7 +8,6 @@ type Id = Types.ObjectId | string;
 type Exchange = { owner: Id; claimedBy?: Id | null; title: string };
 type Audience = { ids: Id[] } | { staffExcept: Id[] };
 
-
 const line = (value: string) => value.replace(/\s+/g, " ").trim();
 const title = (value: string) => line(value).slice(0, 120);
 const terms = (amount: number) => amount === 0 ? "Donation" : "INR " + amount.toFixed(2);

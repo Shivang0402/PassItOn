@@ -1,11 +1,11 @@
 import { useRef, useState } from "react";
 import type { Listing } from "../types/marketplace";
-import { ListingImage } from "./ListingImage";
+import { hasPhoto, ListingImage } from "./ListingImage";
 import "../styles/gallery.css";
 
 export function photosOf(item?: Listing) {
   if (!item) return [];
-  return item.imageUrls ?? (item.imageUrl && item.imageUrl !== "../assets/sheet container.avif" ? [item.imageUrl] : []);
+  return item.imageUrls ?? (hasPhoto(item.imageUrl) ? [item.imageUrl] : []);
 }
 
 export function Gallery({ photos, title }: { photos: string[]; title: string }) {

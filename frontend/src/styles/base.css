@@ -55,7 +55,3 @@ select:focus {
   border-radius: var(--radius);
   min-width: 0;
 }
-.narrow {
-  width: min(100%, 540px);
-  margin: 6vh auto;
-}

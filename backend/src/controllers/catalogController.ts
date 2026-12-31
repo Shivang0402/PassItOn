@@ -1,7 +1,7 @@
 import { Types } from "mongoose";
 import Item from "../models/Item.ts";
 import type { Handler } from "../types/http.ts";
-import { isObjectId } from "../validation.ts";
+import { isObjectId, literalSearch } from "../validation.ts";
 
 const published = {
   status: "available",
@@ -15,9 +15,7 @@ function searchFilter(collegeId: string, q: unknown) {
     .trim()
     .slice(0, 100);
   if (!term) return scope;
-  // Treat search text as literal characters, even for terms like C++.
-  const escaped = term.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  const pattern = new RegExp(escaped, "i");
+  const pattern = literalSearch(term);
   return { ...scope, $or: [{ title: pattern }, { description: pattern }] };
 }
 

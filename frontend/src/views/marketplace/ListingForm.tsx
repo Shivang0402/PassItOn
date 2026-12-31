@@ -1,6 +1,6 @@
-import { ListingImage } from "../../components/ListingImage";
+import { PhotoEditor, type Photo } from "./PhotoEditor";
 import { Gallery, photosOf } from "../../components/Gallery";
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import { price } from "../../components/Common";
 import { api } from "../../services/api";
 import { useAction } from "../../hooks/useAction";
@@ -11,27 +11,9 @@ export function ListingForm({ item, done, cancel }: Props) {
   const [title, setTitle] = useState(item?.title || "");
   const [amount, setAmount] = useState(item?.price?.toString() || "");
   const [free, setFree] = useState(item?.price === 0);
-  const [photos, setPhotos] = useState<{ url: string; file?: File }[]>(() => photosOf(item).map(url => ({ url })));
-  const [photoError, setPhotoError] = useState("");
+  const [photos, setPhotos] = useState<Photo[]>(() => photosOf(item).map(url => ({ url })));
   const [condition, setCondition] = useState(item?.condition || "");
-  const urls = useRef(new Set<string>());
   const { run, busy, error } = useAction();
-  useEffect(() => {
-    const current = urls.current;
-    return () => current.forEach(url => URL.revokeObjectURL(url));
-  }, []);
-
-  function add(files: File[]) {
-    if (photos.length + files.length > 6) return setPhotoError("Choose up to six photos in total.");
-    if (files.some(file => file.size > 5 * 1024 * 1024 || !["image/png","image/jpeg","image/gif"].includes(file.type)))
-      return setPhotoError("Each photo must be a JPEG, PNG or GIF up to 5 MB.");
-    setPhotoError("");
-    setPhotos([...photos, ...files.map(file => {
-      const url = URL.createObjectURL(file);
-      urls.current.add(url);
-      return { file, url };
-    })]);
-  }
 
   async function submit(form: HTMLFormElement) {
     const data = new FormData(form);
@@ -61,31 +43,7 @@ export function ListingForm({ item, done, cancel }: Props) {
             void run(() => submit(form));
           }}
         >
-          <label className="upload">
-            Photos ({photos.length}/6)
-            <small>JPEG, PNG or GIF, up to 5 MB each. Include close-ups of any wear.</small>
-            <input type="file" multiple disabled={busy || photos.length === 6}
-              accept="image/png,image/jpeg,image/gif" onChange={e => {
-                add(Array.from(e.target.files ?? []));
-                e.target.value = "";
-              }} />
-          </label>
-          {photoError && <p role="alert">{photoError}</p>}
-          {photos.length > 0 && <div className="photo-editor">
-            {photos.map((photo,i) => <div key={photo.url}>
-              <ListingImage src={photo.url} alt={"Photo " + (i + 1)} />
-              {i === 0 ? <strong>Cover</strong> :
-                <button type="button" className="secondary" disabled={busy}
-                  aria-label={"Make photo " + (i + 1) + " the cover"}
-                  onClick={() => setPhotos([photo, ...photos.filter(p => p !== photo)])}>Make cover</button>}
-              <button type="button" className="secondary" disabled={busy}
-                aria-label={"Remove photo " + (i + 1)} onClick={() => {
-                  if (urls.current.delete(photo.url)) URL.revokeObjectURL(photo.url);
-                  setPhotos(photos.filter(p => p !== photo));
-                  setPhotoError("");
-                }}>Remove</button>
-            </div>)}
-          </div>}
+          <PhotoEditor photos={photos} setPhotos={setPhotos} busy={busy} />
           <label>
             Title
             <input

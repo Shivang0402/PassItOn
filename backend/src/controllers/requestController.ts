@@ -1,10 +1,9 @@
 import { Types } from "mongoose";
 import Item from "../models/Item.ts";
 import * as notices from "../services/notifications.ts";
-import { validAmount } from "../services/price.ts";
 import { release, schedulingDeadline } from "../services/reservations.ts";
 import type { Handler } from "../types/http.ts";
-import { isObjectId, isRevision, matchRevision } from "../validation.ts";
+import { isObjectId, isRevision, matchRevision, validAmount } from "../validation.ts";
 
 const conflict = { message: "Request or listing changed. Refresh before trying again." };
 const maxRequests = 500;

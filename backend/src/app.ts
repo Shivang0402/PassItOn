@@ -8,7 +8,7 @@ import staffRoutes from "./routes/staff.routes.ts";
 import notifications from "./routes/notifications.routes.ts";
 
 const app = express();
-app.use((req, res, next) => {
+app.use((_req, res, next) => {
   res.set("X-Content-Type-Options", "nosniff");
   next();
 });

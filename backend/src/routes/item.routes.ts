@@ -8,7 +8,7 @@ import { isObjectId } from "../validation.ts";
 
 const router = express.Router();
 
-router.param("id", (req, res, next, id) => {
+router.param("id", (_req, res, next, id) => {
   if (!isObjectId(id)) return res.status(400).json({ message: "Invalid item ID." });
   next();
 });

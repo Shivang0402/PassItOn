@@ -1,5 +1,5 @@
 import mongoose from "mongoose";
-import { pages } from "../services/emailTemplate.ts";
+import { pages } from "../config/notificationPages.ts";
 
 const schema = new mongoose.Schema({
   collegeId: { type: mongoose.Schema.Types.ObjectId, required: true },

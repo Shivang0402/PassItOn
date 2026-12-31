@@ -1,5 +1,9 @@
 import { useState } from "react";
 
+export function hasPhoto(src: string) {
+  return Boolean(src) && src !== "../assets/sheet container.avif";
+}
+
 export function ListingImage({
   src,
   alt = "",
@@ -10,7 +14,7 @@ export function ListingImage({
   className?: string;
 }) {
   const [broken, setBroken] = useState("");
-  const fallback = !src || broken === src || src === "../assets/sheet container.avif";
+  const fallback = !hasPhoto(src) || broken === src;
   return (
     <img
       className={className}
