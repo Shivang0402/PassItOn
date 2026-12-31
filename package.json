@@ -3,7 +3,6 @@
   "scripts": {
     "dev": "npm --prefix backend run dev",
     "dev:frontend": "npm --prefix frontend run dev",
-    "dev:web": "npm --prefix frontend run dev",
     "build": "npm --prefix frontend run build",
     "start": "npm --prefix backend start",
     "test": "npm run build && npm --prefix backend test",

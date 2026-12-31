@@ -1,4 +1,5 @@
 import Item, { conditions } from "../models/Item.ts";
+import { removePhoto } from "../services/cloudinary.ts";
 import { validAmount } from "../services/price.ts";
 import type { Handler } from "../types/http.ts";
 import { isText, matchRevision } from "../validation.ts";
@@ -165,6 +166,11 @@ export const updateItem: Handler = async (req, res) => {
     );
     if (!updated)
       return res.status(409).json({ message: "Listing status changed." });
+    if (changes.imageUrls) {
+      for (const url of existing) {
+        if (!changes.imageUrls.includes(url)) void removePhoto(url);
+      }
+    }
     return res.json(updated);
   } catch (error) {
     console.error(error);

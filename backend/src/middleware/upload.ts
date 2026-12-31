@@ -4,7 +4,9 @@ import multer from "multer";
 import fs from "fs";
 import path from "path";
 import { uploadPath } from "../config/paths.ts";
-if (!fs.existsSync(uploadPath)) {
+import { useCloudinary, uploadPhoto, removePhoto } from "../services/cloudinary.ts";
+
+if (!useCloudinary && !fs.existsSync(uploadPath)) {
   fs.mkdirSync(uploadPath, { recursive: true });
 }
 
@@ -27,15 +29,20 @@ export const upload: express.RequestHandler = (req, res, next) => {
         file.mimetype === "image/" + type && file.buffer.subarray(0, 8).toString("hex").startsWith(signature)
       );
       if (!format) return res.status(400).json({ message: "Use JPEG, PNG or GIF photos." });
-      file.filename = randomUUID() + "." + format[0];
+      file.filename = useCloudinary
+        ? "passiton_" + randomUUID() + "." + (format[0] === "jpeg" ? "jpg" : format[0])
+        : randomUUID() + "." + format[0];
     }
     const written: string[] = [];
-    const cleanup = () => written.forEach(file => fs.unlink(file, () => {}));
+    const cleanup = () => written.forEach(name => {
+      if (useCloudinary) void removePhoto("/uploads/" + name);
+      else fs.unlink(path.join(uploadPath, name), () => {});
+    });
     try {
       for (const file of req.files) {
-        const destination = path.join(uploadPath, file.filename);
-        await fs.promises.writeFile(destination, file.buffer, { flag: "wx" });
-        written.push(destination);
+        if (useCloudinary) await uploadPhoto(file);
+        else await fs.promises.writeFile(path.join(uploadPath, file.filename), file.buffer, { flag: "wx" });
+        written.push(file.filename);
       }
       res.once("finish", () => {
         if (res.statusCode >= 400) cleanup();
@@ -43,7 +50,9 @@ export const upload: express.RequestHandler = (req, res, next) => {
       next();
     } catch (err) {
       cleanup();
-      next(err);
+      if (!useCloudinary) return next(err);
+      console.warn("Cloudinary upload failed", err instanceof Error ? err.message : "");
+      res.status(502).json({ message: "Could not upload photos. Please try again." });
     }
   });
 };
