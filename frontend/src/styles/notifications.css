@@ -1,0 +1,68 @@
+.notice-bell {
+  position: relative;
+  width: 40px;
+  min-height: 40px;
+  padding: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--deep);
+}
+.notice-bell:hover, .notice-bell[aria-expanded="true"] { background: var(--pale); }
+.notice-bell span {
+  position: absolute;
+  top: -1px;
+  right: -2px;
+  min-width: 19px;
+  padding: 1px 4px;
+  border-radius: 20px;
+  border: 1px solid white;
+  color: white;
+  background: var(--green);
+  font: 700 11px/16px Inter, sans-serif;
+}
+#inbox {
+  position: fixed;
+  inset: calc(var(--mast-height) + 8px) max(12px, 4vw) auto auto;
+  margin: 0;
+  width: min(416px, 100vw - 24px);
+  max-height: min(680px, 100dvh - var(--mast-height) - 28px);
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: white;
+  color: var(--ink);
+  box-shadow: 0 14px 46px #0c463724;
+  font-size: .875rem;
+}
+#inbox:popover-open { display: flex; flex-direction: column; }
+#inbox header { padding: 12px 18px; border-bottom: 1px solid var(--line); }
+#inbox h2 { font-size: 1.24rem; margin-right: auto; }
+#inbox h3 { margin: 3px 0; font-size: 1rem; }
+.notice-row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+#inbox button {
+  background: transparent;
+  color: var(--green);
+  min-height: 34px;
+  font-size: .81rem;
+  padding: 4px 0;
+}
+#inbox button:hover { text-decoration: underline; }
+#inbox button[aria-pressed] { border-radius: 20px; padding-inline: 12px; }
+#inbox button[aria-pressed="true"] { background: var(--lime); color: var(--deep); }
+#inbox .notice-close { width: 34px; font-size: 1.35rem; }
+#inbox .notice-all, #inbox time + button { margin-left: auto; }
+.notice-scroll { overflow-y: auto; overscroll-behavior: contain; }
+.notice-scroll > p { padding: 46px 16px; text-align: center; }
+#inbox article { padding: 12px 20px; overflow-wrap: anywhere; }
+#inbox article + article, #inbox footer { border-top: 1px solid var(--line); }
+#inbox article.is-unread { background: #f4f9f5; box-shadow: inset 3px 0 var(--green); }
+#inbox time { color: var(--muted); font-size: .76rem; }
+#inbox article p { margin: 6px 0 0; }
+#inbox footer { justify-content: space-between; padding: 6px 20px; }
+@media (max-width: 480px) {
+  #inbox { right: 12px; max-height: calc(100dvh - 140px); }
+  #inbox header { padding-inline: 12px; }
+  #inbox button[aria-pressed] { padding-inline: 7px; }
+  .mast .member-tools { gap: 3px; }
+  .mast .member-tools .nav-item { padding-inline: 4px; }
+}

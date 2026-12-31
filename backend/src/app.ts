@@ -5,6 +5,7 @@ import authRoutes from "./routes/auth.routes.ts";
 import itemRoutes from "./routes/item.routes.ts";
 import scheduling from "./routes/scheduling.routes.ts";
 import staffRoutes from "./routes/staff.routes.ts";
+import notifications from "./routes/notifications.routes.ts";
 
 const app = express();
 app.use((req, res, next) => {
@@ -24,6 +25,7 @@ app.use(express.json({ limit: "16kb" }));
 app.use("/api/auth", authRoutes);
 app.use("/api/items", itemRoutes);
 app.use("/api/staff", staffRoutes);
+app.use("/api/notifications", notifications);
 app.use("/api", scheduling);
 
 export default app;

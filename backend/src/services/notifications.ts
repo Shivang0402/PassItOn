@@ -1,6 +1,7 @@
 import type { Types } from "mongoose";
 import { renderEmail, type Message } from "./emailTemplate.ts";
 import User from "../models/User.ts";
+import Notification from "../models/Notification.ts";
 import { sendEmail } from "./mail.ts";
 
 type Id = Types.ObjectId | string;
@@ -20,7 +21,15 @@ async function notify(collegeId: string, audience: Audience, message: () => Mess
       : { _id: { $nin: audience.staffExcept }, verificationStatus: "verified" as const,
           role: { $in: ["admin" as const, "moderator" as const] } };
     const recipients = await User.find({ collegeId, isEmailVerified: true, ...filter }).select("email").lean();
-    const mail = renderEmail(message());
+    const event = message();
+    if (event.page && recipients.length) {
+      const { heading, text, page } = event;
+      const details = Object.entries(event.details ?? {}).map(([key, value]) => key + ": " + value);
+      await Notification.insertMany(recipients.map(user => ({
+        collegeId, recipient: user._id, heading, text, page, details,
+      }))).catch(() => console.warn("Unable to save PassItOn notifications"));
+    }
+    const mail = renderEmail(event);
     for (const user of recipients) {
       void sendEmail(user.email, mail)
         .catch(() => console.warn("PassItOn email delivery failed", mail.subject));

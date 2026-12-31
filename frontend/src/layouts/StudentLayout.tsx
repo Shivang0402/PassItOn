@@ -1,3 +1,4 @@
+import { Notifications } from "../components/Notifications";
 import { Link, NavLink } from "react-router-dom";
 import type { Profile } from "../types/marketplace";
 
@@ -46,6 +47,7 @@ export function StudentLayout({ profile, children }: {
                 <span className="nav-label">Staff<span className="staff-suffix"> workspace</span></span>
               </NavLink>
             )}
+            <Notifications key={profile.id} />
             <NavLink className="identity" to="/account.html" aria-label="My account"
               title={profile.name + " · " + profile.college}>
               {initials}
