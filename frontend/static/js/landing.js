@@ -114,3 +114,28 @@ for (const lane of examples.querySelectorAll(".lane")) {
     lane.classList.remove("dragging");
   });
 }
+
+const demoButtons = document.querySelectorAll(".demo-login button");
+for (const button of demoButtons) {
+  button.addEventListener("click", async () => {
+    const status = document.querySelector('.demo-login [role="status"]');
+    status.textContent = "Signing in…";
+    demoButtons.forEach(entry => entry.disabled = true);
+    try {
+      const response = await fetch("/api/auth/demo", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "X-PassItOn": "1" },
+        body: JSON.stringify({ account: button.dataset.account }),
+      });
+      if (response.ok) {
+        const staff = ["admin", "moderator"].includes(button.dataset.account);
+        location.assign(staff ? "/pages/staff.html" : "/pages/dashboard.html");
+        return;
+      }
+      status.textContent = (await response.json()).message;
+    } catch {
+      status.textContent = "Could not start the demo. Please try again.";
+    }
+    demoButtons.forEach(entry => entry.disabled = false);
+  });
+}

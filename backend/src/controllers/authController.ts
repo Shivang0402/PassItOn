@@ -1,3 +1,4 @@
+import { demoCollege, demoAccounts } from "../services/demo.ts";
 import { linkVerifiedStudent } from "../services/migrateStudent.ts";
 import { canAccess } from "../services/membership.ts";
 import { createHmac, randomInt, timingSafeEqual } from "node:crypto";
@@ -120,4 +121,19 @@ export const verify: Handler = async (req, res) => {
 
 export const logout: Handler = (_req, res) => {
   res.clearCookie("passiton", cookie).json({ ok: true });
+};
+
+
+export const demoLogin: Handler = async (req, res) => {
+  const account = demoAccounts.find(entry => entry.key === (req.body?.account ?? req.body?.student));
+  if (!account) return res.status(400).json({ message: "Choose a demo account." });
+  if (!(await allowed("demo:" + req.ip, 120)))
+    return res.status(429).json({ message: "Too many demo logins. Try again later." });
+  const user = await User.findOne({
+    _id: account.id, collegeId: demoCollege, role: account.role,
+    email: account.key + "@demo.invalid", verificationMethod: "roster",
+  });
+  if (!user || !(await canAccess(user)))
+    return res.status(403).json({ message: "This demo is unavailable." });
+  return session(res, user.id);
 };

@@ -31,7 +31,7 @@ test("OpenAPI covers each mounted API operation and its parameters", () => {
       assert.deepEqual(params.filter(p => p.in === "path" && p.required).map(p => p.name),
         Array.from(url.matchAll(/{(\w+)}/g), m => m[1]));
       assert.equal(params.some(p => p.name === "X-PassItOn" && p.required), method !== "get");
-      assert.equal((op.security ?? spec.security).length === 0, ["/auth/code","/auth/verify","/auth/logout"].includes(url));
+      assert.equal((op.security ?? spec.security).length === 0, ["/auth/demo","/auth/code","/auth/verify","/auth/logout"].includes(url));
       assert.ok(op.deprecated || op.responses[200] || op.responses[201]);
     }
   }

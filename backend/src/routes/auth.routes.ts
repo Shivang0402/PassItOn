@@ -1,9 +1,10 @@
 import express from "express";
 import * as account from "../controllers/accountController.ts";
-import { requestCode, verify, logout } from "../controllers/authController.ts";
+import { demoLogin, requestCode, verify, logout } from "../controllers/authController.ts";
 import auth from "../middleware/auth.ts";
 
 const router = express.Router();
+router.post("/demo", demoLogin);
 router.post("/code", requestCode);
 router.post("/verify", verify);
 router.post("/profile", account.enroll);

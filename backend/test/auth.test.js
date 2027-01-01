@@ -64,3 +64,33 @@ test("authentication and enrollment", async t => {
     assert.match(logout.headers.get("set-cookie"), /1970/);
   });
 });
+
+test("direct demo login stays on the demo campus", async t => {
+  const { request, codes } = await setup(t);
+  const { seedDemo, demoCollege } = require("../src/services/demo.ts");
+  await seedDemo();
+  await seedDemo();
+  assert.equal(await mongoose.model("Item").countDocuments({collegeId:demoCollege}), 16);
+  for (const student of ["maya", "arjun"]) {
+    const login = await request("auth/demo", null, {student});
+    assert.equal(login.status, 200);
+    const profile = await request("auth/me", login.cookie);
+    assert.equal(profile.data.email, student + "@demo.invalid");
+    assert.equal(profile.data.role, "student");
+  }
+  for (const account of ["moderator", "admin"]) {
+    const { cookie } = await request("auth/demo", null, {account});
+    assert.equal((await request("auth/me", cookie)).data.role, account);
+    assert.equal((await request("staff/listings/pending", cookie)).data.length, 2);
+    assert.equal((await request("staff/issues", cookie)).data.length, 1);
+    assert.equal((await request("staff/records", cookie)).status, account === "admin" ? 200 : 403);
+    assert.equal((await request("staff/records", cookie, {})).status, 403);
+    const desk = await mongoose.model("Desk").findOne({collegeId:demoCollege});
+    assert.equal((await request("desks/" + desk.id + "/appointments", cookie)).data.length, 1);
+  }
+  assert.equal(codes.size, 0);
+  for (const student of ["root", { $ne: null }, "someone@example.org"])
+    assert.equal((await request("auth/demo", null, {student})).status, 400);
+  await mongoose.model("StudentRecord").updateMany({collegeId:demoCollege}, {status:"inactive"});
+  assert.equal((await request("auth/demo", null, {student:"maya"})).status, 403);
+});

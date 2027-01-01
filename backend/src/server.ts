@@ -3,6 +3,7 @@ import { RosterEvent, StudentRecord } from "./models/StudentRecord.ts";
 import User from "./models/User.ts";
 import Notification from "./models/Notification.ts";
 import { expireReservations } from "./services/reservations.ts";
+import { seedDemo } from "./services/demo.ts";
 import app from "./app.ts";
 import connectDatabase from "./config/database.ts";
 
@@ -13,6 +14,7 @@ connectDatabase().then(async () => {
   if (!hello.setName && hello.msg !== "isdbgrid")
     throw new Error("Student registration requires MongoDB transactions. Configure a replica set in MONGO_URI.");
   await Promise.all([User.init(), StudentRecord.init(), RosterEvent.init(), Notification.init()]);
+  await seedDemo();
   const sweep = async () => {
     try {
       await expireReservations();
