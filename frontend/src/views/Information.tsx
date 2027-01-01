@@ -9,7 +9,7 @@ export function Information({ privacy, signedIn }: { privacy: boolean; signedIn:
       <title>{privacy ? "Privacy policy · PassItOn" : "About PassItOn"}</title>
       {privacy ? <Privacy /> : <About signedIn={signedIn} />}
       <footer>
-        <Link to={privacy ? "/about.html" : "/privacy.html"}>
+        <Link state={{ fromAccount: signedIn }} to={privacy ? "/about.html" : "/privacy.html"}>
           {privacy ? "About PassItOn" : "Privacy policy"}
         </Link>
         <a href="/index.html#faq">Frequently asked questions</a>

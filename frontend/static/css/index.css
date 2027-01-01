@@ -43,9 +43,6 @@ html {
   min-height: 50px;
   padding-inline: 24px;
 }
-.button span {
-  font-size: 1.25em;
-}
 .collage {
   display: grid;
   grid-template-columns: 1.21fr 1fr;
@@ -588,15 +585,11 @@ footer a:hover {
   #how li:not(.waiting):hover {
     box-shadow: 0 12px 28px #145c4714;
   }
-  .finds .photo,
-  .button span {
+  .finds .photo {
     transition: transform 0.25s;
   }
   figure:hover .photo {
     transform: scale(1.08);
-  }
-  .button:hover span {
-    transform: translateX(4px);
   }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -638,21 +631,6 @@ footer a:hover {
   #navigation .button { margin: 4px 0; }
 }
 /* Hero and marketplace */
-.perks {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px 18px;
-  margin: 22px 0 0;
-  padding: 0;
-  list-style: none;
-  font-size: 0.825rem;
-  color: var(--green);
-  font-weight: 600;
-}
-.perks li::before {
-  content: "\2713";
-  margin-right: 6px;
-}
 .finds img.photo {
   object-fit: cover;
   background: var(--pale);
@@ -661,13 +639,7 @@ footer a:hover {
   touch-action: pan-y pinch-zoom;
   user-select: none;
 }
-.explore {
-  display: block;
-  width: fit-content;
-  margin: 28px auto 0;
-  font-weight: 700;
-  text-underline-offset: 5px;
-}
+
 /* Staffed handovers */
 .safety {
   display: grid;
@@ -768,13 +740,18 @@ footer a:hover {
   font-size: 1rem;
 }
 .intro .demo-login .row {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   margin: 12px 0 6px;
-  flex-wrap: wrap;
   gap: 8px;
 }
 .hero .demo-login .button {
   min-height: 44px;
-  padding: 8px 14px;
+  padding: 8px 4px;
+  font-size: .85rem;
+}
+@media (max-width: 1050px) {
+  .intro .demo-login .row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 .demo-login [role="status"] {
   color: var(--red);

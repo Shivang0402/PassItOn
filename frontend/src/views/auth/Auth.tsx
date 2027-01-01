@@ -1,9 +1,10 @@
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useNavigate, useLocation } from "react-router-dom";
 import { useEffect, useState, type FormEvent } from "react";
 import { api, ApiError, errorMessage } from "../../services/api";
 
 export function Auth() {
   const navigate = useNavigate();
+  const registering = useLocation().pathname === "/register.html";
   const [step, setStep] = useState<"email" | "code" | "enroll">("email");
   const [email, setEmail] = useState("");
   const [support, setSupport] = useState("");
@@ -102,7 +103,7 @@ export function Auth() {
           )}
           <h1>
             {step === "email"
-              ? "Welcome to PassItOn"
+              ? (registering ? "Join PassItOn" : "Sign in to PassItOn")
               : step === "code"
                 ? "Check your inbox"
                 : "Verify student membership"}

@@ -66,8 +66,8 @@ export function Account({
       <ProfileActivity />
       <footer className="row between">
         <nav className="row" aria-label="PassItOn information">
-          <Link to="/about.html">About PassItOn</Link>
-          <Link to="/privacy.html">Privacy policy</Link>
+          <Link state={{ fromAccount: true }} to="/about.html">About PassItOn</Link>
+          <Link state={{ fromAccount: true }} to="/privacy.html">Privacy policy</Link>
         </nav>
         <button className="link" disabled={busy} onClick={() => run(logout)}>
           {busy ? "Signing out…" : "Sign out"}

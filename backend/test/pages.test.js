@@ -10,9 +10,18 @@ test("public site", async t => {
   await once(server, "listening");
   const get = path => fetch("http://127.0.0.1:" + server.address().port + path);
 
-  await t.test("landing page links to unified sign-in", async () => {
+  await t.test("landing page keeps normal entry points public and demo logins explicit", async () => {
     const html = await (await get("/")).text();
-    assert.ok(html.includes("pages/login.html"));
+    assert.match(html, /href="\/pages\/login.html">Sign in/);
+    assert.match(html, /href="\/pages\/register.html">Get started/);
+    assert.match(html, /href="#how">How it works/);
+    for (const [, path] of html.matchAll(/href="\/pages\/([^"]+)"/g))
+      assert.ok(["about.html", "privacy.html", "login.html", "register.html"].includes(path));
+    assert.deepEqual([...html.matchAll(/data-account="([^"]+)"/g)].map(m => m[1]),
+      ["maya", "arjun", "moderator", "admin"]);
+    const script = await (await get("/js/landing.js")).text();
+    assert.ok(!script.includes("/api/auth/me"));
+    assert.ok(script.includes("/api/auth/demo"));
   });
   await t.test("About and Privacy are linked and accessible without signing in", async () => {
     const html = await (await get("/")).text();

@@ -73,23 +73,6 @@ document.addEventListener("keydown", (e) => {
   }
 });
 
-const entryLinks = [...document.querySelectorAll('a[href="/pages/login.html"]')].map((link) => ({
-  link,
-  label: link.firstChild.textContent,
-}));
-window.addEventListener("pageshow", async () => {
-  try {
-    const response = await fetch("/api/auth/me", { cache: "no-store" });
-    const signedIn = response.ok && Boolean((await response.json()).collegeId);
-    for (const { link, label } of entryLinks) {
-      link.href = signedIn ? "/pages/dashboard.html" : "/pages/login.html";
-      link.firstChild.textContent = signedIn ? "Open dashboard " : label;
-    }
-  } catch {
-    // Keep account entry points available when the server cannot be reached.
-  }
-});
-
 // Scrub the existing animation so a swipe can cross the loop boundary.
 for (const lane of examples.querySelectorAll(".lane")) {
   let start;
