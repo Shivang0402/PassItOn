@@ -1,5 +1,5 @@
 .profile {
-  width: min(100%, 760px);
+  width: min(100%, var(--medium));
   margin: 0 auto;
 }
 .profile h1 { font-size: clamp(1.65rem, 3vw, 2rem); }
@@ -12,14 +12,11 @@
 }
 .member-pass {
   display: grid;
-  gap: 14px;
-  padding: 14px 18px 12px;
-  border-radius: 18px;
+  gap: var(--md);
+  padding: var(--lg);
+  border-radius: var(--radius);
   color: white;
-  background:
-    radial-gradient(circle at 104% 51%, transparent 76px, #ddf58c52 77px, transparent 78px),
-    radial-gradient(circle at 91% 51%, transparent 76px, #ddf58c45 77px, transparent 78px),
-    var(--deep);
+  background: var(--deep);
   overflow-wrap: anywhere;
 }
 .member-pass strong {

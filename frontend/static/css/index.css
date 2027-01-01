@@ -9,7 +9,7 @@ html {
   grid-template-columns: 1.06fr 1fr;
   align-items: center;
   gap: 4%;
-  padding: 42px 0 78px;
+  padding: 40px 0 64px;
 }
 .hero h1 {
   font-size: clamp(36px, 5.45vw, 72px);
@@ -119,9 +119,9 @@ h2 {
   margin-top: 7px;
 }
 #how {
-  margin: 76px 0;
+  margin: 64px 0;
   background: var(--pale);
-  padding: 65px 0;
+  padding: 56px 0;
 }
 .steps {
   display: grid;
@@ -230,7 +230,7 @@ details[open] summary::after {
   grid-template-columns: 1.25fr 1fr;
   align-items: center;
   overflow: hidden;
-  margin-block: 70px 28px;
+  margin-block: 56px 24px;
   border-radius: 26px;
   padding: clamp(36px, 5vw, 72px);
   background: var(--green);
@@ -378,7 +378,7 @@ footer a:hover {
     font-size: 14px;
   }
   #how {
-    margin: 46px 0;
+    margin: 40px 0;
     padding: 40px 0;
   }
   .steps {

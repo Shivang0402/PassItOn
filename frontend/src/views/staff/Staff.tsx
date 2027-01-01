@@ -26,14 +26,16 @@ function Icon({ name }: { name: string }) {
 function QueueCard({ title, slug, rows, error }: {
   title: string; slug: string; rows?: { title: string }[]; error: string;
 }) {
-  return <Link className="panel queue-card" to={"?tab=" + slug}>
-    <span className="queue-title"><Icon name={slug} />{title}<Icon name="arrow" /></span>
-    {error ? <span>Unable to load queue</span> : !rows ? <span>Loading…</span> : <>
-      <strong>{rows.length}</strong>
-      {!rows.length && <span>All caught up</span>}
-      {rows.slice(0, 3).map((row, index) =>
+  return <Link className="queue-card" to={"?tab=" + slug}>
+    <span className="queue-title">
+      <Icon name={slug} />{title}
+      {rows && !error && <strong>{rows.length}</strong>}
+      <Icon name="arrow" />
+    </span>
+    {error ? <span>Unable to load queue</span> : !rows ? <span>Loading…</span>
+      : !rows.length ? <span>All caught up</span>
+      : rows.slice(0, 3).map((row, index) =>
         <span className="queue-entry" key={index}>{row.title}</span>)}
-    </>}
   </Link>;
 }
 
@@ -90,12 +92,17 @@ export default function Staff({ profile }: { profile: Profile }) {
         </select>
       </aside>
       <section className="stack">
-        <header className="row between staff-heading">
+        <header className="row staff-heading">
           <div>
             <small>{profile.college}</small>
             <h1>{tab === "overview" ? "Staff dashboard" : label}</h1>
           </div>
-          <button className="secondary" onClick={() => setVersion(n => n + 1)}>Refresh</button>
+          {tab === "overview" && (
+            <Link className="button" to="?tab=operations">
+              <Icon name="operations" />Schedule &amp; check-in
+            </Link>
+          )}
+          <button className="link" onClick={() => setVersion(n => n + 1)}>Refresh</button>
         </header>
         <StaffContent key={tab + ":" + version} tab={tab} />
       </section>
@@ -116,16 +123,10 @@ function StaffContent({ tab }: { tab: string }) {
   });
   const queue = tab === "issues" ? report : listing;
   return tab === "overview" ? (
-    <>
-      <Link className="desk-shortcut row between" to="?tab=operations">
-        <span><Icon name="operations" />Desk operations</span>
-        <span className="button lime">Schedule &amp; check-in <Icon name="arrow" /></span>
-      </Link>
-      <div className="counts">
+    <div className="queue-grid">
         <QueueCard title="Listings to review" slug="listings" rows={listing.data} error={listing.error} />
         <QueueCard title="Open issues" slug="issues" rows={report.data} error={report.error} />
-      </div>
-    </>
+    </div>
   ) : tab === "operations" || tab === "desks" ? (
     <Desks admin={tab === "desks"} />
   ) : tab === "records" ? (

@@ -108,8 +108,14 @@ export const verify: Handler = async (req, res) => {
     user.verificationMethod !== "roster"
   )
     await linkVerifiedStudent(user.id, true);
-  if (!user || !(await canAccess(user))) return session(res, email, true);
-  return session(res, user.id);
+  if (user && await canAccess(user)) return session(res, user.id);
+  // Activation cannot relink an existing roster account or provision staff.
+  if (user && (user.verificationMethod === "roster" || user.role !== "student")) {
+    return res.status(403).json({
+      message: "Your account does not have active access. Contact your college registrar.",
+    });
+  }
+  return session(res, email, true);
 };
 
 export const logout: Handler = (_req, res) => {

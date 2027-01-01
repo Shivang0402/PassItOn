@@ -45,7 +45,7 @@ export function Reviews({
     });
   }
   return (
-    <section className="stack">
+    <section className="stack review-queue">
       <input
         type="search"
         value={query}

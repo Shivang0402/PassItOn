@@ -1,6 +1,6 @@
 import { useNavigate } from "react-router-dom";
 import { useEffect, useState, type FormEvent } from "react";
-import { api, errorMessage } from "../../services/api";
+import { api, ApiError, errorMessage } from "../../services/api";
 
 export function Auth() {
   const navigate = useNavigate();
@@ -37,6 +37,10 @@ export function Auth() {
     setBusy(true);
     setError("");
     try {
+      if (action === "existing") {
+        setStep("code");
+        return;
+      }
       if (step === "email" || action === "resend") {
         await send();
         return;
@@ -58,6 +62,10 @@ export function Auth() {
       }
       navigate("/dashboard.html", { replace: true });
     } catch (err) {
+      if (err instanceof ApiError && (
+        (step === "enroll" && err.status === 401) ||
+        (step === "code" && err.status === 403)
+      )) setStep("email");
       setError(errorMessage(err));
     } finally {
       setBusy(false);
@@ -163,6 +171,11 @@ export function Auth() {
                   ? "Verify code"
                   : "Verify and continue"}
           </button>
+          {step === "email" && (
+            <button className="link" value="existing" disabled={busy}>
+              I already have a code
+            </button>
+          )}
           {step === "code" && (
             <button className="link" formNoValidate value="resend" disabled={busy || wait > 0}>
               {wait ? "Resend in " + wait + "s" : "Resend code"}

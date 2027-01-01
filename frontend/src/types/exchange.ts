@@ -11,7 +11,7 @@ export type Trade = {
   appointmentId?: string;
   frozen?: boolean;
 };
-export type Thread = { itemId: string; title?: string; seller: boolean; requests: Trade[] };
+export type Thread = { itemId: string; title?: string; imageUrl?: string; seller: boolean; requests: Trade[] };
 export type Desk = {
   _id: string;
   name: string;

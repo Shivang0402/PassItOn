@@ -7,7 +7,7 @@
   aspect-ratio: 1.12;
   background: #f0f1ec;
   padding: 0;
-  border-radius: 16px;
+  border-radius: var(--radius);
   overflow: hidden;
 }
 .gallery-main:hover { background: var(--pale); cursor: zoom-in; }
@@ -26,7 +26,7 @@
 .gallery-main svg { position: absolute; right: 12px; bottom: 12px; background: white; color: var(--deep); border-radius: 50%; padding: 8px; }
 .photo-empty { color: var(--muted); align-content: center; }
 .photo-empty img { width: 35%; }
-.photo-strip { display: grid; grid-template-columns: repeat(6,minmax(0,1fr)); gap: 6px; margin-top: 10px; }
+.photo-strip { display: grid; grid-template-columns: repeat(6,minmax(0,1fr)); gap: var(--xs); margin-top: var(--sm); }
 .photo-strip button { padding: 2px; min-height: 0; aspect-ratio: 1; background: white; border: 2px solid var(--line); overflow: hidden; }
 .photo-strip button[aria-pressed="true"], .photo-strip button:hover { border-color: var(--green); }
 .photo-strip img { width: 100%; height: 100%; object-fit: cover; border-radius: 6px; }
@@ -43,7 +43,7 @@
 .photo-viewer[open] { display: flex; flex-direction: column; }
 .photo-viewer::backdrop { background: #0a211bd9; }
 body:has(.photo-viewer[open]) { overflow: hidden; }
-.photo-bar { display: flex; align-items: center; justify-content: center; padding: 12px; gap: 10px; }
+.photo-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; padding: 12px; gap: 10px; }
 .photo-bar strong { margin-right: auto; }
 .photo-bar button { padding-inline: 14px; }
 .photo-canvas { flex: 1; overflow: auto; min-height: 0; background: var(--pale); }
@@ -54,7 +54,7 @@ body:has(.photo-viewer[open]) { overflow: hidden; }
 .condition p { margin: 6px 0 0; white-space: pre-wrap; }
 .review-gallery { width: min(100%, 360px); }
 .photo-editor { display: grid; gap: 8px; }
-.photo-editor > div { display: flex; align-items: center; gap: 8px; font-size: .83rem; }
+.photo-editor > div { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: .83rem; }
 .photo-editor img { width: 52px; height: 52px; border-radius: 8px; object-fit: cover; }
 .photo-editor button { padding: 6px 10px; font-size: .8rem; }
 .photo-editor button:last-child { margin-left: auto; color: var(--red); }

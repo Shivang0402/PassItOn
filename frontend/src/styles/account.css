@@ -1,8 +1,8 @@
 .line {
-  padding: 18px;
+  padding: var(--md);
   background: white;
   border: 1px solid var(--line);
-  border-radius: 14px;
+  border-radius: var(--radius);
   min-width: 0;
 }
 .line h3 {
@@ -24,7 +24,7 @@
   text-align: center;
   cursor: pointer;
   border: 1px dashed var(--green);
-  border-radius: 14px;
+  border-radius: var(--radius);
   background: white;
 }
 .upload input {
@@ -36,7 +36,7 @@
 }
 .preview .empty {
   background: var(--pale);
-  padding-block: 110px;
+  padding-block: var(--xl);
 }
 .tabs {
   display: flex;
@@ -78,7 +78,7 @@ a {
 }
 @media (max-width: 700px) {
   .line {
-    padding: 15px;
+    padding: var(--sm);
   }
   .line > .button,
   .line > button {
@@ -90,4 +90,34 @@ a {
   .preview .empty {
     padding: 24px;
   }
+}
+
+.listing-form .split { grid-template-columns: minmax(0, var(--narrow)) minmax(280px, 1fr); }
+.listing-form .preview { position: sticky; top: calc(var(--mast-height) + var(--lg)); }
+.inventory-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 13% 15% minmax(232px, 25%);
+  gap: var(--md);
+  align-items: center;
+  padding: var(--sm) var(--md);
+  font-size: .9rem;
+}
+.inventory-labels { font-size: .8125rem; color: var(--muted); font-weight: 600; }
+.inventory-row .grow { flex-basis: 0; }
+.inventory-row .thumb { width: 60px; height: 60px; }
+.workspace .inventory-row h2 { font: 600 .95rem/1.4 var(--heading); letter-spacing: -.015em; }
+.inventory-row > strong { font-variant-numeric: tabular-nums; }
+.inventory-actions { gap: var(--xs); }
+.inventory-actions .button, .inventory-actions button { padding-inline: var(--sm); font-size: .85rem; }
+@media (max-width: 840px) {
+  .listing-form .split { grid-template-columns: minmax(0, 1fr); }
+  .listing-form .preview { position: static; max-width: 440px; }
+  .inventory-row { grid-template-columns: minmax(0, 1fr) auto; gap: var(--xs); }
+  .inventory-labels, .inventory-actions:empty { display: none; }
+  .inventory-actions { justify-content: end; }
+}
+@media (max-width: 540px) {
+  .inventory-row { grid-template-columns: auto minmax(0, 1fr); }
+  .inventory-row > .row { grid-column: 1 / -1; }
+  .inventory-actions { justify-content: start; }
 }

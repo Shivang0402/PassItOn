@@ -3,7 +3,7 @@ import { ListingImage } from "../../components/ListingImage";
 import { FinishLegacy } from "./LegacyClaims";
 import { useState } from "react";
 import { useData } from "../../hooks/useData";
-import { Empty, Loading, price, Status } from "../../components/Common";
+import { Empty, Loading, PageHeading, price, Status } from "../../components/Common";
 import { ListingForm } from "./ListingForm";
 import type { Listing } from "../../types/marketplace";
 
@@ -25,8 +25,10 @@ export function ListingList({ verified }: { verified: boolean }) {
       />
     );
   return (
-    <section className="stack">
-      <h1>My listings</h1>
+    <section className="stack measure">
+      <PageHeading title="My listings">
+        <Link className="button secondary" to="/list-item.html">List an item</Link>
+      </PageHeading>
       {saved && (
         <p className="note" role="status">
           Listing submitted. We’ll email you after the review.
@@ -35,20 +37,26 @@ export function ListingList({ verified }: { verified: boolean }) {
       {!data ? (
         <Loading error={error} retry={refresh} />
       ) : !data.length ? (
-        <Empty>You haven’t listed anything yet.</Empty>
+        <Empty>You haven’t listed anything yet.<Link to="/list-item.html">Create your first listing</Link></Empty>
       ) : (
-        data.map((item) => {
+        <div className="data-list inventory">
+          <div className="inventory-row inventory-labels" aria-hidden="true">
+            <span>Listing</span><span>Price</span><span>Status</span><span>Actions</span>
+          </div>
+          {data.map((item) => {
           const available = item.status === "available";
           return (
-            <article className="line row" key={item._id}>
-              <ListingImage className="thumb" alt="" src={item.imageUrl} />
-              <div className="grow">
-                <h3>
-                  {item.title} · {price(item.price)}
-                </h3>
-                <Status value={available ? item.moderationStatus : item.status} />
-                {item.rejectionReason && <p>{item.rejectionReason}</p>}
+            <article className="inventory-row" key={item._id}>
+              <div className="row">
+                <ListingImage className="thumb" alt="" src={item.imageUrl} />
+                <div className="grow">
+                  <h2>{item.title}</h2>
+                  {item.rejectionReason && <p>{item.rejectionReason}</p>}
+                </div>
               </div>
+              <strong>{price(item.price)}</strong>
+              <Status value={available ? item.moderationStatus === "approved" ? "available" : item.moderationStatus : item.status} />
+              <div className="row inventory-actions">
               {verified && available && (
                 <button className="secondary" onClick={() => setEditing(item)}>
                   {item.moderationStatus === "rejected" ? "Correct and resubmit" : "Edit"}
@@ -67,9 +75,11 @@ export function ListingList({ verified }: { verified: boolean }) {
                   View exchange
                 </Link>
               )}
+              </div>
             </article>
           );
-        })
+        })}
+        </div>
       )}
     </section>
   );

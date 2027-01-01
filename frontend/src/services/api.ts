@@ -1,3 +1,12 @@
+export class ApiError extends Error {
+  readonly status: number;
+
+  constructor(status: number, message: string) {
+    super(message);
+    this.status = status;
+  }
+}
+
 export async function logout() {
   await api("auth/logout", "POST");
   location.replace("/pages/login.html");
@@ -31,7 +40,7 @@ export async function api<T>(
       404: "This record isn't available. Refresh to check its status.",
       409: "This changed recently. Refresh before trying again.",
     };
-    throw new Error(error.message || messages[res.status] || "Request failed. Please try again.");
+    throw new ApiError(res.status, error.message || messages[res.status] || "Request failed. Please try again.");
   }
   return res.json();
 }

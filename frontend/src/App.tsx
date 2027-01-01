@@ -35,7 +35,7 @@ function Member() {
   return (
     <StudentLayout profile={profile}>
       <Suspense fallback={<Buffering />}>
-        <Routes key={["/dashboard.html", "/staff.html"].includes(pathname) ? pathname : pathname + search}>
+        <Routes key={["/dashboard.html", "/staff.html", "/requests.html", "/exchanges.html"].includes(pathname) ? pathname : pathname + search}>
           <Route path="about.html" element={<About />} />
           <Route path="dashboard.html" element={<Dashboard profile={profile} />} />
           <Route path="requests.html" element={<Requests />} />

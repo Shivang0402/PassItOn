@@ -113,12 +113,13 @@ function Visits({ desk }: { desk: Desk }) {
   const id =
     data.find((v) => v.appointment._id === selection)?.appointment._id || data[0].appointment._id;
   return (
-    <div className="split">
+    <div className="split visits">
       <div className="stack">
         {data.map((v) => (
           <button
             key={v.appointment._id}
-            className={id === v.appointment._id ? "" : "secondary"}
+            className="secondary"
+            aria-pressed={id === v.appointment._id}
             onClick={() => setSelection(v.appointment._id)}
           >
             {time(v.appointment.startsAt)} · {v.title}

@@ -56,6 +56,10 @@ test("student activation and membership", async t => {
     }
     assert.equal(await change({ status: "active", graduationYear: year - 3 }), 200);
     assert.equal((await request("items", token)).status, 401);
+    await User.db.model("Otp").deleteOne({ _id: sample.email });
+    const blocked = await otp(sample.email);
+    assert.equal(blocked.status, 403);
+    assert.equal(blocked.data.onboarding, undefined);
     assert.equal(await change({ graduationYear: year }), 200);
     assert.equal((await request("items", token)).status, 200);
   });

@@ -32,7 +32,7 @@ export function ListingForm({ item, done, cancel }: Props) {
     done();
   }
   return (
-    <section className="stack">
+    <section className="stack listing-form">
       <h1>{item ? "Edit listing" : "List an item"}</h1>
       <div className="split">
         <form

@@ -1,7 +1,8 @@
 import { Link, useSearchParams } from "react-router-dom";
 import { Exchange } from "./Exchange";
-import { useState } from "react";
-import { Empty, Loading, Status, price, time } from "../../components/Common";
+import { ListingImage } from "../../components/ListingImage";
+import { useEffect, useRef, useState } from "react";
+import { Empty, Loading, PageHeading, Status, price, time } from "../../components/Common";
 import { useAction } from "../../hooks/useAction";
 import { useData } from "../../hooks/useData";
 import { api } from "../../services/api";
@@ -32,12 +33,12 @@ function Negotiation({ trade, thread, refresh }: { trade: Trade; thread: Thread;
     });
   }
   return (
-    <article className="line stack">
+    <article className="stack">
       <div className="row between">
         <div className="grow">
-          <h3>
+          <h2>
             {thread.title || "Earlier listing"} · {price(last.amount)}
-          </h3>
+          </h2>
           <small>
             {thread.seller ? "From " + trade.buyerName : "Sent by you"} · {time(last.at)}
           </small>
@@ -120,9 +121,15 @@ function Negotiation({ trade, thread, refresh }: { trade: Trade; thread: Thread;
 }
 
 export function Requests({ exchanges = false }: { exchanges?: boolean }) {
-  const params = useSearchParams()[0];
-  const [received, setReceived] = useState(params.get("sent") === "no");
-  const [filter, setFilter] = useState(params.get("item"));
+  const [params] = useSearchParams();
+  const received = params.get("sent") === "no";
+  const filter = params.get("item");
+  const id = params.get("id");
+  const detail = useRef<HTMLDivElement>(null);
+  const title = exchanges ? "Exchanges" : "Requests";
+  useEffect(() => {
+    if (id && matchMedia("(max-width: 800px)").matches) detail.current?.focus();
+  }, [id]);
   const { data, error, refresh } = useData<Thread[]>("items/requests", 30000, {
     size: 25,
     key: "itemId",
@@ -136,79 +143,65 @@ export function Requests({ exchanges = false }: { exchanges?: boolean }) {
         ? Boolean(trade.acceptedAt)
         : thread.seller === received && (!filter || thread.itemId === filter),
     );
-  const id = params.get("id");
-  if (exchanges && id) {
-    const entry = rows.find(({ trade }) => trade._id === id);
-    return entry ? (
-      <Exchange key={id} {...entry} refresh={refresh} />
-    ) : (
-      <Empty>
-        Exchange unavailable. <Link to="/exchanges.html">Return to exchanges</Link>
-      </Empty>
-    );
-  }
+  const selected = id ? rows.find(row => row.trade._id === id)
+    : rows.find(({ trade, thread }) => exchanges ? trade.state === "accepted"
+      : trade.state === "open" && thread.seller === (trade.offers.at(-1)?.author === trade.buyer))
+      ?? rows.find(({ trade }) => trade.state === "open") ?? rows[0];
+  const list = new URLSearchParams(params);
+  list.delete("id");
+  const base = exchanges ? "/exchanges.html" : "/requests.html";
+  const back = base + (list.size ? "?" + list : "");
   return (
-    <section className="stack">
-      <div className="row between">
-        <h1>{exchanges ? "Exchanges" : "Requests"}</h1>
-        <button className="secondary" onClick={refresh}>
-          Refresh
-        </button>
-      </div>
-      {!exchanges && (
-        <div className="row">
-          <div className="tabs">
-            <button
-              aria-pressed={!received}
-              onClick={() => {
-                setReceived(false);
-                setFilter(null);
-              }}
-            >
-              Sent
-            </button>
-            <button aria-pressed={received} onClick={() => setReceived(true)}>
-              Received
-            </button>
-          </div>
-          {filter && (
-            <button className="link" onClick={() => setFilter(null)}>
-              Show all listings
-            </button>
-          )}
-        </div>
-      )}
+    <section className="measure stack">
+      <PageHeading title={title}>
+        {!exchanges && <nav className="direction" aria-label="Request direction">
+          <Link aria-current={!received ? "page" : undefined} to={base}>Sent</Link>
+          <Link aria-current={received ? "page" : undefined} to={base + "?sent=no"}>Received</Link>
+        </nav>}
+        <button className="link" onClick={refresh}>Refresh</button>
+      </PageHeading>
+      {filter && !exchanges && <Link to={base + (received ? "?sent=no" : "")}>Show all listings</Link>}
       {error && <p role="alert">{error}</p>}
-      {!rows.length && (
-        <Empty>{exchanges ? "Your accepted requests will appear here." : "No requests here yet."}</Empty>
-      )}
-      {rows.map(({ trade, thread }) =>
-        exchanges ? (
-          <article key={trade._id} className="line row">
-            <div className="grow">
-              <h3>
-                {thread.title || "Earlier listing"} · {thread.seller ? "Selling" : "Buying"}
-              </h3>
-              <Status
-                value={
-                  trade.frozen
-                    ? "frozen"
-                    : trade.state === "accepted"
-                      ? trade.appointmentId
-                        ? "Booked"
-                        : "Scheduling"
-                      : trade.state
-                }
-              />
-              {trade.expiresAt && <p>Book by {time(trade.expiresAt)}</p>}
-            </div>
-            <Link className="button" to={"/exchanges.html?id=" + trade._id}>
-              {trade.state === "completed" ? "View receipt" : "View details"}
-            </Link>
-          </article>
-        ) : (
-          <Negotiation key={trade._id} thread={thread} trade={trade} refresh={refresh} />
-        ),
+      {id && !selected ? (
+        <Empty>{exchanges ? "Exchange" : "Request"} unavailable.<Link to={back}>Back to list</Link></Empty>
+      ) : !selected ? (
+        <Empty>
+          {exchanges ? "Accepted requests will appear here." : received ? "No incoming requests yet." : "You haven’t sent any requests yet."}
+          <Link to={exchanges ? "/requests.html" : received ? "/my-listings.html" : "/dashboard.html"}>
+            {exchanges ? "View requests" : received ? "My listings" : "Discover listings"}
+          </Link>
+        </Empty>
+      ) : (
+        <div className={"master-detail" + (id ? " has-selection" : "")}>
+          <nav className="master-list data-list" aria-label={title}>
+            {rows.map(({ thread, trade }) => {
+              const last = trade.offers[trade.offers.length - 1];
+              const query = new URLSearchParams(list);
+              query.set("id", trade._id);
+              const state = trade.frozen ? "Frozen" : trade.state === "accepted"
+                ? trade.appointmentId ? "Booked" : "Scheduling"
+                : trade.state === "open"
+                  ? thread.seller === (last.author === trade.buyer) ? "Your turn" : "Awaiting response"
+                  : trade.state;
+              return (
+                <Link key={trade._id} to={base + "?" + query}
+                  aria-current={selected.trade._id === trade._id ? "page" : undefined}>
+                  <ListingImage className="thumb" src={thread.imageUrl ?? ""} />
+                  <span className="master-copy">
+                    <strong>{thread.title || "Earlier listing"}</strong>
+                    <small>{thread.seller ? trade.buyerName : exchanges ? "Buying" : "Sent"} · {price(last.amount)}</small>
+                    <small>{state} · {time(exchanges && trade.acceptedAt || last.at)}</small>
+                  </span>
+                </Link>
+              );
+            })}
+          </nav>
+          <div className="detail-pane stack" ref={detail} tabIndex={-1}>
+            <Link className="return-list" to={back}>← All {title.toLowerCase()}</Link>
+            {exchanges ? <Exchange key={selected.trade._id} {...selected} refresh={refresh} />
+              : <Negotiation key={selected.trade._id} {...selected} refresh={refresh} />}
+          </div>
+        </div>
       )}
     </section>
   );

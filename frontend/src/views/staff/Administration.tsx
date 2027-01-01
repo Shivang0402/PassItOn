@@ -19,7 +19,7 @@ export function Roles() {
   return (
     <section className="stack staff-roles">
       <form
-        className="panel stack"
+        className="panel role-form"
         onSubmit={(e) => {
           e.preventDefault();
           assign(String(new FormData(e.currentTarget).get("member")), "moderator");
@@ -67,7 +67,7 @@ export function History() {
   return (
     <section className="stack">
       <form
-        className="line stack"
+        className="line audit-filter"
         onSubmit={(e) => {
           e.preventDefault();
           const values = new FormData(e.currentTarget);
@@ -114,7 +114,7 @@ export function CreateDesk({ refresh }: { refresh: () => void }) {
     <details className="line">
       <summary>Add a collection desk</summary>
       <form
-        className="stack"
+        className="desk-form"
         onSubmit={(e) => {
           e.preventDefault();
           const form = e.currentTarget;
@@ -141,7 +141,7 @@ export function CreateDesk({ refresh }: { refresh: () => void }) {
           Time zone
           <input name="timeZone" required defaultValue="Asia/Kolkata" />
         </label>
-        <div className="row">
+        <div className="weekdays">
           {["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map((day, i) => (
             <label key={day}>
               {day}
@@ -193,7 +193,7 @@ export function Publish({ desk }: { desk: Desk }) {
         <small>
           Enter times in your device time zone ({Intl.DateTimeFormat().resolvedOptions().timeZone}).
         </small>
-        <div className="row">
+        <div className="slot-fields">
           <SlotDate />
           <label>
             From
@@ -218,8 +218,9 @@ export function Publish({ desk }: { desk: Desk }) {
         <Empty>No slots published yet.</Empty>
       ) : (
         data.map((slot) => (
-          <p className="line" key={slot._id}>
-            {time(slot.startsAt)} – {time(slot.endsAt)} · {slot.remaining} of {slot.capacity} left
+          <p className="line slot-summary" key={slot._id}>
+            <span>{time(slot.startsAt)} – {time(slot.endsAt)}</span>
+            <strong>{slot.remaining} of {slot.capacity} left</strong>
           </p>
         ))
       )}

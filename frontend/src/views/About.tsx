@@ -1,6 +1,6 @@
 export function About() {
   return (
-    <div className="split">
+    <div className="split measure medium">
       <article className="stack">
         <h1>Why PassItOn exists</h1>
         <p>

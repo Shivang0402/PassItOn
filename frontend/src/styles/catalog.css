@@ -15,7 +15,7 @@
   overflow-wrap: anywhere;
 }
 .campus-name svg { flex-shrink: 0; }
-.catalog h1 { font-size: clamp(1.8rem, 3.1vw, 2.55rem); letter-spacing: -0.055em; }
+.catalog h1 { font-size: var(--page-title); letter-spacing: -0.055em; }
 .catalog-search {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto auto;
@@ -115,20 +115,20 @@
 .view-switch button[aria-pressed="true"] { color: var(--green); background: #e2eee6; }
 .match-summary { margin: -4px 0 20px; color: var(--muted); overflow-wrap: anywhere; }
 .match-summary strong { color: var(--ink); }
-.catalog-results { display: grid; gap: 32px 22px; }
+.catalog-results { display: grid; gap: var(--xl) var(--lg); }
 .catalog-results.grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .listing-card {
   display: flex;
   flex-direction: column;
-  gap: 15px;
+  gap: var(--sm);
   min-width: 0;
   color: var(--ink);
   border-radius: 12px;
 }
 .listing-photo {
   position: relative;
-  aspect-ratio: 1.22;
-  border-radius: 13px;
+  aspect-ratio: 4 / 3;
+  border-radius: var(--radius);
   overflow: hidden;
   background: #f0f1ec;
   isolation: isolate;
@@ -207,7 +207,7 @@
 }
 .seller-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .seller-line time { margin-left: auto; white-space: nowrap; font-size: 0.76rem; }
-.catalog-results.list { gap: 18px; grid-template-columns: minmax(0, 1fr); }
+.catalog-results.list { max-width: var(--medium); margin-inline: auto; gap: var(--md); grid-template-columns: minmax(0, 1fr); }
 .list .listing-card {
   flex-direction: row;
   gap: 22px;
@@ -219,17 +219,17 @@
 .list .listing-heading h2 { font-size: 1.2rem; }
 .list .listing-copy p { max-width: 72ch; -webkit-line-clamp: 3; }
 .listing-placeholder {
-  aspect-ratio: 1.22;
+  aspect-ratio: 4 / 3;
   margin-bottom: 96px;
   background: #e9ede7;
-  border-radius: 13px;
+  border-radius: var(--radius);
   animation: reveal-buffer 180ms step-end;
 }
 .list .listing-placeholder { aspect-ratio: auto; height: 142px; margin: 0; }
 .catalog-pages { gap: 16px; justify-content: center; margin-top: 40px; font-size: 0.85rem; }
 .catalog-empty { padding: 60px 0; text-align: center; }
 .catalog-empty h2 { margin-bottom: 20px; font-size: 1.3rem; }
-.item-detail { gap: 26px; }
+.item-detail { gap: var(--lg); }
 .item-detail > a { align-self: flex-start; font-size: 0.9rem; font-weight: 600; }
 .item-detail .seller-line { font-size: 0.92rem; margin: 0; }
 .item-detail .seller-mark { width: 34px; height: 34px; font-size: 0.8rem; }
@@ -237,6 +237,9 @@
 .item-detail .money { font-size: 1.65rem; }
 .item-detail .campus-name { margin-bottom: 0; }
 .item-detail .note { font-size: 0.86rem; }
+@media (min-width: 1380px) {
+  .catalog-results.grid { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+}
 @media (max-width: 1100px) {
   .catalog-results.grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
@@ -251,7 +254,7 @@
   .price-tabs button { min-height: 44px; font-size: 0.85rem; gap: 4px; }
   .catalog-options { justify-content: space-between; padding: 0; }
   .view-switch { border: 0; }
-  .view-switch button, .catalog-search button { width: 38px; height: 38px; }
+  .view-switch button, .catalog-search button { width: 40px; height: 40px; }
   .catalog-search input, .catalog-search input:focus { font-size: 1rem; padding-inline: 2px 6px; }
   .catalog-results.grid { gap: 24px 14px; }
   .listing-photo { aspect-ratio: 1; }

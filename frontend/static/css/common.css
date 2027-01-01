@@ -9,7 +9,23 @@
   --line: #dce2dc;
   --pale: #edf3ee;
   --red: #a82722;
-  --radius: 16px;
+  --radius: 12px;
+  --control-radius: 8px;
+  --unit: 4px;
+  --xs: 8px;
+  --sm: 12px;
+  --md: 16px;
+  --lg: 24px;
+  --xl: 32px;
+  --narrow: 688px;
+  --medium: 896px;
+  --standard: 1160px;
+  --wide: 1344px;
+  --gutter: clamp(16px, 4vw, 48px);
+  --divider: 1px solid var(--line);
+  --control: 40px;
+  --page-title: clamp(1.5rem, 2.4vw, 2rem);
+  --section-title: 1.25rem;
   --heading: Manrope, Inter, "Segoe UI", sans-serif;
   font:
     16px/1.55 Inter,
@@ -74,15 +90,15 @@ button,
   justify-content: center;
   align-items: center;
   gap: 0.6rem;
-  min-height: 44px;
-  padding: 0.7rem 1.25rem;
+  min-height: var(--control);
+  padding: var(--xs) var(--md);
   font-weight: 600;
   line-height: 1.35;
   font-size: 0.925rem;
   color: white;
   background: var(--green);
   border: 1px solid transparent;
-  border-radius: 10px;
+  border-radius: var(--control-radius);
   cursor: pointer;
   transition:
     background 0.18s,
@@ -118,7 +134,7 @@ button:disabled {
   outline-offset: 3px;
 }
 .wrap {
-  width: min(1160px, 89%);
+  width: min(var(--measure, var(--standard)), 100% - 2 * var(--gutter));
   margin-inline: auto;
 }
 .brand {
@@ -138,9 +154,13 @@ button:disabled {
   height: 28px;
   background: url(../assets/mark.svg) center/contain no-repeat;
 }
+@media (max-width: 768px), (pointer: coarse) {
+  :root { --control: 44px; }
+}
+button:active:not(:disabled), .button:active { filter: brightness(.94); }
 .row {
   display: flex;
-  gap: 14px;
+  gap: var(--sm);
   align-items: center;
   flex-wrap: wrap;
 }
@@ -160,6 +180,8 @@ button:disabled {
   border-radius: 22px;
 }
 .page-state {
+  max-width: var(--narrow);
+  margin-inline: auto;
   min-height: 90vh;
   display: grid;
   place-content: center;

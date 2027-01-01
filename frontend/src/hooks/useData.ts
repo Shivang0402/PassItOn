@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { api, errorMessage } from "../services/api";
+import { api, ApiError, errorMessage } from "../services/api";
 
 type Page = { size: number; key: string; cursor: "after" | "before" };
 async function fetchRows<T>(path: string, signal: AbortSignal, page: Page) {
@@ -34,7 +34,9 @@ export function useData<T>(path: string, interval = 0, page?: Page) {
           setError("");
         }
       } catch (err) {
-        if (!controller.signal.aborted) setError(errorMessage(err));
+        if (controller.signal.aborted) return;
+        if (err instanceof ApiError && err.status === 401) setResult(undefined);
+        setError(errorMessage(err));
       } finally {
         if (interval && !controller.signal.aborted) timer = window.setTimeout(load, interval);
       }

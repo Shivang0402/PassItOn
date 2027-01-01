@@ -1,4 +1,4 @@
-import { Link, useNavigate } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import { useAction } from "../../hooks/useAction";
 import { useData } from "../../hooks/useData";
 import { Loading, price, time, Status } from "../../components/Common";
@@ -41,23 +41,17 @@ export function Exchange({
   }
   return (
     <section className="stack">
-      <Link to="/exchanges.html">← All exchanges</Link>
-      <div className="row between">
-        <h1>{thread.title || "Earlier listing"}</h1>
-        <button className="secondary" onClick={reload}>
-          Refresh
-        </button>
-      </div>
-      <div className="split">
-        <section className="stack">
-          <div className="note stack">
-            <strong>
-              {thread.seller ? "You’re selling" : "You’re buying"} ·{" "}
-              {price(trade.offers[trade.offers.length - 1].amount)}
-            </strong>
-            <Status value={frozen ? "frozen" : trade.state} />
-            {schedule.data?.scheduleBy && <p>Book by {time(schedule.data.scheduleBy)}</p>}
-          </div>
+      <header className="stack exchange-heading">
+        <h2>{thread.title || "Earlier listing"}</h2>
+        <div className="row">
+          <strong>{thread.seller ? "Selling to " + trade.buyerName : "Buying"} · {price(trade.offers[trade.offers.length - 1].amount)}</strong>
+          <Status value={frozen ? "frozen" : booked ? "Booked" : trade.state} />
+        </div>
+        {trade.acceptedAt && <small>Accepted {time(trade.acceptedAt)}</small>}
+        {active && !booked && !frozen && (schedule.data?.scheduleBy || trade.expiresAt) &&
+          <p className="note">Book by {time(schedule.data?.scheduleBy || trade.expiresAt!)}</p>}
+      </header>
+      <div className="exchange-body stack">
           {frozen && (
             <p className="note">
               An issue is under review. Pause payment and handover until staff resolve it.
@@ -71,6 +65,27 @@ export function Exchange({
             </article>
           ))}
           {issues.error && <p role="alert">{issues.error}</p>}
+
+          {active && !schedule.data && <Loading error={schedule.error} retry={reload} />}
+          {!frozen && (booked || trade.state === "completed") && (
+            <Handover
+              key={booked?._id || trade.appointmentId}
+              id={booked?._id || trade.appointmentId!}
+              seller={thread.seller}
+              complete={!active}
+              onDecline={reload}
+            />
+          )}
+          {canSchedule && schedule.data && (
+            <Booking
+              key={(booked?._id || "") + schedule.data.slotIds.join()}
+              base={base}
+              seller={thread.seller}
+              schedule={schedule.data}
+              refresh={reload}
+            />
+          )}
+          {schedule.data && schedule.error && <p role="alert">{schedule.error}</p>}
           {active && !frozen && (
             <details className="line">
               <summary>Report a problem</summary>
@@ -105,6 +120,7 @@ export function Exchange({
                       action: "cancel",
                       version: trade.version,
                     });
+                    refresh();
                     navigate("/exchanges.html");
                   });
               }}
@@ -113,28 +129,6 @@ export function Exchange({
             </button>
           )}
           {action.error && <p role="alert">{action.error}</p>}
-        </section>
-        <section className="stack">
-          {active && !schedule.data && <Loading error={schedule.error} retry={reload} />}
-          {!frozen && (booked || trade.state === "completed") && (
-            <Handover
-              key={booked?._id || trade.appointmentId}
-              id={booked?._id || trade.appointmentId!}
-              seller={thread.seller}
-              complete={!active}
-              onDecline={reload}
-            />
-          )}
-          {canSchedule && schedule.data && (
-            <Booking
-              key={(booked?._id || "") + schedule.data.slotIds.join()}
-              base={base}
-              seller={thread.seller}
-              schedule={schedule.data}
-              refresh={reload}
-            />
-          )}
-        </section>
       </div>
     </section>
   );

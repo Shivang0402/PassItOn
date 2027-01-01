@@ -154,9 +154,11 @@ export function StudentRecords() {
     setMessage("");
   }
   return <div className="stack records">
-    <details className="panel"><summary>Import CSV</summary><Import refresh={refresh} /></details>
-    <details className="panel" key={"add" + version}><summary>Add student</summary><Editor done={done} /></details>
-    <details className="panel"><summary>Import history and edits</summary><History key={version} /></details>
+    <div className="record-tools">
+      <details className="panel"><summary>Import CSV</summary><Import refresh={refresh} /></details>
+      <details className="panel" key={"add" + version}><summary>Add student</summary><Editor done={done} /></details>
+      <details className="panel"><summary>Import history and edits</summary><History key={version} /></details>
+    </div>
     <div className="record-fields">
       <input type="search" aria-label="Search records" placeholder="Name, email or enrollment"
         maxLength={100} value={filters.q} onChange={e => filter("q", e.target.value)} />
@@ -169,13 +171,16 @@ export function StudentRecords() {
       </select>
     </div>
     {message && <p role="status">{message}</p>}
-    {records.error && <p role="alert">{records.error}</p>}
+    {records.data && records.error && <p role="alert">{records.error}</p>}
     {!records.data ? <Loading error={records.error} retry={records.refresh} /> : <>
       {!records.data.rows.length && <p>No matching student records.</p>}
       {records.data.rows.map(row => <details className="line" key={row._id + row.updatedAt}>
-        <summary>{row.name} · {row.enrollmentNumber} · {row.status}
-          {row.status === "active" && !row.eligible && " (expired)"} · {row.userId ? "Registered" : "Unregistered"}
-        </summary>
+        <summary><span className="record-summary">
+          <strong>{row.name}</strong>
+          <span>{row.enrollmentNumber}</span>
+          <span>{row.status}{row.status === "active" && !row.eligible && " (expired)"}</span>
+          <span>{row.userId ? "Registered" : "Unregistered"}</span>
+        </span></summary>
         <Editor row={row} done={done} />
       </details>)}
       <div className="row between">
