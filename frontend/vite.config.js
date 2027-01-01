@@ -20,7 +20,7 @@ export default defineConfig({
         server.middlewares.use((req, res, next) => {
           if (req.url === "/") req.url = "/index.html";
           else if (
-            /^\/pages\/(login|register|dashboard|account|list-item|my-listings|requests|exchanges|staff|about)\.html/.test(
+            /^\/pages\/(login|register|dashboard|account|list-item|my-listings|requests|exchanges|staff|about|privacy)\.html/.test(
               req.url,
             )
           ) {

@@ -27,8 +27,8 @@ export async function api<T>(
   const body = data instanceof FormData ? data : JSON.stringify(data);
   if (typeof body === "string") headers.set("Content-Type", "application/json");
   const res = await fetch("/api/" + path, { method, headers, body, signal });
-  // About can use the signed-in header, but guests can read it too.
-  const publicProfile = path === "auth/me" && location.pathname === "/pages/about.html";
+  // Public information pages can show member navigation when signed in.
+  const publicProfile = path === "auth/me" && ["/pages/about.html", "/pages/privacy.html"].includes(location.pathname);
   if (res.status === 401 && path !== "auth/profile" && !publicProfile)
     location.replace("/pages/login.html");
   if (!res.ok) {

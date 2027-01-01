@@ -6,24 +6,28 @@ import { useData } from "./hooks/useData";
 import { StudentLayout } from "./layouts/StudentLayout";
 import type { Profile } from "./types/marketplace";
 import { Auth } from "./views/auth/Auth";
-import { About } from "./views/About";
+import { Information } from "./views/Information";
 import { Dashboard } from "./views/marketplace/Dashboard";
 import { Account } from "./views/Account";
 import { Requests } from "./views/exchanges/Requests";
 
 const Staff = lazy(() => import("./views/staff/Staff"));
 
+function InformationPage({ privacy = false }: { privacy?: boolean }) {
+  const { data: profile } = useData<Profile>("auth/me", 300000);
+  const content = <Information privacy={privacy} signedIn={!!profile} />;
+  if (profile) return <StudentLayout profile={profile}>{content}</StudentLayout>;
+  return (
+    <>
+      <PublicHeader showSignIn />
+      <main className="wrap workspace">{content}</main>
+    </>
+  );
+}
+
 function Member() {
   const { pathname, search } = useLocation();
   const { data: profile, error, refresh } = useData<Profile>("auth/me", 300000);
-  if (!profile && pathname === "/about.html") {
-    return (
-      <>
-        <PublicHeader about />
-        <main className="wrap workspace"><About /></main>
-      </>
-    );
-  }
   if (!profile && !error) return <Buffering screen />;
   if (!profile)
     return (
@@ -36,7 +40,6 @@ function Member() {
     <StudentLayout profile={profile}>
       <Suspense fallback={<Buffering />}>
         <Routes key={["/dashboard.html", "/staff.html", "/requests.html", "/exchanges.html"].includes(pathname) ? pathname : pathname + search}>
-          <Route path="about.html" element={<About />} />
           <Route path="dashboard.html" element={<Dashboard profile={profile} />} />
           <Route path="requests.html" element={<Requests />} />
           <Route path="exchanges.html" element={<Requests exchanges />} />
@@ -68,6 +71,8 @@ function Pages() {
   );
   return (
     <Routes>
+      <Route path="about.html" element={<InformationPage />} />
+      <Route path="privacy.html" element={<InformationPage privacy />} />
       <Route path="login.html" element={login} />
       <Route path="register.html" element={login} />
       <Route path="*" element={<Member />} />

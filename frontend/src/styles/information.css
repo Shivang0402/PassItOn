@@ -1,0 +1,26 @@
+.information {
+  display: grid;
+  gap: var(--xl);
+  line-height: 1.7;
+}
+.information header, .information section { display: grid; gap: var(--sm); }
+.information header { border-bottom: var(--divider); padding-bottom: var(--lg); }
+.information header p { font-size: 1.125rem; color: var(--deep); }
+.information :is(p, li) { color: #39483f; }
+.information strong { color: var(--ink); }
+.information :is(ol, ul) { padding-left: var(--lg); margin: 0; }
+.information li + li { margin-top: var(--sm); }
+.information li::marker { color: var(--green); font-weight: 600; }
+.information .button { justify-self: start; }
+.information footer {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--xs) var(--lg);
+  border-top: var(--divider);
+  padding-top: var(--md);
+  font-size: .9375rem;
+  font-weight: 600;
+}
+@media (max-width: 540px) {
+  .information { gap: var(--lg); }
+}

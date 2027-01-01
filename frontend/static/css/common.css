@@ -174,11 +174,6 @@ button:active:not(:disabled), .button:active { filter: brightness(.94); }
   }
 }
 
-.about-photo {
-  background: url("../assets/samples.webp") 0.1% 0.3%/402% 201%;
-  aspect-ratio: 1;
-  border-radius: 22px;
-}
 .page-state {
   max-width: var(--narrow);
   margin-inline: auto;

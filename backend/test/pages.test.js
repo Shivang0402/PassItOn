@@ -14,6 +14,18 @@ test("public site", async t => {
     const html = await (await get("/")).text();
     assert.ok(html.includes("pages/login.html"));
   });
+  await t.test("About and Privacy are linked and accessible without signing in", async () => {
+    const html = await (await get("/")).text();
+    for (const path of ["/pages/about.html", "/pages/privacy.html"]) {
+      const link = 'href="' + path + '"';
+      assert.ok(html.split("</header>")[0].includes(link));
+      assert.ok(html.split("<footer>")[1].includes(link));
+      const response = await get(path);
+      assert.equal(response.status, 200);
+      assert.equal(response.redirected, false);
+      assert.match(await response.text(), /id="root"/);
+    }
+  });
   await t.test("unknown browser pages offer a way home", async () => {
     const response = await fetch("http://127.0.0.1:" + server.address().port + "/missing", {
       headers: { Accept: "text/html" },

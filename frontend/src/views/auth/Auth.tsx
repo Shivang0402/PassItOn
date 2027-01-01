@@ -1,4 +1,4 @@
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { useEffect, useState, type FormEvent } from "react";
 import { api, ApiError, errorMessage } from "../../services/api";
 
@@ -183,7 +183,8 @@ export function Auth() {
           )}
           {step === "email" && (
             <small>
-              First visit? Have your college enrollment number ready.
+              First visit? Have your college enrollment number ready.{" "}
+              <Link to="/privacy.html" target="_blank" rel="noopener">Privacy policy</Link>
             </small>
           )}
         </form>}
