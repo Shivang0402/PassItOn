@@ -56,7 +56,7 @@ export function ListingList({ verified }: { verified: boolean }) {
               </div>
               <strong>{price(item.price)}</strong>
               <Status value={available ? item.moderationStatus === "approved" ? "available" : item.moderationStatus : item.status} />
-              <div className="row inventory-actions">
+              <div className="inventory-actions">
               {verified && available && (
                 <button className="secondary" onClick={() => setEditing(item)}>
                   {item.moderationStatus === "rejected" ? "Correct and resubmit" : "Edit"}
