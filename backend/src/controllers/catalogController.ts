@@ -19,7 +19,6 @@ function searchFilter(collegeId: string, q: unknown) {
   return { ...scope, $or: [{ title: pattern }, { description: pattern }] };
 }
 
-// Count both price groups before filtering and paging the matching campus listings.
 export const catalog: Handler = async (req, res) => {
   const { q, kind = "all", sort = "newest", page = "1" } = req.query;
   if (
@@ -32,9 +31,7 @@ export const catalog: Handler = async (req, res) => {
     return res.status(400).json({ message: "Check your search filters." });
   }
   const order: Record<string, 1 | -1> =
-    sort === "newest"
-      ? { _id: -1 }
-      : { price: sort === "low" ? 1 : -1, _id: -1 };
+    sort === "newest" ? { _id: -1 } : { price: sort === "low" ? 1 : -1, _id: -1 };
   const [result] = await Item.aggregate([
     { $match: searchFilter(res.locals.user.collegeId, q) },
     {
@@ -63,8 +60,7 @@ export const catalog: Handler = async (req, res) => {
         ],
         items: [
           {
-            $match:
-              kind === "all" ? {} : { price: kind === "free" ? 0 : { $gt: 0 } },
+            $match: kind === "all" ? {} : { price: kind === "free" ? 0 : { $gt: 0 } },
           },
           { $sort: order },
           { $skip: (Number(page) - 1) * 24 },
@@ -82,14 +78,11 @@ export const catalog: Handler = async (req, res) => {
 
 export const getAllItems: Handler = async (req, res) => {
   try {
-    const query = Item.find(
-      searchFilter(res.locals.user.collegeId, req.query.q),
-    );
+    const query = Item.find(searchFilter(res.locals.user.collegeId, req.query.q));
     if (req.query.before) {
       if (!isObjectId(req.query.before)) {
         return res.status(400).json({ message: "Invalid cursor." });
       }
-      // Only return listings older than the last item on the previous page.
       query.lt("_id", req.query.before);
     }
     const items = await query.select(publicFields).sort({ _id: -1 }).limit(24);
@@ -125,11 +118,5 @@ function personalItems(field: "owner" | "claimedBy", message: string): Handler {
   };
 }
 
-export const getMyItems = personalItems(
-  "owner",
-  "Failed to load your listings.",
-);
-export const getClaimedItems = personalItems(
-  "claimedBy",
-  "Failed to load claimed items.",
-);
+export const getMyItems = personalItems("owner", "Failed to load your listings.");
+export const getClaimedItems = personalItems("claimedBy", "Failed to load claimed items.");

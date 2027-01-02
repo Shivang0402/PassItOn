@@ -12,8 +12,9 @@ const name = "passitonLocal";
 const init = process.argv.includes("--init");
 
 async function connect() {
-  const client = new mongoose.mongo.MongoClient("mongodb://" + host + "/?directConnection=true",
-    { serverSelectionTimeoutMS: 800 });
+  const client = new mongoose.mongo.MongoClient("mongodb://" + host + "/?directConnection=true", {
+    serverSelectionTimeoutMS: 800,
+  });
   try {
     await client.connect();
     return client;
@@ -29,10 +30,25 @@ async function start() {
     if (!init && !existsSync(resolve(dir, "WiredTiger")))
       throw new Error("Missing local MongoDB data. Restore the data directory before starting.");
     mkdirSync(dir, { recursive: true });
-    const child = spawn(process.env.MONGOD || (existsSync(binary) ? binary : "mongod"),
-      ["--dbpath", dir, "--bind_ip", "127.0.0.1", "--port", "27018",
-        "--replSet", name, "--oplogSize", "64", "--logpath", resolve(dir, "mongod.log"), "--logappend"],
-      { windowsHide: true, stdio: "ignore", detached: true });
+    const child = spawn(
+      process.env.MONGOD || (existsSync(binary) ? binary : "mongod"),
+      [
+        "--dbpath",
+        dir,
+        "--bind_ip",
+        "127.0.0.1",
+        "--port",
+        "27018",
+        "--replSet",
+        name,
+        "--oplogSize",
+        "64",
+        "--logpath",
+        resolve(dir, "mongod.log"),
+        "--logappend",
+      ],
+      { windowsHide: true, stdio: "ignore", detached: true },
+    );
     child.unref();
     for (let i = 0; !client && i < 40 && child.exitCode === null; i++) {
       await wait(300);
@@ -43,8 +59,11 @@ async function start() {
   try {
     const admin = client.db("admin");
     const opts = (await admin.command({ getCmdLineOpts: 1 })).parsed;
-    if (resolve(opts.storage.dbPath) !== dir || opts.replication?.replSet !== name &&
-        opts.replication?.replSetName !== name) throw new Error("Unexpected MongoDB instance on " + host);
+    if (
+      resolve(opts.storage.dbPath) !== dir ||
+      (opts.replication?.replSet !== name && opts.replication?.replSetName !== name)
+    )
+      throw new Error("Unexpected MongoDB instance on " + host);
     const hello = await admin.command({ hello: 1 });
     if (init && !hello.setName && hello.isreplicaset)
       await admin.command({ replSetInitiate: { _id: name, members: [{ _id: 0, host }] } });

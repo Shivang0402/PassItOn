@@ -6,19 +6,37 @@ export function student(input: Record<string, unknown>) {
   const enrollmentNumber = enrollment(input.enrollmentNumber);
   const email = address(input.email);
   const name = typeof input.name === "string" && input.name.trim();
-  const department = input.department === undefined ? undefined :
-    typeof input.department === "string" ? input.department.trim() : null;
+  const department =
+    input.department === undefined
+      ? undefined
+      : typeof input.department === "string"
+        ? input.department.trim()
+        : null;
   const year = input.graduationYear;
   const status = input.status;
-  if (!enrollmentNumber || !email || !name || name.length > 100 ||
-      department === null || (department?.length ?? 0) > 100 || /[\x00-\x1F\x7F]/.test(name + (department ?? "") + email) ||
-      (typeof year !== "string" && typeof year !== "number") || !/^(19|20|21)\d\d$/.test(String(year)) ||
-      (status !== undefined && !statuses.some(s => s === status))) return;
-  return { enrollmentNumber, email, name, department, graduationYear: Number(year),
-    status: status as typeof statuses[number] | undefined };
+  if (
+    !enrollmentNumber ||
+    !email ||
+    !name ||
+    name.length > 100 ||
+    department === null ||
+    (department?.length ?? 0) > 100 ||
+    /[\x00-\x1F\x7F]/.test(name + (department ?? "") + email) ||
+    (typeof year !== "string" && typeof year !== "number") ||
+    !/^(19|20|21)\d\d$/.test(String(year)) ||
+    (status !== undefined && !statuses.some((s) => s === status))
+  )
+    return;
+  return {
+    enrollmentNumber,
+    email,
+    name,
+    department,
+    graduationYear: Number(year),
+    status: status as (typeof statuses)[number] | undefined,
+  };
 }
 
-// One physical line per student. Quoted commas and escaped quotes are accepted.
 function fields(line: string) {
   const values: string[] = [];
   const pattern = /(?:"((?:[^"]|"")*)"|([^",]*)),/y;
@@ -38,13 +56,18 @@ export function parseCsv(buffer: Buffer) {
   const [first, ...lines] = text.trimEnd().split(/\r?\n/);
   const headers = fields(first);
   const required = ["enrollmentNumber", "name", "email", "graduationYear"];
-  if (!required.every(h => headers.includes(h)) || new Set(headers).size !== headers.length ||
-      headers.some(h => ![...required, "department", "status"].includes(h)))
+  if (
+    !required.every((h) => headers.includes(h)) ||
+    new Set(headers).size !== headers.length ||
+    headers.some((h) => ![...required, "department", "status"].includes(h))
+  )
     throw new Error("Use the template headers. Department and status are optional.");
-  if (!lines.length || lines.length > 1000) throw new Error("Provide 1 to 1,000 students per file.");
-  return lines.map(line => {
+  if (!lines.length || lines.length > 1000)
+    throw new Error("Provide 1 to 1,000 students per file.");
+  return lines.map((line) => {
     const values = fields(line);
-    return values.length === headers.length ?
-      student(Object.fromEntries(headers.map((h, i) => [h, values[i]]))) : undefined;
+    return values.length === headers.length
+      ? student(Object.fromEntries(headers.map((h, i) => [h, values[i]])))
+      : undefined;
   });
 }

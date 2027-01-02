@@ -12,27 +12,23 @@ export type Report = {
   issue: { _id: string; description: string; openedAt: string; exchangeId: string };
 };
 
-export function Reviews({
-  rows,
-  refresh,
-}: {
-  rows: (Listing | Report)[];
-  refresh: () => void;
-}) {
+export function Reviews({ rows, refresh }: { rows: (Listing | Report)[]; refresh: () => void }) {
   const [query, setQuery] = useState("");
   const action = useAction();
-  const filtered = rows.filter((r) =>
-    r.title
-      .toLowerCase()
-      .includes(query.toLowerCase()),
-  );
+  const filtered = rows.filter((r) => r.title.toLowerCase().includes(query.toLowerCase()));
   function decide(row: Listing | Report, outcome: string, form: HTMLFormElement) {
     const reason = new FormData(form).get("reason");
     void action.run(async () => {
       if ("issue" in row) {
-        if (outcome === "cancel" && !confirm("Cancel the exchange and hide the listing pending review?"))
+        if (
+          outcome === "cancel" &&
+          !confirm("Cancel the exchange and hide the listing pending review?")
+        )
           return;
-        await api("staff/issues/" + row.issue._id + "/resolve", "PUT", { outcome, resolution: reason });
+        await api("staff/issues/" + row.issue._id + "/resolve", "PUT", {
+          outcome,
+          resolution: reason,
+        });
       } else {
         const path = "listings/" + row._id + "/review";
         await api("staff/" + path, "PUT", {
@@ -70,7 +66,9 @@ export function Reviews({
                 </>
               ) : (
                 <div className="row">
-                  <div className="review-gallery"><Gallery photos={photosOf(row)} title={row.title} /></div>
+                  <div className="review-gallery">
+                    <Gallery photos={photosOf(row)} title={row.title} />
+                  </div>
                   <div className="grow">
                     <p>{row.description}</p>
                     <Condition item={row} />
@@ -84,7 +82,8 @@ export function Reviews({
                 className="stack"
                 onSubmit={(e) => {
                   e.preventDefault();
-                  const outcome = ((e.nativeEvent as SubmitEvent).submitter as HTMLButtonElement)?.value;
+                  const outcome = ((e.nativeEvent as SubmitEvent).submitter as HTMLButtonElement)
+                    ?.value;
                   if (outcome) decide(row, outcome, e.currentTarget);
                 }}
               >

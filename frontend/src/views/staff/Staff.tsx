@@ -17,26 +17,57 @@ const icons: Record<string, string> = {
 };
 
 function Icon({ name }: { name: string }) {
-  return <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-    strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-    <path d={icons[name]} />
-  </svg>;
+  return (
+    <svg
+      width="19"
+      height="19"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d={icons[name]} />
+    </svg>
+  );
 }
 
-function QueueCard({ title, slug, rows, error }: {
-  title: string; slug: string; rows?: { title: string }[]; error: string;
+function QueueCard({
+  title,
+  slug,
+  rows,
+  error,
+}: {
+  title: string;
+  slug: string;
+  rows?: { title: string }[];
+  error: string;
 }) {
-  return <Link className="queue-card" to={"?tab=" + slug}>
-    <span className="queue-title">
-      <Icon name={slug} />{title}
-      {rows && !error && <strong>{rows.length}</strong>}
-      <Icon name="arrow" />
-    </span>
-    {error ? <span>Unable to load queue</span> : !rows ? <span>Loading…</span>
-      : !rows.length ? <span>All caught up</span>
-      : rows.slice(0, 3).map((row, index) =>
-        <span className="queue-entry" key={index}>{row.title}</span>)}
-  </Link>;
+  return (
+    <Link className="queue-card" to={"?tab=" + slug}>
+      <span className="queue-title">
+        <Icon name={slug} />
+        {title}
+        {rows && !error && <strong>{rows.length}</strong>}
+        <Icon name="arrow" />
+      </span>
+      {error ? (
+        <span>Unable to load queue</span>
+      ) : !rows ? (
+        <span>Loading…</span>
+      ) : !rows.length ? (
+        <span>All caught up</span>
+      ) : (
+        rows.slice(0, 3).map((row, index) => (
+          <span className="queue-entry" key={index}>
+            {row.title}
+          </span>
+        ))
+      )}
+    </Link>
+  );
 }
 
 export default function Staff({ profile }: { profile: Profile }) {
@@ -64,7 +95,7 @@ export default function Staff({ profile }: { profile: Profile }) {
       ],
     });
   }
-  const links = groups.flatMap(group => group.links);
+  const links = groups.flatMap((group) => group.links);
   const [params, setParams] = useSearchParams();
   const selected = params.get("tab");
   const [tab, label] = links.find(([slug]) => slug === selected) || links[0];
@@ -72,21 +103,34 @@ export default function Staff({ profile }: { profile: Profile }) {
     <div className="staff-layout">
       <aside className="staff-sidebar">
         <nav aria-label="Staff workspace">
-          {groups.map(group => (
+          {groups.map((group) => (
             <div key={group.title}>
               <h2>{group.title}</h2>
               {group.links.map(([slug, title]) => (
-                <Link className="nav-item" key={slug} to={"?tab=" + slug} aria-current={slug === tab ? "page" : undefined}>
+                <Link
+                  className="nav-item"
+                  key={slug}
+                  to={"?tab=" + slug}
+                  aria-current={slug === tab ? "page" : undefined}
+                >
                   <span className="nav-label">{title}</span>
                 </Link>
               ))}
             </div>
           ))}
         </nav>
-        <select aria-label="Staff section" value={tab} onChange={e => setParams({ tab: e.target.value })}>
-          {groups.map(group => (
+        <select
+          aria-label="Staff section"
+          value={tab}
+          onChange={(e) => setParams({ tab: e.target.value })}
+        >
+          {groups.map((group) => (
             <optgroup key={group.title} label={group.title}>
-              {group.links.map(([slug, title]) => <option key={slug} value={slug}>{title}</option>)}
+              {group.links.map(([slug, title]) => (
+                <option key={slug} value={slug}>
+                  {title}
+                </option>
+              ))}
             </optgroup>
           ))}
         </select>
@@ -99,10 +143,13 @@ export default function Staff({ profile }: { profile: Profile }) {
           </div>
           {tab === "overview" && (
             <Link className="button" to="?tab=operations">
-              <Icon name="operations" />Schedule &amp; check-in
+              <Icon name="operations" />
+              Schedule &amp; check-in
             </Link>
           )}
-          <button className="link" onClick={() => setVersion(n => n + 1)}>Refresh</button>
+          <button className="link" onClick={() => setVersion((n) => n + 1)}>
+            Refresh
+          </button>
         </header>
         <StaffContent key={tab + ":" + version} tab={tab} />
       </section>
@@ -124,8 +171,13 @@ function StaffContent({ tab }: { tab: string }) {
   const queue = tab === "issues" ? report : listing;
   return tab === "overview" ? (
     <div className="queue-grid">
-        <QueueCard title="Listings to review" slug="listings" rows={listing.data} error={listing.error} />
-        <QueueCard title="Open issues" slug="issues" rows={report.data} error={report.error} />
+      <QueueCard
+        title="Listings to review"
+        slug="listings"
+        rows={listing.data}
+        error={listing.error}
+      />
+      <QueueCard title="Open issues" slug="issues" rows={report.data} error={report.error} />
     </div>
   ) : tab === "operations" || tab === "desks" ? (
     <Desks admin={tab === "desks"} />

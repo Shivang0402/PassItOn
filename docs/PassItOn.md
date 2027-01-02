@@ -12,12 +12,12 @@
 
 PassItOn helps students reuse books, stationery, calculators, lab equipment, electronics and hostel essentials. Students list items and request them through a private college marketplace. A campus authority maintains listing quality and facilitates handovers. Students inspect the item in person before paying.
 
-| Decision status | Scope |
-|---|---|
-| Owner direction | Campus community, meaningful authority involvement, protection against communication abuse, no advance online payment. Build a useful backend project for a 2027 portfolio and gain experience beyond MongoDB. |
-| Recommended pilot | One college, verified students, sales and donations, moderator approval of every listing, supervised handovers at a staffed desk, structured actions instead of open chat. |
-| Provisional choices | Exact moderation policy, technology stack, verification method, time limits and staffing. Validate with Shivang and the pilot organizer. |
-| Future options | Exchanges, borrowing, rentals, multiple colleges, automated matching and configurable supervision. These are separate releases. |
+| Decision status     | Scope                                                                                                                                                                                                          |
+| ------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Owner direction     | Campus community, meaningful authority involvement, protection against communication abuse, no advance online payment. Build a useful backend project for a 2027 portfolio and gain experience beyond MongoDB. |
+| Recommended pilot   | One college, verified students, sales and donations, moderator approval of every listing, supervised handovers at a staffed desk, structured actions instead of open chat.                                     |
+| Provisional choices | Exact moderation policy, technology stack, verification method, time limits and staffing. Validate with Shivang and the pilot organizer.                                                                       |
+| Future options      | Exchanges, borrowing, rentals, multiple colleges, automated matching and configurable supervision. These are separate releases.                                                                                |
 
 ### Example transaction
 
@@ -37,15 +37,15 @@ If the calculator fails inspection, the buyer can walk away without paying. A re
 
 The original source review was dated 26 December 2026. GitHub HEAD still matched the reviewed commit on 28 December. This section describes the repository. All later implementation sections describe proposed work.
 
-| Component | Present | Gap |
-|---|---|---|
-| Frontend | Static HTML, CSS, vanilla JS, landing, About, dashboard, auth, account and listing pages | Missing scripts and incomplete initialization block core journeys. No build step. |
-| Authentication | Node.js, CommonJS, Express 5, bcrypt, seven-day bearer JWTs, registration, login and profile edits | Ordinary email accounts, no campus verification or roles. Password reset accepts an email and a new password without ownership proof. |
-| Data | MongoDB, Mongoose 9, User and Item models | Copied names may become stale. No college, request, appointment, audit or dispute models. |
-| Listings | Owner creation and editing, one optional image through Multer, newest-first public list | All statuses and identifying fields are exposed. No dedicated detail or deletion endpoint. |
-| Claims | Non-owner claims an available item. Owner marks it received. Owned and claimed lists exist. | Separate read and save allow competing claims. No acceptance workflow, cancellation, reopening or scheduling. |
-| Administration | README describes administrative features | No implemented admin roles, middleware or dashboard found. |
-| Verification of the baseline | Thirteen application JS files passed syntax checks in the original review | Baseline API, database and browser journeys were unverified. The existing test script is a placeholder. |
+| Component                    | Present                                                                                            | Gap                                                                                                                                   |
+| ---------------------------- | -------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| Frontend                     | Static HTML, CSS, vanilla JS, landing, About, dashboard, auth, account and listing pages           | Missing scripts and incomplete initialization block core journeys. No build step.                                                     |
+| Authentication               | Node.js, CommonJS, Express 5, bcrypt, seven-day bearer JWTs, registration, login and profile edits | Ordinary email accounts, no campus verification or roles. Password reset accepts an email and a new password without ownership proof. |
+| Data                         | MongoDB, Mongoose 9, User and Item models                                                          | Copied names may become stale. No college, request, appointment, audit or dispute models.                                             |
+| Listings                     | Owner creation and editing, one optional image through Multer, newest-first public list            | All statuses and identifying fields are exposed. No dedicated detail or deletion endpoint.                                            |
+| Claims                       | Non-owner claims an available item. Owner marks it received. Owned and claimed lists exist.        | Separate read and save allow competing claims. No acceptance workflow, cancellation, reopening or scheduling.                         |
+| Administration               | README describes administrative features                                                           | No implemented admin roles, middleware or dashboard found.                                                                            |
+| Verification of the baseline | Thirteen application JS files passed syntax checks in the original review                          | Baseline API, database and browser journeys were unverified. The existing test script is a placeholder.                               |
 
 ### Source map
 
@@ -59,16 +59,16 @@ Work from the inner Git root containing README.md, backend/ and frontend/. Check
 
 ### Existing API
 
-| Method | Route | Baseline behavior |
-|---|---|---|
-| POST | `/api/auth/register`, `/api/auth/login` | Returns user and token |
-| POST | `/api/auth/forgot-password` | Unsafe direct reset. Disable before exposure. |
-| GET, PUT | `/api/auth/me` | Read or edit name and email |
-| GET | `/api/items` | Public collection, including claimed and received records |
-| GET | `/api/items/mine`, `/api/items/claimed` | Personal lists |
-| POST | `/api/items` | Create item using multipart field `image` |
-| PUT | `/api/items/:id` | Owner edits or marks claimed item received |
-| PUT | `/api/items/:id/claim` | Direct claim by another student |
+| Method   | Route                                   | Baseline behavior                                         |
+| -------- | --------------------------------------- | --------------------------------------------------------- |
+| POST     | `/api/auth/register`, `/api/auth/login` | Returns user and token                                    |
+| POST     | `/api/auth/forgot-password`             | Unsafe direct reset. Disable before exposure.             |
+| GET, PUT | `/api/auth/me`                          | Read or edit name and email                               |
+| GET      | `/api/items`                            | Public collection, including claimed and received records |
+| GET      | `/api/items/mine`, `/api/items/claimed` | Personal lists                                            |
+| POST     | `/api/items`                            | Create item using multipart field `image`                 |
+| PUT      | `/api/items/:id`                        | Owner edits or marks claimed item received                |
+| PUT      | `/api/items/:id/claim`                  | Direct claim by another student                           |
 
 ### Recovery notes for the next implementation session
 
@@ -83,12 +83,12 @@ Work from the inner Git root containing README.md, backend/ and frontend/. Check
 
 One student may buy and sell using the same account. Privileged roles are assigned per college. Every action requires server-side authorization.
 
-| Role | Responsibilities | Limits |
-|---|---|---|
-| Student | Manage own listings, requests, offers, appointments, confirmations, reviews and reports | No self-request, self-review or access to unrelated private transactions |
-| Moderator | Review submissions, manage assigned desk sessions, verify attendance, document exceptions and resolve assigned cases | Cannot approve own listing, supervise own deal, impersonate a student or decide an appeal against own action |
-| College administrator | Appoint moderators, define locations and hours, handle appeals, review audit history and suspend memberships | Limited to their college. No authority to mark a student's payment confirmed |
-| Platform administrator | Onboard colleges and authorize initial college administrators | Later multi-college role. Exceptional access should be justified and logged |
+| Role                   | Responsibilities                                                                                                     | Limits                                                                                                       |
+| ---------------------- | -------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| Student                | Manage own listings, requests, offers, appointments, confirmations, reviews and reports                              | No self-request, self-review or access to unrelated private transactions                                     |
+| Moderator              | Review submissions, manage assigned desk sessions, verify attendance, document exceptions and resolve assigned cases | Cannot approve own listing, supervise own deal, impersonate a student or decide an appeal against own action |
+| College administrator  | Appoint moderators, define locations and hours, handle appeals, review audit history and suspend memberships         | Limited to their college. No authority to mark a student's payment confirmed                                 |
+| Platform administrator | Onboard colleges and authorize initial college administrators                                                        | Later multi-college role. Exceptional access should be justified and logged                                  |
 
 **Pilot staffing prerequisite.** Identify a willing student council, campus club or welfare committee and an accountable coordinator. Get permission before claiming college endorsement. Publish actual staffed hours, cap appointments and designate a backup moderator. If a desk closes, pause new reservations or offer rescheduling. Do not silently switch to unsupervised meetings.
 
@@ -133,15 +133,15 @@ The seller provides suitable staffed windows. The buyer chooses one. Reserve des
 
 ### 4.6 Handle exceptions and accountability
 
-| Event | Expected response |
-|---|---|
-| Seller or buyer cancels before handover | Record reason, notify the other party and release inventory and slot exactly once |
-| One party fails to attend | Moderator records attendance after the grace period. Allow review before applying restrictions |
-| Item differs materially from listing | Pause the listing, record the reason and require correction or review |
-| Desk unavailable | Offer replacement slots without penalizing either student |
-| Harassment or contact sharing | Block further contact, preserve limited evidence and route to an uninvolved moderator |
-| Dispute or appeal | Create a private ticket with reference, evidence, assignee, timestamps, decision and appeal path |
-| Completed exchange | Permit one review per participant. Reveal after both submit or a defined deadline |
+| Event                                   | Expected response                                                                                |
+| --------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| Seller or buyer cancels before handover | Record reason, notify the other party and release inventory and slot exactly once                |
+| One party fails to attend               | Moderator records attendance after the grace period. Allow review before applying restrictions   |
+| Item differs materially from listing    | Pause the listing, record the reason and require correction or review                            |
+| Desk unavailable                        | Offer replacement slots without penalizing either student                                        |
+| Harassment or contact sharing           | Block further contact, preserve limited evidence and route to an uninvolved moderator            |
+| Dispute or appeal                       | Create a private ticket with reference, evidence, assignee, timestamps, decision and appeal path |
+| Completed exchange                      | Permit one review per participant. Reveal after both submit or a defined deadline                |
 
 Show completed exchanges and verified outcomes before introducing a reliability score. Avoid automatic penalties based on unreviewed complaints. Define evidence retention and deletion with the organizer before the pilot.
 
@@ -149,15 +149,15 @@ Show completed exchanges and verified outcomes before introducing a reliability 
 
 Keep transaction type separate from progress. The existing `available → claimed → received` sequence cannot represent moderation, offers or appointments.
 
-| Record | Typical progression | Other outcomes |
-|---|---|---|
-| Membership | Pending → verified | Expired, suspended, revoked |
-| Listing moderation | Draft → submitted → approved | Changes requested, rejected, paused, withdrawn |
-| Item availability | Available → reserved → transferred | Return to available after a safe release |
-| Request | Pending → negotiating → accepted | Standby, declined, withdrawn, expired, closed |
-| Appointment | Booked → checked in → finished | Cancelled, rescheduled, no-show |
-| Exchange | Reserved → scheduled → inspecting → accepted → payment acknowledged → handed over → completed | Donation skips payment. Cancel, expire or freeze for review according to stage |
-| Case | Open → assigned → under review → resolved | Appealed, reopened, closed |
+| Record             | Typical progression                                                                           | Other outcomes                                                                 |
+| ------------------ | --------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
+| Membership         | Pending → verified                                                                            | Expired, suspended, revoked                                                    |
+| Listing moderation | Draft → submitted → approved                                                                  | Changes requested, rejected, paused, withdrawn                                 |
+| Item availability  | Available → reserved → transferred                                                            | Return to available after a safe release                                       |
+| Request            | Pending → negotiating → accepted                                                              | Standby, declined, withdrawn, expired, closed                                  |
+| Appointment        | Booked → checked in → finished                                                                | Cancelled, rescheduled, no-show                                                |
+| Exchange           | Reserved → scheduled → inspecting → accepted → payment acknowledged → handed over → completed | Donation skips payment. Cancel, expire or freeze for review according to stage |
+| Case               | Open → assigned → under review → resolved                                                     | Appealed, reopened, closed                                                     |
 
 ### Rules the backend must enforce
 
@@ -176,30 +176,30 @@ Keep transaction type separate from progress. The existing `available → claime
 
 Start with one backend application divided into modules and a separate worker process when scheduled tasks are needed. Keep one pilot campus while making college ownership explicit in the data model.
 
-| Layer | Recommendation | Reason |
-|---|---|---|
-| Backend | Node.js and TypeScript. Consider NestJS for a redesigned service or keep Express for incremental migration | Typed boundaries, modular services and authorization |
-| Database | PostgreSQL, SQL migrations, one ORM such as Drizzle or Prisma | Relationships, constraints, transactions and concurrent bookings |
-| Web client | Recover the existing HTML and JS first if useful. React and TypeScript are optional later | Keep the working flow testable during backend changes |
-| Jobs | Start with a durable scheduled task and an event table. Add Redis and BullMQ for retries and queue management when needed | Expiry, reminders, verification delivery and waitlist invitations |
-| Storage | Private S3-compatible object storage with authorized reads | Protect campus images and case evidence |
-| Search | PostgreSQL full-text search and indexed filters | Support useful discovery before adding AI |
-| Quality | Docker Compose, OpenAPI, automated integration tests, Playwright and GitHub Actions | Repeatable setup, documented contracts and browser verification |
+| Layer      | Recommendation                                                                                                            | Reason                                                            |
+| ---------- | ------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
+| Backend    | Node.js and TypeScript. Consider NestJS for a redesigned service or keep Express for incremental migration                | Typed boundaries, modular services and authorization              |
+| Database   | PostgreSQL, SQL migrations, one ORM such as Drizzle or Prisma                                                             | Relationships, constraints, transactions and concurrent bookings  |
+| Web client | Recover the existing HTML and JS first if useful. React and TypeScript are optional later                                 | Keep the working flow testable during backend changes             |
+| Jobs       | Start with a durable scheduled task and an event table. Add Redis and BullMQ for retries and queue management when needed | Expiry, reminders, verification delivery and waitlist invitations |
+| Storage    | Private S3-compatible object storage with authorized reads                                                                | Protect campus images and case evidence                           |
+| Search     | PostgreSQL full-text search and indexed filters                                                                           | Support useful discovery before adding AI                         |
+| Quality    | Docker Compose, OpenAPI, automated integration tests, Playwright and GitHub Actions                                       | Repeatable setup, documented contracts and browser verification   |
 
 Use a supported Node.js version compatible with the chosen dependencies. Keep secrets outside Git, validate configuration at startup and provide a blank example. Limit uploads by size and decoded dimensions, validate actual image data, strip metadata and use generated filenames. Avoid logging tokens, contact details or payment information.
 
 ### Proposed relational model
 
-| Tables | Key relationships and constraints |
-|---|---|
-| colleges, college_domains, policies | College owns allowed domains and policy versions. Preserve the policy version used by an exchange. |
-| users, memberships, verification_challenges | Unique user and college pair, verified status, role and expiry. Scope permissions to membership. |
+| Tables                                                 | Key relationships and constraints                                                                                                      |
+| ------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------- |
+| colleges, college_domains, policies                    | College owns allowed domains and policy versions. Preserve the policy version used by an exchange.                                     |
+| users, memberships, verification_challenges            | Unique user and college pair, verified status, role and expiry. Scope permissions to membership.                                       |
 | listings, listing_versions, photos, moderation_actions | Seller membership, mode, amount in paise, category, condition, approval and availability. Review actions reference a specific version. |
-| requests, offers | Buyer and listing, latest offer version, author and amount. Prevent duplicate active requests. |
-| exchanges, confirmations | Accepted request, snapshot of terms, participants, deadline and stage. One active exchange per listing. |
-| desks, slots, appointments, check_ins | College location, staff, capacity, start and end, participant attendance and one-time pass use. |
-| reports, cases, case_events, reviews | Restricted evidence, decision history, appeal assignment and one review per participant per exchange. |
-| audit_events, outbox_events, notifications | Actor, action, entity, timestamp, reason and delivery state. Restrict audit access and avoid storing secrets. |
+| requests, offers                                       | Buyer and listing, latest offer version, author and amount. Prevent duplicate active requests.                                         |
+| exchanges, confirmations                               | Accepted request, snapshot of terms, participants, deadline and stage. One active exchange per listing.                                |
+| desks, slots, appointments, check_ins                  | College location, staff, capacity, start and end, participant attendance and one-time pass use.                                        |
+| reports, cases, case_events, reviews                   | Restricted evidence, decision history, appeal assignment and one review per participant per exchange.                                  |
+| audit_events, outbox_events, notifications             | Actor, action, entity, timestamp, reason and delivery state. Restrict audit access and avoid storing secrets.                          |
 
 Use foreign keys that prevent cross-college relationships. Store timestamps in UTC and display them in the college's time zone. Index approved listings by college and creation time, active exchanges by deadline and appointments by desk and start time.
 
@@ -207,15 +207,15 @@ Use foreign keys that prevent cross-college relationships. Store timestamps in U
 
 These are design examples for a versioned API. They do not exist at the baseline. Use explicit actions for protected transitions.
 
-| Area | Representative routes under `/api/v2` |
-|---|---|
-| Membership | `POST /memberships/verify`, `GET /me`, `GET /me/exchanges` |
-| Listings | `GET /listings`, `POST /listings`, `GET /listings/:id`, `POST /listings/:id/submit` |
-| Moderation | `GET /moderation/queue`, `POST /listings/:id/reviews` |
-| Requests | `POST /listings/:id/requests`, `POST /requests/:id/offers`, `POST /offers/:id/accept`, `POST /requests/:id/decline` |
-| Scheduling | `GET /desks/:id/slots`, `POST /exchanges/:id/appointments`, `POST /exchanges/:id/cancel` |
-| Desk | `POST /appointments/:id/check-ins`, `POST /exchanges/:id/inspection`, `POST /exchanges/:id/confirmations`, `POST /exchanges/:id/close` |
-| Trust | `POST /cases`, `POST /cases/:id/appeals`, `POST /exchanges/:id/reviews` |
+| Area       | Representative routes under `/api/v2`                                                                                                  |
+| ---------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| Membership | `POST /memberships/verify`, `GET /me`, `GET /me/exchanges`                                                                             |
+| Listings   | `GET /listings`, `POST /listings`, `GET /listings/:id`, `POST /listings/:id/submit`                                                    |
+| Moderation | `GET /moderation/queue`, `POST /listings/:id/reviews`                                                                                  |
+| Requests   | `POST /listings/:id/requests`, `POST /requests/:id/offers`, `POST /offers/:id/accept`, `POST /requests/:id/decline`                    |
+| Scheduling | `GET /desks/:id/slots`, `POST /exchanges/:id/appointments`, `POST /exchanges/:id/cancel`                                               |
+| Desk       | `POST /appointments/:id/check-ins`, `POST /exchanges/:id/inspection`, `POST /exchanges/:id/confirmations`, `POST /exchanges/:id/close` |
+| Trust      | `POST /cases`, `POST /cases/:id/appeals`, `POST /exchanges/:id/reviews`                                                                |
 
 ### Screens to design
 
@@ -237,15 +237,15 @@ Start by determining whether any real students or data depend on the MongoDB ver
 
 ### Build order
 
-| Phase | Deliverable | Exit condition |
-|---|---|---|
-| 0 · Validate | Confirm pilot organizer, supervision policy, scope, stack and migration needs. Inspect current branch. | Decisions recorded and implementation explicitly requested |
+| Phase         | Deliverable                                                                                             | Exit condition                                                                              |
+| ------------- | ------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| 0 · Validate  | Confirm pilot organizer, supervision policy, scope, stack and migration needs. Inspect current branch.  | Decisions recorded and implementation explicitly requested                                  |
 | 1 · Stabilize | Close unsafe authentication paths and restore or replace broken browser journeys. Add regression tests. | Two local test students can sign in, post and discover an item without leaking private data |
-| 2 · Govern | Verified memberships, college isolation, role checks, approval queue and listing detail | Only approved listings appear to verified students of the correct college |
-| 3 · Reserve | Structured requests, numeric offers, atomic acceptance, expiry and standby | Competing accepts produce one reservation. Expiry safely restores availability |
-| 4 · Hand over | Appointment capacity, check-in, inspection, direct settlement acknowledgment, confirmation and record | A sale and donation both complete. Early closure and duplicated confirmations fail safely |
-| 5 · Pilot | Cases, appeals, audit history, reminders, accessible UI, staff guide and operational monitoring | Staff can handle a no-show, disputed handover and reschedule without database edits |
-| 6 · Showcase | Seeded demo, architecture diagram, API docs, CI, measured load tests and a short walkthrough | Another developer can run the demo from a clean checkout and reproduce the reported results |
+| 2 · Govern    | Verified memberships, college isolation, role checks, approval queue and listing detail                 | Only approved listings appear to verified students of the correct college                   |
+| 3 · Reserve   | Structured requests, numeric offers, atomic acceptance, expiry and standby                              | Competing accepts produce one reservation. Expiry safely restores availability              |
+| 4 · Hand over | Appointment capacity, check-in, inspection, direct settlement acknowledgment, confirmation and record   | A sale and donation both complete. Early closure and duplicated confirmations fail safely   |
+| 5 · Pilot     | Cases, appeals, audit history, reminders, accessible UI, staff guide and operational monitoring         | Staff can handle a no-show, disputed handover and reschedule without database edits         |
+| 6 · Showcase  | Seeded demo, architecture diagram, API docs, CI, measured load tests and a short walkthrough            | Another developer can run the demo from a clean checkout and reproduce the reported results |
 
 ### Minimum acceptance suite
 

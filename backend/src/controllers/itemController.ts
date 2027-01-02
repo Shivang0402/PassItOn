@@ -8,9 +8,7 @@ export const createItem: Handler = async (req, res) => {
   try {
     const { title, description, price } = req.body ?? {};
     if (!isText(title) || !isText(description) || !validPrice(price)) {
-      return res
-        .status(400)
-        .json({ message: "Title, description, and price are required." });
+      return res.status(400).json({ message: "Title, description, and price are required." });
     }
 
     const details = productDetails(req.body, req.files);
@@ -42,9 +40,7 @@ export const updateItem: Handler = async (req, res) => {
       return res.status(404).json({ message: "Item not found." });
     }
     if (!item.owner.equals(id)) {
-      return res
-        .status(403)
-        .json({ message: "You can only edit your own items." });
+      return res.status(403).json({ message: "You can only edit your own items." });
     }
 
     const changes = readChanges(req.body ?? {});
@@ -54,17 +50,16 @@ export const updateItem: Handler = async (req, res) => {
     const existing = item.imageUrls ?? (item.imageUrl ? [item.imageUrl] : []);
     const details = productDetails(req.body ?? {}, req.files, existing);
     if (typeof details === "string") return res.status(400).json({ message: details });
-    if (req.body?.revision !== undefined && String(item.revision ?? 0) !== String(req.body.revision))
+    if (
+      req.body?.revision !== undefined &&
+      String(item.revision ?? 0) !== String(req.body.revision)
+    )
       return res.status(409).json({ message: "This listing changed. Reopen it before editing." });
     Object.assign(changes, details);
     if (!Object.keys(changes).length || (changes.status && Object.keys(details).length)) {
-      return res
-        .status(400)
-        .json({ message: "Provide listing changes or a status update." });
+      return res.status(400).json({ message: "Provide listing changes or a status update." });
     }
-    // Check the status again in the write in case someone just reserved the item.
-    const requiredStatus =
-      changes.status === "received" ? "claimed" : "available";
+    const requiredStatus = changes.status === "received" ? "claimed" : "available";
     const updated = await Item.findOneAndUpdate(
       {
         collegeId,
@@ -88,8 +83,7 @@ export const updateItem: Handler = async (req, res) => {
           },
       { returnDocument: "after", runValidators: true },
     );
-    if (!updated)
-      return res.status(409).json({ message: "Listing status changed." });
+    if (!updated) return res.status(409).json({ message: "Listing status changed." });
     if (changes.imageUrls) {
       for (const url of existing) {
         if (!changes.imageUrls.includes(url)) void removePhoto(url);

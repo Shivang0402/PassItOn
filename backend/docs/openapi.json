@@ -20,9 +20,7 @@
       "get": {
         "operationId": "listNotifications",
         "summary": "List up to 15 personal notifications, newest first",
-        "tags": [
-          "Notifications"
-        ],
+        "tags": ["Notifications"],
         "parameters": [
           {
             "name": "before",
@@ -37,9 +35,7 @@
             "in": "query",
             "schema": {
               "type": "string",
-              "enum": [
-                "1"
-              ]
+              "enum": ["1"]
             }
           }
         ],
@@ -105,9 +101,7 @@
       "get": {
         "operationId": "countNotifications",
         "summary": "Count unread notifications",
-        "tags": [
-          "Notifications"
-        ],
+        "tags": ["Notifications"],
         "parameters": [],
         "responses": {
           "200": {
@@ -135,9 +129,7 @@
       "put": {
         "operationId": "readNotifications",
         "summary": "Mark one notification or the whole inbox as read",
-        "tags": [
-          "Notifications"
-        ],
+        "tags": ["Notifications"],
         "parameters": [
           {
             "$ref": "#/components/parameters/WriteHeader"
@@ -188,7 +180,9 @@
               "schema": {
                 "type": "object",
                 "required": ["account"],
-                "properties": { "account": { "type": "string", "enum": ["maya", "arjun", "moderator", "admin"] } }
+                "properties": {
+                  "account": { "type": "string", "enum": ["maya", "arjun", "moderator", "admin"] }
+                }
               }
             }
           }
@@ -203,16 +197,12 @@
     },
     "/auth/code": {
       "post": {
-        "tags": [
-          "Account"
-        ],
+        "tags": ["Account"],
         "operationId": "sendCode",
         "summary": "Request an email code",
         "description": "Public. One-minute cooldown. Up to ten requests per address and sixty per IP per hour.",
         "security": [],
-        "parameters": [
-          { "$ref": "#/components/parameters/WriteHeader" }
-        ],
+        "parameters": [{ "$ref": "#/components/parameters/WriteHeader" }],
         "requestBody": {
           "required": true,
           "content": {
@@ -228,9 +218,7 @@
                     "example": "student@example.org"
                   }
                 },
-                "required": [
-                  "email"
-                ]
+                "required": ["email"]
               }
             }
           }
@@ -258,16 +246,12 @@
     },
     "/auth/verify": {
       "post": {
-        "tags": [
-          "Account"
-        ],
+        "tags": ["Account"],
         "operationId": "verifyCode",
         "summary": "Verify the six-digit code",
         "description": "Public. Codes expire after five minutes or five attempts. Sets the passiton cookie. If onboarding is true, complete enrollment within 15 minutes. Otherwise the session lasts seven days.",
         "security": [],
-        "parameters": [
-          { "$ref": "#/components/parameters/WriteHeader" }
-        ],
+        "parameters": [{ "$ref": "#/components/parameters/WriteHeader" }],
         "requestBody": {
           "required": true,
           "content": {
@@ -288,10 +272,7 @@
                     "example": "012345"
                   }
                 },
-                "required": [
-                  "email",
-                  "code"
-                ]
+                "required": ["email", "code"]
               }
             }
           }
@@ -323,9 +304,7 @@
     },
     "/auth/profile": {
       "post": {
-        "tags": [
-          "Account"
-        ],
+        "tags": ["Account"],
         "operationId": "enroll",
         "summary": "Complete enrollment",
         "description": "Enrollment cookie only. Link one active roster record using the OTP identity. Returns a marketplace session on success.",
@@ -348,9 +327,7 @@
                     "pattern": "^[a-zA-Z0-9][a-zA-Z0-9./_-]*$"
                   }
                 },
-                "required": [
-                  "enrollmentNumber"
-                ]
+                "required": ["enrollmentNumber"]
               },
               "example": {
                 "enrollmentNumber": "00123001"
@@ -399,9 +376,7 @@
     },
     "/staff/records": {
       "get": {
-        "tags": [
-          "Staff"
-        ],
+        "tags": ["Staff"],
         "operationId": "records",
         "summary": "Search student records (25 per page)",
         "description": "College administrators only. Scope comes from the authenticated account.",
@@ -442,9 +417,7 @@
         }
       },
       "post": {
-        "tags": [
-          "Staff"
-        ],
+        "tags": ["Staff"],
         "operationId": "addStudent",
         "summary": "Add an unlinked student",
         "description": "College administrators only. Scope comes from the authenticated account.",
@@ -482,19 +455,10 @@
                   },
                   "status": {
                     "type": "string",
-                    "enum": [
-                      "active",
-                      "inactive",
-                      "graduated"
-                    ]
+                    "enum": ["active", "inactive", "graduated"]
                   }
                 },
-                "required": [
-                  "name",
-                  "email",
-                  "enrollmentNumber",
-                  "graduationYear"
-                ]
+                "required": ["name", "email", "enrollmentNumber", "graduationYear"]
               }
             }
           }
@@ -503,9 +467,7 @@
     },
     "/staff/records/{id}": {
       "put": {
-        "tags": [
-          "Staff"
-        ],
+        "tags": ["Staff"],
         "operationId": "editStudent",
         "summary": "Edit a record using its current updatedAt timestamp",
         "description": "College administrators only. Scope comes from the authenticated account.",
@@ -551,23 +513,13 @@
                   },
                   "status": {
                     "type": "string",
-                    "enum": [
-                      "active",
-                      "inactive",
-                      "graduated"
-                    ]
+                    "enum": ["active", "inactive", "graduated"]
                   },
                   "updatedAt": {
                     "type": "string"
                   }
                 },
-                "required": [
-                  "name",
-                  "email",
-                  "enrollmentNumber",
-                  "graduationYear",
-                  "updatedAt"
-                ]
+                "required": ["name", "email", "enrollmentNumber", "graduationYear", "updatedAt"]
               }
             }
           }
@@ -576,9 +528,7 @@
     },
     "/staff/records/events": {
       "get": {
-        "tags": [
-          "Staff"
-        ],
+        "tags": ["Staff"],
         "operationId": "rosterEvents",
         "summary": "List import results and edits (20 per page)",
         "description": "College administrators only. Scope comes from the authenticated account.",
@@ -600,9 +550,7 @@
     },
     "/staff/records/preview": {
       "post": {
-        "tags": [
-          "Staff"
-        ],
+        "tags": ["Staff"],
         "operationId": "previewCsv",
         "summary": "Validate a CSV and return rows and a preview token",
         "description": "College administrators only. Scope comes from the authenticated account.",
@@ -628,9 +576,7 @@
                     "format": "binary"
                   }
                 },
-                "required": [
-                  "file"
-                ]
+                "required": ["file"]
               }
             }
           }
@@ -639,9 +585,7 @@
     },
     "/staff/records/import": {
       "post": {
-        "tags": [
-          "Staff"
-        ],
+        "tags": ["Staff"],
         "operationId": "importCsv",
         "summary": "Commit the same CSV with its preview token",
         "description": "College administrators only. Scope comes from the authenticated account.",
@@ -670,10 +614,7 @@
                     "type": "string"
                   }
                 },
-                "required": [
-                  "file",
-                  "token"
-                ]
+                "required": ["file", "token"]
               }
             }
           }
@@ -682,16 +623,12 @@
     },
     "/auth/logout": {
       "post": {
-        "tags": [
-          "Account"
-        ],
+        "tags": ["Account"],
         "operationId": "logout",
         "summary": "Sign out",
         "description": "Clears the cookie, even if the session has expired.",
         "security": [],
-        "parameters": [
-          { "$ref": "#/components/parameters/WriteHeader" }
-        ],
+        "parameters": [{ "$ref": "#/components/parameters/WriteHeader" }],
         "responses": {
           "200": {
             "description": "Success",
@@ -718,9 +655,7 @@
     },
     "/auth/me": {
       "get": {
-        "tags": [
-          "Account"
-        ],
+        "tags": ["Account"],
         "operationId": "profile",
         "summary": "Read your profile",
         "description": "Active verified users.",
@@ -738,15 +673,11 @@
         }
       },
       "put": {
-        "tags": [
-          "Account"
-        ],
+        "tags": ["Account"],
         "operationId": "rename",
         "summary": "Edit display name",
         "description": "Signed-in users. Only the name field is accepted.",
-        "parameters": [
-          { "$ref": "#/components/parameters/WriteHeader" }
-        ],
+        "parameters": [{ "$ref": "#/components/parameters/WriteHeader" }],
         "requestBody": {
           "required": true,
           "content": {
@@ -760,9 +691,7 @@
                     "maxLength": 100
                   }
                 },
-                "required": [
-                  "name"
-                ],
+                "required": ["name"],
                 "additionalProperties": false
               }
             }
@@ -785,9 +714,7 @@
     },
     "/staff/members/{id}/role": {
       "put": {
-        "tags": [
-          "Staff"
-        ],
+        "tags": ["Staff"],
         "operationId": "changeRole",
         "summary": "Appoint or remove a moderator",
         "description": "College admin only. Cannot modify yourself or another admin. Promotion requires verified membership.",
@@ -813,15 +740,10 @@
                 "properties": {
                   "role": {
                     "type": "string",
-                    "enum": [
-                      "student",
-                      "moderator"
-                    ]
+                    "enum": ["student", "moderator"]
                   }
                 },
-                "required": [
-                  "role"
-                ],
+                "required": ["role"],
                 "additionalProperties": false
               }
             }
@@ -842,11 +764,7 @@
                     },
                     "role": {
                       "type": "string",
-                      "enum": [
-                        "student",
-                        "moderator",
-                        "admin"
-                      ]
+                      "enum": ["student", "moderator", "admin"]
                     }
                   }
                 }
@@ -862,9 +780,7 @@
     },
     "/staff/listings/pending": {
       "get": {
-        "tags": [
-          "Staff"
-        ],
+        "tags": ["Staff"],
         "operationId": "pendingListings",
         "summary": "List pending listings",
         "description": "Verified moderator or admin. Excludes your own submissions.",
@@ -900,9 +816,7 @@
     },
     "/staff/listings/{id}/review": {
       "put": {
-        "tags": [
-          "Staff"
-        ],
+        "tags": ["Staff"],
         "operationId": "reviewListing",
         "summary": "Approve or reject a listing",
         "description": "Verified moderator or admin. Use the listing revision. Rejection requires a reason. Owners cannot review their own listings.",
@@ -942,11 +856,7 @@
                     },
                     "moderationStatus": {
                       "type": "string",
-                      "enum": [
-                        "pending",
-                        "approved",
-                        "rejected"
-                      ]
+                      "enum": ["pending", "approved", "rejected"]
                     },
                     "revision": {
                       "type": "integer",
@@ -966,9 +876,7 @@
     },
     "/staff/{kind}/{id}/history": {
       "get": {
-        "tags": [
-          "Staff"
-        ],
+        "tags": ["Staff"],
         "operationId": "reviewHistory",
         "summary": "Read moderation history",
         "description": "College admin only. Use members or listings and the corresponding document ID.",
@@ -979,10 +887,7 @@
             "required": true,
             "schema": {
               "type": "string",
-              "enum": [
-                "members",
-                "listings"
-              ]
+              "enum": ["members", "listings"]
             }
           },
           {
@@ -1041,9 +946,7 @@
     },
     "/staff/issues": {
       "get": {
-        "tags": [
-          "Staff"
-        ],
+        "tags": ["Staff"],
         "operationId": "openIssues",
         "summary": "List open issues",
         "description": "Verified moderator or admin. Excludes exchanges you participate in. Treat report text as private.",
@@ -1125,9 +1028,7 @@
     },
     "/staff/issues/{id}/resolve": {
       "put": {
-        "tags": [
-          "Staff"
-        ],
+        "tags": ["Staff"],
         "operationId": "resolveIssue",
         "summary": "Record an issue decision",
         "description": "Verified moderator or admin. Use issue._id. Only independent staff can resolve. Resume restores the previous step. Cancellation is only allowed before acceptance of inspection and requires listing reapproval.",
@@ -1153,10 +1054,7 @@
                 "properties": {
                   "outcome": {
                     "type": "string",
-                    "enum": [
-                      "resume",
-                      "cancel"
-                    ]
+                    "enum": ["resume", "cancel"]
                   },
                   "resolution": {
                     "type": "string",
@@ -1164,10 +1062,7 @@
                     "maxLength": 500
                   }
                 },
-                "required": [
-                  "outcome",
-                  "resolution"
-                ]
+                "required": ["outcome", "resolution"]
               }
             }
           }
@@ -1200,9 +1095,7 @@
     },
     "/items": {
       "get": {
-        "tags": [
-          "Marketplace"
-        ],
+        "tags": ["Marketplace"],
         "operationId": "browse",
         "summary": "Browse approved listings",
         "description": "Available items in your college. Searches item titles and descriptions as literal text. Up to 24 results.",
@@ -1245,15 +1138,11 @@
         }
       },
       "post": {
-        "tags": [
-          "Marketplace"
-        ],
+        "tags": ["Marketplace"],
         "operationId": "createItem",
         "summary": "Submit a listing",
         "description": "Price is in INR with up to two decimal places. Zero means donation. Use multipart for up to six photos. A moderator must approve publication.",
-        "parameters": [
-          { "$ref": "#/components/parameters/WriteHeader" }
-        ],
+        "parameters": [{ "$ref": "#/components/parameters/WriteHeader" }],
         "requestBody": {
           "required": true,
           "content": {
@@ -1269,11 +1158,7 @@
                     "multipleOf": 0.01
                   }
                 },
-                "required": [
-                  "title",
-                  "description",
-                  "price"
-                ]
+                "required": ["title", "description", "price"]
               },
               "example": {
                 "title": "Physics textbook",
@@ -1292,7 +1177,10 @@
                     "minimum": 0,
                     "multipleOf": 0.01
                   },
-                  "condition": { "type": "string", "enum": ["New", "Like new", "Good", "Fair", "Poor"] },
+                  "condition": {
+                    "type": "string",
+                    "enum": ["New", "Like new", "Good", "Fair", "Poor"]
+                  },
                   "defects": { "type": "string", "maxLength": 500 },
                   "imageOrder": {
                     "type": "string",
@@ -1305,11 +1193,7 @@
                     "description": "Repeat the image field for each JPEG, PNG or GIF up to 5 MiB."
                   }
                 },
-                "required": [
-                  "title",
-                  "description",
-                  "price"
-                ]
+                "required": ["title", "description", "price"]
               }
             }
           }
@@ -1331,9 +1215,7 @@
     },
     "/items/mine": {
       "get": {
-        "tags": [
-          "Marketplace"
-        ],
+        "tags": ["Marketplace"],
         "operationId": "myListings",
         "summary": "List your submissions",
         "description": "Active owners may view their history. Includes rejection reasons.",
@@ -1356,9 +1238,7 @@
     },
     "/items/catalog": {
       "get": {
-        "tags": [
-          "Marketplace"
-        ],
+        "tags": ["Marketplace"],
         "operationId": "catalog",
         "summary": "Search and sort available campus listings",
         "description": "Searches item titles and descriptions. Returns up to 24 results per page. Counts cover all matches before price filtering.",
@@ -1385,11 +1265,7 @@
             "in": "query",
             "schema": {
               "type": "string",
-              "enum": [
-                "newest",
-                "low",
-                "high"
-              ]
+              "enum": ["newest", "low", "high"]
             }
           },
           {
@@ -1397,11 +1273,7 @@
             "in": "query",
             "schema": {
               "type": "string",
-              "enum": [
-                "all",
-                "free",
-                "paid"
-              ]
+              "enum": ["all", "free", "paid"]
             }
           }
         ],
@@ -1466,9 +1338,7 @@
     },
     "/items/claimed": {
       "get": {
-        "tags": [
-          "Marketplace"
-        ],
+        "tags": ["Marketplace"],
         "operationId": "claimed",
         "summary": "List items you reserved",
         "description": "Includes your current and completed claims.",
@@ -1491,9 +1361,7 @@
     },
     "/items/requests": {
       "get": {
-        "tags": [
-          "Marketplace"
-        ],
+        "tags": ["Marketplace"],
         "operationId": "requests",
         "summary": "Read your requests and offers",
         "description": "Up to 25 listings. Sellers see all requests for their listings. Buyers see their own. An accepted request _id becomes the exchange ID.",
@@ -1544,9 +1412,7 @@
     },
     "/items/{id}": {
       "get": {
-        "tags": [
-          "Marketplace"
-        ],
+        "tags": ["Marketplace"],
         "operationId": "listing",
         "summary": "Get an available listing",
         "description": "Only approved listings in your college. Use the returned revision when submitting a request.",
@@ -1578,9 +1444,7 @@
         }
       },
       "put": {
-        "tags": [
-          "Marketplace"
-        ],
+        "tags": ["Marketplace"],
         "operationId": "editListing",
         "summary": "Edit your listing",
         "description": "Send at least one change. Edits increment revision and return the listing to review. Reserved items are locked. The received status is only for legacy claims without reservations.",
@@ -1613,9 +1477,7 @@
                   },
                   "status": {
                     "type": "string",
-                    "enum": [
-                      "received"
-                    ]
+                    "enum": ["received"]
                   }
                 }
               },
@@ -1636,11 +1498,12 @@
                   },
                   "status": {
                     "type": "string",
-                    "enum": [
-                      "received"
-                    ]
+                    "enum": ["received"]
                   },
-                  "condition": { "type": "string", "enum": ["New", "Like new", "Good", "Fair", "Poor"] },
+                  "condition": {
+                    "type": "string",
+                    "enum": ["New", "Like new", "Good", "Fair", "Poor"]
+                  },
                   "defects": { "type": "string", "maxLength": 500 },
                   "imageOrder": {
                     "type": "string",
@@ -1676,9 +1539,7 @@
     },
     "/items/{id}/requests": {
       "post": {
-        "tags": [
-          "Marketplace"
-        ],
+        "tags": ["Marketplace"],
         "operationId": "makeRequest",
         "summary": "Request an item",
         "description": "Use the current revision. Omit amount for asking price or donations. One request per buyer per revision. Sellers cannot request their own items.",
@@ -1712,9 +1573,7 @@
                     "multipleOf": 0.01
                   }
                 },
-                "required": [
-                  "revision"
-                ]
+                "required": ["revision"]
               },
               "example": {
                 "revision": 0,
@@ -1756,9 +1615,7 @@
     },
     "/items/{id}/requests/{requestId}": {
       "put": {
-        "tags": [
-          "Marketplace"
-        ],
+        "tags": ["Marketplace"],
         "operationId": "respond",
         "summary": "Respond to an offer or cancel a reservation",
         "description": "Use the latest offer version. Only the recipient may accept or counter. No bargaining on donations. Seller declines, buyer withdraws. Either may cancel before a booked slot starts or the scheduling deadline expires. Acceptance puts competing requests on standby.",
@@ -1796,9 +1653,7 @@
                     "properties": {
                       "action": {
                         "type": "string",
-                        "enum": [
-                          "counter"
-                        ]
+                        "enum": ["counter"]
                       },
                       "version": {
                         "type": "integer",
@@ -1811,23 +1666,14 @@
                         "multipleOf": 0.01
                       }
                     },
-                    "required": [
-                      "action",
-                      "version",
-                      "amount"
-                    ]
+                    "required": ["action", "version", "amount"]
                   },
                   {
                     "type": "object",
                     "properties": {
                       "action": {
                         "type": "string",
-                        "enum": [
-                          "accept",
-                          "withdraw",
-                          "decline",
-                          "cancel"
-                        ]
+                        "enum": ["accept", "withdraw", "decline", "cancel"]
                       },
                       "version": {
                         "type": "integer",
@@ -1835,10 +1681,7 @@
                         "maximum": 5
                       }
                     },
-                    "required": [
-                      "action",
-                      "version"
-                    ]
+                    "required": ["action", "version"]
                   }
                 ]
               },
@@ -1888,9 +1731,7 @@
     },
     "/items/{id}/claim": {
       "put": {
-        "tags": [
-          "Marketplace"
-        ],
+        "tags": ["Marketplace"],
         "operationId": "legacyClaim",
         "summary": "Retired direct claim",
         "description": "Always returns 410 for a verified member with a valid item ID. Use requests instead.",
@@ -1918,9 +1759,7 @@
     },
     "/desks": {
       "get": {
-        "tags": [
-          "Desks"
-        ],
+        "tags": ["Desks"],
         "operationId": "desks",
         "summary": "List handover desks",
         "description": "Operating hours use the desk time zone.",
@@ -1941,15 +1780,11 @@
         }
       },
       "post": {
-        "tags": [
-          "Desks"
-        ],
+        "tags": ["Desks"],
         "operationId": "createDesk",
         "summary": "Create a handover desk",
         "description": "College admin only. Weekdays run Monday (1) to Sunday (7). Choose a unique name and 24-hour local opening and closing times.",
-        "parameters": [
-          { "$ref": "#/components/parameters/WriteHeader" }
-        ],
+        "parameters": [{ "$ref": "#/components/parameters/WriteHeader" }],
         "requestBody": {
           "required": true,
           "content": {
@@ -1991,24 +1826,12 @@
                     "default": "Asia/Kolkata"
                   }
                 },
-                "required": [
-                  "name",
-                  "location",
-                  "weekdays",
-                  "opensAt",
-                  "closesAt"
-                ]
+                "required": ["name", "location", "weekdays", "opensAt", "closesAt"]
               },
               "example": {
                 "name": "Library",
                 "location": "Main lobby",
-                "weekdays": [
-                  1,
-                  2,
-                  3,
-                  4,
-                  5
-                ],
+                "weekdays": [1, 2, 3, 4, 5],
                 "opensAt": "09:00",
                 "closesAt": "17:00",
                 "timeZone": "Asia/Kolkata"
@@ -2034,9 +1857,7 @@
     },
     "/desks/{id}/slots": {
       "get": {
-        "tags": [
-          "Desks"
-        ],
+        "tags": ["Desks"],
         "operationId": "slots",
         "summary": "List upcoming desk slots",
         "description": "Remaining capacity is advisory until booking succeeds.",
@@ -2071,9 +1892,7 @@
         }
       },
       "post": {
-        "tags": [
-          "Desks"
-        ],
+        "tags": ["Desks"],
         "operationId": "publishSlot",
         "summary": "Publish a staffed slot",
         "description": "College admin only. Use future UTC times at whole minutes, ending in Z. Must fit a single local business day without overlap.",
@@ -2111,11 +1930,7 @@
                     "maximum": 100
                   }
                 },
-                "required": [
-                  "startsAt",
-                  "endsAt",
-                  "capacity"
-                ]
+                "required": ["startsAt", "endsAt", "capacity"]
               },
               "example": {
                 "startsAt": "2030-01-07T04:00:00Z",
@@ -2144,9 +1959,7 @@
     },
     "/desks/{id}/appointments": {
       "get": {
-        "tags": [
-          "Desks"
-        ],
+        "tags": ["Desks"],
         "operationId": "deskSchedule",
         "summary": "Read the staffed schedule",
         "description": "Verified moderator or admin. Next 24 hours and unresolved earlier appointments. Your own transactions are excluded.",
@@ -2199,9 +2012,7 @@
     },
     "/exchanges/{id}/appointments": {
       "get": {
-        "tags": [
-          "Exchanges"
-        ],
+        "tags": ["Exchanges"],
         "operationId": "schedule",
         "summary": "View booking and seller availability",
         "description": "Buyer or seller. Use the accepted request ID. A null appointment means no slot is booked.",
@@ -2281,9 +2092,7 @@
         }
       },
       "post": {
-        "tags": [
-          "Exchanges"
-        ],
+        "tags": ["Exchanges"],
         "operationId": "book",
         "summary": "Book or move an appointment",
         "description": "Buyer only. Select a proposed slot. Include previousId with the current appointment _id to move a booking before it starts. A failed move preserves the original seat.",
@@ -2318,9 +2127,7 @@
                     "example": "65f0123456789abcdef01234"
                   }
                 },
-                "required": [
-                  "slotId"
-                ]
+                "required": ["slotId"]
               },
               "example": {
                 "slotId": "65f0123456789abcdef01234"
@@ -2355,9 +2162,7 @@
     },
     "/exchanges/{id}/availability": {
       "put": {
-        "tags": [
-          "Exchanges"
-        ],
+        "tags": ["Exchanges"],
         "operationId": "proposeSlots",
         "summary": "Replace proposed slots",
         "description": "Seller only. Choose future slots in the same college. An existing booking is preserved.",
@@ -2393,9 +2198,7 @@
                     "uniqueItems": true
                   }
                 },
-                "required": [
-                  "slotIds"
-                ]
+                "required": ["slotIds"]
               }
             }
           }
@@ -2433,9 +2236,7 @@
     },
     "/exchanges/{id}/issues": {
       "post": {
-        "tags": [
-          "Exchanges"
-        ],
+        "tags": ["Exchanges"],
         "operationId": "report",
         "summary": "Report a problem and freeze an exchange",
         "description": "Buyer or seller. Stops expiry, cancellation, scheduling and handover. Do not include credentials or financial details.",
@@ -2465,9 +2266,7 @@
                     "maxLength": 1000
                   }
                 },
-                "required": [
-                  "description"
-                ]
+                "required": ["description"]
               }
             }
           }
@@ -2503,9 +2302,7 @@
         }
       },
       "get": {
-        "tags": [
-          "Exchanges"
-        ],
+        "tags": ["Exchanges"],
         "operationId": "issues",
         "summary": "Read exchange issue history",
         "description": "Participants see decisions. Only the reporter sees the original description here.",
@@ -2542,9 +2339,7 @@
     },
     "/appointments/{id}": {
       "get": {
-        "tags": [
-          "Handover"
-        ],
+        "tags": ["Handover"],
         "operationId": "summary",
         "summary": "View handover progress or receipt",
         "description": "Use the appointment ID. Participants and local staff can read active progress. Only the participants can read a completed record.",
@@ -2578,9 +2373,7 @@
     },
     "/appointments/{id}/pass": {
       "post": {
-        "tags": [
-          "Handover"
-        ],
+        "tags": ["Handover"],
         "operationId": "pass",
         "summary": "Get your one-time check-in pass",
         "description": "Participants only during the slot. Expires after five minutes or at slot end. Reissuing replaces the previous code.",
@@ -2607,10 +2400,7 @@
                   "properties": {
                     "side": {
                       "type": "string",
-                      "enum": [
-                        "buyer",
-                        "seller"
-                      ]
+                      "enum": ["buyer", "seller"]
                     },
                     "code": { "type": "string" },
                     "expiresAt": {
@@ -2632,9 +2422,7 @@
     },
     "/appointments/{id}/check-ins": {
       "post": {
-        "tags": [
-          "Handover"
-        ],
+        "tags": ["Handover"],
         "operationId": "checkIn",
         "summary": "Check in a participant",
         "description": "Verified moderator or admin. You cannot supervise your own transaction. Provide either their code or an audited manual reason after confirming identity in person.",
@@ -2662,30 +2450,21 @@
                     "properties": {
                       "side": {
                         "type": "string",
-                        "enum": [
-                          "buyer",
-                          "seller"
-                        ]
+                        "enum": ["buyer", "seller"]
                       },
                       "code": {
                         "type": "string",
                         "pattern": "^[a-fA-F0-9]{32}$"
                       }
                     },
-                    "required": [
-                      "side",
-                      "code"
-                    ]
+                    "required": ["side", "code"]
                   },
                   {
                     "type": "object",
                     "properties": {
                       "side": {
                         "type": "string",
-                        "enum": [
-                          "buyer",
-                          "seller"
-                        ]
+                        "enum": ["buyer", "seller"]
                       },
                       "manualReason": {
                         "type": "string",
@@ -2693,10 +2472,7 @@
                         "maxLength": 300
                       }
                     },
-                    "required": [
-                      "side",
-                      "manualReason"
-                    ]
+                    "required": ["side", "manualReason"]
                   }
                 ]
               }
@@ -2713,10 +2489,7 @@
                   "properties": {
                     "side": {
                       "type": "string",
-                      "enum": [
-                        "buyer",
-                        "seller"
-                      ]
+                      "enum": ["buyer", "seller"]
                     },
                     "checkedInAt": {
                       "type": "string",
@@ -2736,9 +2509,7 @@
     },
     "/appointments/{id}/inspection": {
       "post": {
-        "tags": [
-          "Handover"
-        ],
+        "tags": ["Handover"],
         "operationId": "inspect",
         "summary": "Accept or decline inspection",
         "description": "Buyer only after both check-ins. A decline requires a reason and hides the item pending correction.",
@@ -2766,23 +2537,17 @@
                     "properties": {
                       "accepted": {
                         "type": "boolean",
-                        "enum": [
-                          true
-                        ]
+                        "enum": [true]
                       }
                     },
-                    "required": [
-                      "accepted"
-                    ]
+                    "required": ["accepted"]
                   },
                   {
                     "type": "object",
                     "properties": {
                       "accepted": {
                         "type": "boolean",
-                        "enum": [
-                          false
-                        ]
+                        "enum": [false]
                       },
                       "reason": {
                         "type": "string",
@@ -2790,10 +2555,7 @@
                         "maxLength": 300
                       }
                     },
-                    "required": [
-                      "accepted",
-                      "reason"
-                    ]
+                    "required": ["accepted", "reason"]
                   }
                 ]
               },
@@ -2826,9 +2588,7 @@
     },
     "/appointments/{id}/payment": {
       "post": {
-        "tags": [
-          "Handover"
-        ],
+        "tags": ["Handover"],
         "operationId": "payment",
         "summary": "Acknowledge offline payment",
         "description": "Seller only, after inspection. Confirm actual receipt independently. No payment gateway. Skip this step for donations.",
@@ -2855,9 +2615,7 @@
                   "properties": {
                     "next": {
                       "type": "string",
-                      "enum": [
-                        "possession"
-                      ]
+                      "enum": ["possession"]
                     }
                   }
                 }
@@ -2873,9 +2631,7 @@
     },
     "/appointments/{id}/possession": {
       "post": {
-        "tags": [
-          "Handover"
-        ],
+        "tags": ["Handover"],
         "operationId": "possession",
         "summary": "Confirm possession",
         "description": "Buyer only after taking the item. Sales require seller payment acknowledgment.",
@@ -2902,9 +2658,7 @@
                   "properties": {
                     "next": {
                       "type": "string",
-                      "enum": [
-                        "close"
-                      ]
+                      "enum": ["close"]
                     }
                   }
                 }
@@ -2920,9 +2674,7 @@
     },
     "/appointments/{id}/close": {
       "post": {
-        "tags": [
-          "Handover"
-        ],
+        "tags": ["Handover"],
         "operationId": "close",
         "summary": "Complete a handover",
         "description": "Verified moderator or admin. You cannot supervise your own transaction. Requires all preceding acknowledgments. Returns a private record reference.",
@@ -2970,9 +2722,7 @@
     },
     "/appointments/{id}/no-show": {
       "post": {
-        "tags": [
-          "Handover"
-        ],
+        "tags": ["Handover"],
         "operationId": "noShow",
         "summary": "Record incomplete attendance",
         "description": "Verified moderator or admin. You cannot supervise your own transaction. Only after the slot ends with at least one participant absent. Releases the item.",
@@ -3012,9 +2762,7 @@
     },
     "/staff": {
       "get": {
-        "tags": [
-          "Staff"
-        ],
+        "tags": ["Staff"],
         "operationId": "directory",
         "summary": "List college staff",
         "description": "Verified moderator or admin. Returns verified moderators and administrators.",
@@ -3036,11 +2784,7 @@
                       "name": { "type": "string" },
                       "role": {
                         "type": "string",
-                        "enum": [
-                          "student",
-                          "moderator",
-                          "admin"
-                        ]
+                        "enum": ["student", "moderator", "admin"]
                       }
                     }
                   }
@@ -3070,9 +2814,7 @@
         "required": true,
         "schema": {
           "type": "string",
-          "enum": [
-            "1"
-          ],
+          "enum": ["1"],
           "default": "1"
         }
       }
@@ -3204,20 +2946,11 @@
           "college": { "type": "string" },
           "role": {
             "type": "string",
-            "enum": [
-              "student",
-              "moderator",
-              "admin"
-            ]
+            "enum": ["student", "moderator", "admin"]
           },
           "verificationStatus": {
             "type": "string",
-            "enum": [
-              "unverified",
-              "review",
-              "verified",
-              "rejected"
-            ]
+            "enum": ["unverified", "review", "verified", "rejected"]
           },
           "verificationReason": { "type": "string" }
         }
@@ -3254,20 +2987,11 @@
           "imageUrl": { "type": "string" },
           "status": {
             "type": "string",
-            "enum": [
-              "available",
-              "claimed",
-              "frozen",
-              "received"
-            ]
+            "enum": ["available", "claimed", "frozen", "received"]
           },
           "moderationStatus": {
             "type": "string",
-            "enum": [
-              "pending",
-              "approved",
-              "rejected"
-            ]
+            "enum": ["pending", "approved", "rejected"]
           },
           "revision": {
             "type": "integer",
@@ -3390,28 +3114,21 @@
             "properties": {
               "action": {
                 "type": "string",
-                "enum": [
-                  "approve"
-                ]
+                "enum": ["approve"]
               },
               "revision": {
                 "type": "integer",
                 "minimum": 0
               }
             },
-            "required": [
-              "action",
-              "revision"
-            ]
+            "required": ["action", "revision"]
           },
           {
             "type": "object",
             "properties": {
               "action": {
                 "type": "string",
-                "enum": [
-                  "reject"
-                ]
+                "enum": ["reject"]
               },
               "revision": {
                 "type": "integer",
@@ -3423,11 +3140,7 @@
                 "maxLength": 500
               }
             },
-            "required": [
-              "action",
-              "revision",
-              "reason"
-            ]
+            "required": ["action", "revision", "reason"]
           }
         ],
         "example": {
@@ -3631,10 +3344,7 @@
           "description": { "type": "string" },
           "outcome": {
             "type": "string",
-            "enum": [
-              "resume",
-              "cancel"
-            ]
+            "enum": ["resume", "cancel"]
           },
           "resolution": { "type": "string" },
           "resolvedAt": {

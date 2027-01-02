@@ -10,15 +10,24 @@ export function enrollment(value: unknown) {
 
 export function eligible(record: { status: string; graduationYear: number }) {
   const grace = Number(process.env.GRADUATION_GRACE_YEARS ?? 0);
-  return record.status === "active" && Number.isSafeInteger(grace) && grace >= 0 &&
-    record.graduationYear + grace >= new Date().getUTCFullYear();
+  return (
+    record.status === "active" &&
+    Number.isSafeInteger(grace) &&
+    grace >= 0 &&
+    record.graduationYear + grace >= new Date().getUTCFullYear()
+  );
 }
 
 export async function canAccess(user: HydratedDocument<InferSchemaType<typeof User.schema>>) {
-  if (!user.collegeId || !user.isEmailVerified || user.verificationStatus !== "verified") return false;
-  // Independently provisioned staff have no student membership.
-  if ((user.role === "admin" || user.role === "moderator") && user.verificationMethod !== "roster") return true;
-  const row = await StudentRecord.findOne({ userId: user._id, collegeId: user.collegeId,
-    email: user.email, enrollmentNumber: user.enrollmentNumber }).lean();
-  return !!row && eligible(row) && !!await College.exists({ _id: user.collegeId, active: true });
+  if (!user.collegeId || !user.isEmailVerified || user.verificationStatus !== "verified")
+    return false;
+  if ((user.role === "admin" || user.role === "moderator") && user.verificationMethod !== "roster")
+    return true;
+  const row = await StudentRecord.findOne({
+    userId: user._id,
+    collegeId: user.collegeId,
+    email: user.email,
+    enrollmentNumber: user.enrollmentNumber,
+  }).lean();
+  return !!row && eligible(row) && !!(await College.exists({ _id: user.collegeId, active: true }));
 }

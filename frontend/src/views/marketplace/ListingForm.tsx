@@ -11,7 +11,7 @@ export function ListingForm({ item, done, cancel }: Props) {
   const [title, setTitle] = useState(item?.title || "");
   const [amount, setAmount] = useState(item?.price?.toString() || "");
   const [free, setFree] = useState(item?.price === 0);
-  const [photos, setPhotos] = useState<Photo[]>(() => photosOf(item).map(url => ({ url })));
+  const [photos, setPhotos] = useState<Photo[]>(() => photosOf(item).map((url) => ({ url })));
   const [condition, setCondition] = useState(item?.condition || "");
   const { run, busy, error } = useAction();
 
@@ -19,7 +19,7 @@ export function ListingForm({ item, done, cancel }: Props) {
     const data = new FormData(form);
     if (item) data.set("revision", String(item.revision ?? 0));
     for (const photo of photos) if (photo.file) data.append("image", photo.file);
-    data.set("imageOrder", JSON.stringify(photos.map(photo => photo.file ? null : photo.url)));
+    data.set("imageOrder", JSON.stringify(photos.map((photo) => (photo.file ? null : photo.url))));
     if (free) data.set("price", "0");
     if (
       item &&
@@ -64,19 +64,38 @@ export function ListingForm({ item, done, cancel }: Props) {
               placeholder="Condition, edition and anything the buyer should know"
             />
           </label>
-          <label>Condition
-            <select name="condition" required value={condition} onChange={e => setCondition(e.target.value)}>
+          <label>
+            Condition
+            <select
+              name="condition"
+              required
+              value={condition}
+              onChange={(e) => setCondition(e.target.value)}
+            >
               <option value="">Select condition</option>
-              {["New", "Like new", "Good", "Fair", "Poor"].map(value => <option key={value}>{value}</option>)}
+              {["New", "Like new", "Good", "Fair", "Poor"].map((value) => (
+                <option key={value}>{value}</option>
+              ))}
             </select>
           </label>
-          <label>Wear and defects
-            <textarea name="defects" maxLength={500} rows={2} defaultValue={item?.defects}
-              placeholder="Describe any damage, missing parts or marks, or say none known." />
+          <label>
+            Wear and defects
+            <textarea
+              name="defects"
+              maxLength={500}
+              rows={2}
+              defaultValue={item?.defects}
+              placeholder="Describe any damage, missing parts or marks, or say none known."
+            />
           </label>
           <div className="tabs">
             {["Sell", "Donate"].map((label, i) => (
-              <button type="button" key={label} aria-pressed={free === !!i} onClick={() => setFree(!!i)}>
+              <button
+                type="button"
+                key={label}
+                aria-pressed={free === !!i}
+                onClick={() => setFree(!!i)}
+              >
                 {label}
               </button>
             ))}
@@ -108,8 +127,15 @@ export function ListingForm({ item, done, cancel }: Props) {
         </form>
         <aside className="stack preview">
           <h3>Live preview</h3>
-          {photos.length ? <Gallery key={photos[0].url} photos={photos.map(p => p.url)} title={title || "Listing preview"} />
-            : <div className="empty">Your photos will appear here</div>}
+          {photos.length ? (
+            <Gallery
+              key={photos[0].url}
+              photos={photos.map((p) => p.url)}
+              title={title || "Listing preview"}
+            />
+          ) : (
+            <div className="empty">Your photos will appear here</div>
+          )}
           {condition && <small>{condition}</small>}
           <h2>{title || "Your item title"}</h2>
           <strong className="money">

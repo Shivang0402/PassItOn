@@ -7,10 +7,17 @@ export default defineConfig({
   server: {
     open: "/index.html",
     proxy: Object.fromEntries(
-      ["/student-records.csv", "/api", "/docs", "/openapi.json", "/uploads", "/assets", "/css", "/js", "/index.html"].map((path) => [
-        path,
-        backend,
-      ]),
+      [
+        "/student-records.csv",
+        "/api",
+        "/docs",
+        "/openapi.json",
+        "/uploads",
+        "/assets",
+        "/css",
+        "/js",
+        "/index.html",
+      ].map((path) => [path, backend]),
     ),
   },
   plugins: [
@@ -32,4 +39,3 @@ export default defineConfig({
     },
   ],
 });
-

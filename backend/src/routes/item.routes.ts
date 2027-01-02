@@ -25,6 +25,8 @@ router.post("/", upload, itemController.createItem);
 router.put("/:id", upload, itemController.updateItem);
 router.post("/:id/requests", requests.create);
 router.put("/:id/requests/:requestId", requests.respond);
-router.put("/:id/claim", (_req, res) => res.status(410).json({ message: "Submit a request instead." }));
+router.put("/:id/claim", (_req, res) =>
+  res.status(410).json({ message: "Submit a request instead." }),
+);
 
 export default router;

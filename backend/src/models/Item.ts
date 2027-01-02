@@ -8,28 +8,50 @@ const RequestSchema = new mongoose.Schema({
   buyer: { type: mongoose.Schema.Types.ObjectId, required: true },
   buyerName: { type: String, required: true },
   revision: { type: Number, required: true },
-  state: { type: String, enum: ["open", "accepted", "withdrawn", "declined", "expired", "cancelled", "completed", "no-show", "rejected"], default: "open" },
-  offers: [new mongoose.Schema({
-    author: { type: mongoose.Schema.Types.ObjectId, required: true },
-    amount: { type: Number, required: true, min: 0 },
-    at: { type: Date, default: Date.now },
-  }, { _id: false })],
+  state: {
+    type: String,
+    enum: [
+      "open",
+      "accepted",
+      "withdrawn",
+      "declined",
+      "expired",
+      "cancelled",
+      "completed",
+      "no-show",
+      "rejected",
+    ],
+    default: "open",
+  },
+  offers: [
+    new mongoose.Schema(
+      {
+        author: { type: mongoose.Schema.Types.ObjectId, required: true },
+        amount: { type: Number, required: true, min: 0 },
+        at: { type: Date, default: Date.now },
+      },
+      { _id: false },
+    ),
+  ],
   acceptedAt: Date,
   endedAt: Date,
 });
 
 const pass = new mongoose.Schema({ digest: String, expiresAt: Date }, { _id: false });
-const handover = new mongoose.Schema({
-  buyerPass: pass,
-  sellerPass: pass,
-  buyerAt: Date,
-  sellerAt: Date,
-  inspectedAt: Date,
-  paidAt: Date,
-  receivedAt: Date,
-  closedAt: Date,
-  closedBy: mongoose.Schema.Types.ObjectId,
-}, { _id: false });
+const handover = new mongoose.Schema(
+  {
+    buyerPass: pass,
+    sellerPass: pass,
+    buyerAt: Date,
+    sellerAt: Date,
+    inspectedAt: Date,
+    paidAt: Date,
+    receivedAt: Date,
+    closedAt: Date,
+    closedBy: mongoose.Schema.Types.ObjectId,
+  },
+  { _id: false },
+);
 
 const issue = new mongoose.Schema({
   exchangeId: { type: mongoose.Schema.Types.ObjectId, required: true },
@@ -62,7 +84,11 @@ const ItemSchema = new mongoose.Schema(
       required: true,
     },
     ownerName: { type: String, required: true },
-    moderationStatus: { type: String, enum: ["pending", "approved", "rejected"], default: "pending" },
+    moderationStatus: {
+      type: String,
+      enum: ["pending", "approved", "rejected"],
+      default: "pending",
+    },
     revision: { type: Number, default: 0 },
     rejectionReason: { type: String, default: "" },
     reviewedBy: { type: mongoose.Schema.Types.ObjectId, ref: "User", select: false },
@@ -99,10 +125,13 @@ ItemSchema.index({ collegeId: 1, "requests.buyer": 1 });
 ItemSchema.index({ collegeId: 1, "appointment._id": 1 });
 ItemSchema.index({ collegeId: 1, "issues.exchangeId": 1 });
 
-// One document per reserved listing, one exclusive seat per appointment.
-ItemSchema.index({ "appointment.slotId": 1, "appointment.seat": 1 }, {
-  unique: true, partialFilterExpression: { "appointment.slotId": { $exists: true } },
-});
+ItemSchema.index(
+  { "appointment.slotId": 1, "appointment.seat": 1 },
+  {
+    unique: true,
+    partialFilterExpression: { "appointment.slotId": { $exists: true } },
+  },
+);
 ItemSchema.index({ collegeId: 1, reservationId: 1 });
 
 export type ItemRecord = InferSchemaType<typeof ItemSchema>;

@@ -180,7 +180,8 @@ export function Publish({ desk }: { desk: Desk }) {
           e.preventDefault();
           const f = new FormData(e.currentTarget);
           void action.run(async () => {
-            const instant = (name: string) => new Date(f.get("day") + "T" + f.get(name)).toISOString();
+            const instant = (name: string) =>
+              new Date(f.get("day") + "T" + f.get(name)).toISOString();
             await api("desks/" + desk._id + "/slots", "POST", {
               startsAt: instant("start"),
               endsAt: instant("end"),
@@ -219,8 +220,12 @@ export function Publish({ desk }: { desk: Desk }) {
       ) : (
         data.map((slot) => (
           <p className="line slot-summary" key={slot._id}>
-            <span>{time(slot.startsAt)} – {time(slot.endsAt)}</span>
-            <strong>{slot.remaining} of {slot.capacity} left</strong>
+            <span>
+              {time(slot.startsAt)} – {time(slot.endsAt)}
+            </span>
+            <strong>
+              {slot.remaining} of {slot.capacity} left
+            </strong>
           </p>
         ))
       )}

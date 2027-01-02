@@ -21,15 +21,12 @@ export const requestCode: Handler = async (req, res) => {
   const email = address(req.body?.email);
   if (!email) return res.status(400).json({ message: "Enter a valid email." });
   if (!(await allowed("ip:" + req.ip, 60)) || !(await allowed(email, 10))) {
-    return res
-      .status(429)
-      .json({ message: "Too many requests. Try again next hour." });
+    return res.status(429).json({ message: "Too many requests. Try again next hour." });
   }
   const code = String(randomInt(1000000)).padStart(6, "0");
   const hash = digest(email, code);
   const now = Date.now();
   try {
-    // The unique email key also serializes concurrent requests during cooldown.
     await Otp.updateOne(
       { _id: email, sentAt: { $lte: new Date(now - 60000) } },
       {
@@ -42,17 +39,13 @@ export const requestCode: Handler = async (req, res) => {
     );
   } catch (err) {
     if ((err as { code?: number }).code !== 11000) throw err;
-    return res
-      .status(429)
-      .json({ message: "Wait one minute before requesting another code." });
+    return res.status(429).json({ message: "Wait one minute before requesting another code." });
   }
   try {
     await sendCode(email, code);
   } catch {
     await Otp.deleteOne({ _id: email, digest: hash });
-    return res
-      .status(503)
-      .json({ message: "Could not send email. Please try again later." });
+    return res.status(503).json({ message: "Could not send email. Please try again later." });
   }
   return res.json({ ok: true });
 };
@@ -61,9 +54,7 @@ export const verify: Handler = async (req, res) => {
   const email = address(req.body?.email);
   const code = req.body?.code;
   if (!email || typeof code !== "string" || !/^\d{6}$/.test(code)) {
-    return res
-      .status(400)
-      .json({ message: "Enter your email and six-digit code." });
+    return res.status(400).json({ message: "Enter your email and six-digit code." });
   }
   if (!(await allowed("verify:" + req.ip, 120)))
     return res.status(429).json({ message: "Try again next hour." });
@@ -75,13 +66,9 @@ export const verify: Handler = async (req, res) => {
     },
     { $inc: { attempts: -1 } },
   );
-  // Only one concurrent verification can consume the digest. Keep sentAt for cooldown.
   if (
     !row ||
-    !timingSafeEqual(
-      Buffer.from(row.digest),
-      Buffer.from(digest(email, code)),
-    ) ||
+    !timingSafeEqual(Buffer.from(row.digest), Buffer.from(digest(email, code))) ||
     !(
       await Otp.updateOne(
         {
@@ -94,12 +81,9 @@ export const verify: Handler = async (req, res) => {
       )
     ).modifiedCount
   ) {
-    return res
-      .status(400)
-      .json({
-        message:
-          "Invalid or expired code. Request a new one after five attempts.",
-      });
+    return res.status(400).json({
+      message: "Invalid or expired code. Request a new one after five attempts.",
+    });
   }
   const user = await User.findOne({ email });
   if (
@@ -109,8 +93,7 @@ export const verify: Handler = async (req, res) => {
     user.verificationMethod !== "roster"
   )
     await linkVerifiedStudent(user.id, true);
-  if (user && await canAccess(user)) return session(res, user.id);
-  // Activation cannot relink an existing roster account or provision staff.
+  if (user && (await canAccess(user))) return session(res, user.id);
   if (user && (user.verificationMethod === "roster" || user.role !== "student")) {
     return res.status(403).json({
       message: "Your account does not have active access. Contact your college registrar.",
@@ -123,15 +106,19 @@ export const logout: Handler = (_req, res) => {
   res.clearCookie("passiton", cookie).json({ ok: true });
 };
 
-
 export const demoLogin: Handler = async (req, res) => {
-  const account = demoAccounts.find(entry => entry.key === (req.body?.account ?? req.body?.student));
+  const account = demoAccounts.find(
+    (entry) => entry.key === (req.body?.account ?? req.body?.student),
+  );
   if (!account) return res.status(400).json({ message: "Choose a demo account." });
   if (!(await allowed("demo:" + req.ip, 120)))
     return res.status(429).json({ message: "Too many demo logins. Try again later." });
   const user = await User.findOne({
-    _id: account.id, collegeId: demoCollege, role: account.role,
-    email: account.key + "@demo.invalid", verificationMethod: "roster",
+    _id: account.id,
+    collegeId: demoCollege,
+    role: account.role,
+    email: account.key + "@demo.invalid",
+    verificationMethod: "roster",
   });
   if (!user || !(await canAccess(user)))
     return res.status(403).json({ message: "This demo is unavailable." });

@@ -1,7 +1,5 @@
 export const price = (n: number) =>
-  n === 0
-    ? "Free"
-    : "₹" + n.toLocaleString("en-IN", { maximumFractionDigits: 2 });
+  n === 0 ? "Free" : "₹" + n.toLocaleString("en-IN", { maximumFractionDigits: 2 });
 export const time = (value: string) =>
   new Date(value).toLocaleString("en-IN", {
     day: "numeric",
@@ -11,7 +9,11 @@ export const time = (value: string) =>
   });
 
 export function Status({ value }: { value: string }) {
-  return <span className={"badge " + value.toLowerCase().replaceAll(" ", "-")}>{value.replaceAll("-", " ")}</span>;
+  return (
+    <span className={"badge " + value.toLowerCase().replaceAll(" ", "-")}>
+      {value.replaceAll("-", " ")}
+    </span>
+  );
 }
 
 export function Buffering({ screen = false }: { screen?: boolean }) {
@@ -31,13 +33,7 @@ export function Buffering({ screen = false }: { screen?: boolean }) {
   );
 }
 
-export function Loading({
-  error,
-  retry,
-}: {
-  error: string;
-  retry: () => void;
-}) {
+export function Loading({ error, retry }: { error: string; retry: () => void }) {
   return error ? (
     <div className="stack loading-error">
       <p role="alert">{error}</p>
@@ -49,7 +45,12 @@ export function Loading({
 }
 
 export function PageHeading({ title, children }: { title: string; children?: React.ReactNode }) {
-  return <header className="page-heading"><h1>{title}</h1>{children}</header>;
+  return (
+    <header className="page-heading">
+      <h1>{title}</h1>
+      {children}
+    </header>
+  );
 }
 
 export function Empty({ children }: { children: React.ReactNode }) {

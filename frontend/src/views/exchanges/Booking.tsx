@@ -26,8 +26,8 @@ function Times({ desk, seller, schedule }: { desk: Desk; seller: boolean; schedu
           />
           <span>
             {time(s.startsAt)} –{" "}
-            {new Date(s.endsAt).toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit" })} ·{" "}
-            {s.remaining ? s.remaining + " left" : "Full"}
+            {new Date(s.endsAt).toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit" })}{" "}
+            · {s.remaining ? s.remaining + " left" : "Full"}
           </span>
         </label>
       ))}

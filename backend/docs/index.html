@@ -1,109 +1,181 @@
 <!doctype html>
 <html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>PassItOn | API reference</title>
-<style>
-body {margin:0;background:#f6f8fb;color:#162642;font:16px/1.55 system-ui,sans-serif}
-main {max-width:1000px;margin:auto;padding:2rem 5%}
-h1 {letter-spacing:-.04em;margin:0} h2 {margin-top:2rem}
-a, strong {color:#106454} a {margin-right:1em}
-input,details {box-sizing:border-box;width:100%;border:1px solid #d4deea;background:white;border-radius:8px;padding:.85rem;margin:.3rem 0}
-input {font:inherit} summary {cursor:pointer;overflow-wrap:anywhere}
-summary span {display:block;color:#57647a;font-size:.92rem}
-summary strong {display:inline-block;min-width:3.8em}
-pre {padding:1em;background:#edf3f6;overflow:auto}
-</style>
-</head>
-<body>
-<main>
-<h1>PassItOn API</h1>
-<p><a href="/openapi.json">OpenAPI JSON</a><a href="/docs?swagger=1">Swagger UI</a><a href="/docs">Read-only reference</a></p>
-<p id="status" role="status">Loading the API reference...</p>
-<div id="reference"></div>
-</main>
-<div id="swagger"></div>
-<script>
-const statusLine = document.getElementById("status");
-const reference = document.getElementById("reference");
-function add(parent, tag, text) {
-  const element = document.createElement(tag);
-  element.textContent = text;
-  parent.append(element);
-  return element;
-}
-function render(spec) {
-  statusLine.textContent = spec.info.description;
-  const search = add(reference, "input", "");
-  search.type = "search";
-  search.placeholder = "Filter by method, path or action";
-  search.setAttribute("aria-label", search.placeholder);
-  const sections = new Map();
-  function resolve(value) {
-    if (!value?.$ref) return value;
-    return value.$ref.split("/").slice(1).reduce((obj, key) => obj[key], spec);
-  }
-  function show(parent, label, value) {
-    add(parent, "strong", label);
-    add(parent, "pre", JSON.stringify(value, (_, v) => resolve(v), 2));
-  }
-  for (const [path, methods] of Object.entries(spec.paths)) {
-    for (const [method, op] of Object.entries(methods)) {
-      const tag = op.tags[0];
-      if (!sections.has(tag)) {
-        const section = add(reference, "section", "");
-        add(section, "h2", tag);
-        sections.set(tag, section);
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>PassItOn | API reference</title>
+    <style>
+      body {
+        margin: 0;
+        background: #f6f8fb;
+        color: #162642;
+        font:
+          16px/1.55 system-ui,
+          sans-serif;
       }
-      const row = add(sections.get(tag), "details", "");
-      const heading = add(row, "summary", "");
-      add(heading, "strong", method.toUpperCase());
-      add(heading, "code", spec.servers[0].url + path);
-      add(heading, "span", op.summary);
-      add(row, "p", op.description);
-      if (op.parameters) show(row, "Parameters", op.parameters);
-      for (const [format, body] of Object.entries(op.requestBody?.content || {})) {
-        if (body.example) show(row, "Example", body.example);
-        show(row, format, body.schema);
+      main {
+        max-width: 1000px;
+        margin: auto;
+        padding: 2rem 5%;
       }
-      for (const [code, result] of Object.entries(op.responses)) {
-        const response = resolve(result);
-        const label = code + " - " + response.description;
-        if (Number(code) < 300) show(row, label, response.content["application/json"].schema);
-        else add(row, "div", label);
+      h1 {
+        letter-spacing: -0.04em;
+        margin: 0;
       }
-    }
-  }
-  search.oninput = () => {
-    for (const section of sections.values()) {
-      for (const row of section.querySelectorAll("details")) {
-        row.hidden = !row.querySelector("summary").textContent.toLowerCase().includes(search.value.toLowerCase());
+      h2 {
+        margin-top: 2rem;
       }
-      section.hidden = !section.querySelector("details:not([hidden])");
-    }
-  };
-}
-async function start() {
-  const spec = await fetch("/openapi.json").then(r => r.json());
-  if (!new URLSearchParams(location.search).has("swagger")) return render(spec);
-  const bundle = document.createElement("script");
-  bundle.src = "/docs/assets/swagger-ui-bundle.js";
-  bundle.onerror = () => {
-    render(spec);
-    statusLine.textContent = "Swagger UI is optional. Run npm --prefix backend/docs install from the repository root and refresh. The read-only reference is available below.";
-  };
-  bundle.onload = () => {
-    const css = document.createElement("link");
-    css.rel = "stylesheet";
-    css.href = "/docs/assets/swagger-ui.css";
-    document.head.append(css);
-    statusLine.textContent = "Try it out uses your current session and can change data or send real emails.";
-    SwaggerUIBundle({spec, dom_id:"#swagger", validatorUrl:null, deepLinking:true, docExpansion:"list"});
-  };
-  document.head.append(bundle);
-}
-start().catch(() => { statusLine.textContent = "Unable to load the reference. Check /openapi.json."; });
-</script>
-</body>
+      a,
+      strong {
+        color: #106454;
+      }
+      a {
+        margin-right: 1em;
+      }
+      input,
+      details {
+        box-sizing: border-box;
+        width: 100%;
+        border: 1px solid #d4deea;
+        background: white;
+        border-radius: 8px;
+        padding: 0.85rem;
+        margin: 0.3rem 0;
+      }
+      input {
+        font: inherit;
+      }
+      summary {
+        cursor: pointer;
+        overflow-wrap: anywhere;
+      }
+      summary span {
+        display: block;
+        color: #57647a;
+        font-size: 0.92rem;
+      }
+      summary strong {
+        display: inline-block;
+        min-width: 3.8em;
+      }
+      pre {
+        padding: 1em;
+        background: #edf3f6;
+        overflow: auto;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>PassItOn API</h1>
+      <p>
+        <a href="/openapi.json">OpenAPI JSON</a><a href="/docs?swagger=1">Swagger UI</a
+        ><a href="/docs">Read-only reference</a>
+      </p>
+      <p id="status" role="status">Loading the API reference...</p>
+      <div id="reference"></div>
+    </main>
+    <div id="swagger"></div>
+    <script>
+      const statusLine = document.getElementById("status");
+      const reference = document.getElementById("reference");
+      function add(parent, tag, text) {
+        const element = document.createElement(tag);
+        element.textContent = text;
+        parent.append(element);
+        return element;
+      }
+      function render(spec) {
+        statusLine.textContent = spec.info.description;
+        const search = add(reference, "input", "");
+        search.type = "search";
+        search.placeholder = "Filter by method, path or action";
+        search.setAttribute("aria-label", search.placeholder);
+        const sections = new Map();
+        function resolve(value) {
+          if (!value?.$ref) return value;
+          return value.$ref
+            .split("/")
+            .slice(1)
+            .reduce((obj, key) => obj[key], spec);
+        }
+        function show(parent, label, value) {
+          add(parent, "strong", label);
+          add(
+            parent,
+            "pre",
+            JSON.stringify(value, (_, v) => resolve(v), 2),
+          );
+        }
+        for (const [path, methods] of Object.entries(spec.paths)) {
+          for (const [method, op] of Object.entries(methods)) {
+            const tag = op.tags[0];
+            if (!sections.has(tag)) {
+              const section = add(reference, "section", "");
+              add(section, "h2", tag);
+              sections.set(tag, section);
+            }
+            const row = add(sections.get(tag), "details", "");
+            const heading = add(row, "summary", "");
+            add(heading, "strong", method.toUpperCase());
+            add(heading, "code", spec.servers[0].url + path);
+            add(heading, "span", op.summary);
+            add(row, "p", op.description);
+            if (op.parameters) show(row, "Parameters", op.parameters);
+            for (const [format, body] of Object.entries(op.requestBody?.content || {})) {
+              if (body.example) show(row, "Example", body.example);
+              show(row, format, body.schema);
+            }
+            for (const [code, result] of Object.entries(op.responses)) {
+              const response = resolve(result);
+              const label = code + " - " + response.description;
+              if (Number(code) < 300) show(row, label, response.content["application/json"].schema);
+              else add(row, "div", label);
+            }
+          }
+        }
+        search.oninput = () => {
+          for (const section of sections.values()) {
+            for (const row of section.querySelectorAll("details")) {
+              row.hidden = !row
+                .querySelector("summary")
+                .textContent.toLowerCase()
+                .includes(search.value.toLowerCase());
+            }
+            section.hidden = !section.querySelector("details:not([hidden])");
+          }
+        };
+      }
+      async function start() {
+        const spec = await fetch("/openapi.json").then((r) => r.json());
+        if (!new URLSearchParams(location.search).has("swagger")) return render(spec);
+        const bundle = document.createElement("script");
+        bundle.src = "/docs/assets/swagger-ui-bundle.js";
+        bundle.onerror = () => {
+          render(spec);
+          statusLine.textContent =
+            "Swagger UI is optional. Run npm --prefix backend/docs install from the repository root and refresh. The read-only reference is available below.";
+        };
+        bundle.onload = () => {
+          const css = document.createElement("link");
+          css.rel = "stylesheet";
+          css.href = "/docs/assets/swagger-ui.css";
+          document.head.append(css);
+          statusLine.textContent =
+            "Try it out uses your current session and can change data or send real emails.";
+          SwaggerUIBundle({
+            spec,
+            dom_id: "#swagger",
+            validatorUrl: null,
+            deepLinking: true,
+            docExpansion: "list",
+          });
+        };
+        document.head.append(bundle);
+      }
+      start().catch(() => {
+        statusLine.textContent = "Unable to load the reference. Check /openapi.json.";
+      });
+    </script>
+  </body>
 </html>

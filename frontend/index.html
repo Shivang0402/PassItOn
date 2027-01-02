@@ -7,8 +7,9 @@
 
     <link rel="icon" href="/assets/mark.svg" />
     <style>
-      /* Available before the app bundle arrives. */
-      body { margin: 0; }
+      body {
+        margin: 0;
+      }
       .buffer {
         display: grid;
         place-content: center;
@@ -22,13 +23,24 @@
         min-height: 100dvh;
         background: #fafaf7;
       }
-      .buffer:not(.buffer-screen) { animation: reveal-buffer 300ms step-end; }
-      @keyframes reveal-buffer { from { visibility: hidden; } to { visibility: visible; } }
+      .buffer:not(.buffer-screen) {
+        animation: reveal-buffer 300ms step-end;
+      }
+      @keyframes reveal-buffer {
+        from {
+          visibility: hidden;
+        }
+        to {
+          visibility: visible;
+        }
+      }
       .buffer-logo {
         display: flex;
         align-items: center;
         gap: 9px;
-        font: 700 24px/1.2 "Segoe UI", sans-serif;
+        font:
+          700 24px/1.2 "Segoe UI",
+          sans-serif;
         letter-spacing: -0.055em;
         color: #145c47;
       }
@@ -45,7 +57,9 @@
         border-radius: 8px;
         overflow: hidden;
       }
-      .buffer-screen .buffer-track { width: 144px; }
+      .buffer-screen .buffer-track {
+        width: 144px;
+      }
       .buffer-track::after {
         content: "";
         display: block;
@@ -56,10 +70,16 @@
         transform: translateX(75%);
       }
       @media (prefers-reduced-motion: no-preference) {
-        .buffer-track::after { animation: pass-along 850ms ease-in-out infinite alternate; }
+        .buffer-track::after {
+          animation: pass-along 850ms ease-in-out infinite alternate;
+        }
         @keyframes pass-along {
-          from { transform: translateX(0); }
-          to { transform: translateX(150%); }
+          from {
+            transform: translateX(0);
+          }
+          to {
+            transform: translateX(150%);
+          }
         }
       }
     </style>

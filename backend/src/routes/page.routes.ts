@@ -8,7 +8,10 @@ import { buildPath, staticPath, uploadPath } from "../config/paths.ts";
 
 const pages = express.Router();
 pages.use("/ui", express.static(path.join(buildPath, "ui")));
-pages.get(/^\/pages\/(login|register|dashboard|account|list-item|my-listings|requests|exchanges|staff|about|privacy)\.html$/, renderPage);
+pages.get(
+  /^\/pages\/(login|register|dashboard|account|list-item|my-listings|requests|exchanges|staff|about|privacy)\.html$/,
+  renderPage,
+);
 pages.use(express.static(staticPath));
 pages.use("/uploads", auth, authorizeImage, serveCloudPhoto, express.static(uploadPath));
 pages.get(/^(?!\/(?:api|uploads|ui|assets|css|js)(?:\/|$)).*/, (req, res, next) => {

@@ -17,7 +17,9 @@ function InformationPage({ privacy = false }: { privacy?: boolean }) {
   return (
     <>
       <PublicHeader showSignIn />
-      <main className="wrap workspace"><Information privacy={privacy} signedIn={false} /></main>
+      <main className="wrap workspace">
+        <Information privacy={privacy} signedIn={false} />
+      </main>
     </>
   );
 }
@@ -36,18 +38,36 @@ function Member() {
   return (
     <StudentLayout profile={profile}>
       <Suspense fallback={<Buffering />}>
-        <Routes key={["/dashboard.html", "/staff.html", "/requests.html", "/exchanges.html"].includes(pathname) ? pathname : pathname + search}>
+        <Routes
+          key={
+            ["/dashboard.html", "/staff.html", "/requests.html", "/exchanges.html"].includes(
+              pathname,
+            )
+              ? pathname
+              : pathname + search
+          }
+        >
           <Route path="about.html" element={<Information privacy={false} signedIn />} />
           <Route path="privacy.html" element={<Information privacy signedIn />} />
           <Route path="dashboard.html" element={<Dashboard profile={profile} />} />
           <Route path="requests.html" element={<Requests />} />
           <Route path="exchanges.html" element={<Requests exchanges />} />
-          <Route path="staff.html" element={
-            profile.role === "student" ? <p>Staff access required.</p> : <Staff profile={profile} />
-          } />
-          {["account", "list-item", "my-listings"].map(slug => (
-            <Route key={slug} path={slug + ".html"}
-              element={<Account page={slug} profile={profile} onProfile={refresh} />} />
+          <Route
+            path="staff.html"
+            element={
+              profile.role === "student" ? (
+                <p>Staff access required.</p>
+              ) : (
+                <Staff profile={profile} />
+              )
+            }
+          />
+          {["account", "list-item", "my-listings"].map((slug) => (
+            <Route
+              key={slug}
+              path={slug + ".html"}
+              element={<Account page={slug} profile={profile} onProfile={refresh} />}
+            />
           ))}
         </Routes>
       </Suspense>
@@ -58,7 +78,8 @@ function Member() {
 function Pages() {
   const { pathname, search, state } = useLocation();
   const params = new URLSearchParams(search);
-  const scrollKey = pathname === "/dashboard.html" ? [params.get("item"), params.get("page")].join("/") : search;
+  const scrollKey =
+    pathname === "/dashboard.html" ? [params.get("item"), params.get("page")].join("/") : search;
   useLayoutEffect(() => {
     window.scrollTo(0, 0);
   }, [pathname, scrollKey]);

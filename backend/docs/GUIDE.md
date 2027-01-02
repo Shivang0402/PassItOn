@@ -41,13 +41,13 @@ Buyer sends POST /items/{id}/requests with {"revision":0,"amount":300}. Omit amo
 
 The seller can PUT /items/{id}/requests/{requestId} with {"action":"accept","version":1}. Alternatively, counter with {"action":"counter","amount":325,"version":1}. The buyer can now accept version 2. Use GET /items/requests to refresh the offer history. Only the recipient of the latest offer may accept it.
 
-| Identifier | Source | Used for |
-| --- | --- | --- |
-| Listing ID | Listing _id | Editing, moderation and requests |
-| Exchange ID | Accepted requestId or request _id | Availability, booking and issue reports |
-| Desk and slot IDs | GET /desks and GET /desks/{id}/slots | Picking a staffed time |
-| Appointment ID | Booking result _id | Check-in, inspection, closure and receipt |
-| Issue ID | Report result issueId or staff queue issue._id | Staff resolution |
+| Identifier        | Source                                          | Used for                                  |
+| ----------------- | ----------------------------------------------- | ----------------------------------------- |
+| Listing ID        | Listing \_id                                    | Editing, moderation and requests          |
+| Exchange ID       | Accepted requestId or request \_id              | Availability, booking and issue reports   |
+| Desk and slot IDs | GET /desks and GET /desks/{id}/slots            | Picking a staffed time                    |
+| Appointment ID    | Booking result \_id                             | Check-in, inspection, closure and receipt |
+| Issue ID          | Report result issueId or staff queue issue.\_id | Staff resolution                          |
 
 ## 4. Book a desk and complete the handover
 
@@ -64,15 +64,15 @@ If a problem arises, stop the handover. Either participant can POST /exchanges/{
 
 ## Troubleshooting
 
-| Status | What to check |
-| --- | --- |
-| 400 | Body, path ID, cursor, code format or required reason |
-| 401 | Missing session, expired cookie or wrong onboarding stage |
-| 403 | Write header, college verification, staff role or participant permissions |
-| 404 | Resource ID, college, visibility or current appointment state |
-| 409 | Reload the latest revision, offer, booking or handover step before retrying |
-| 410 | Replace direct claiming with POST /items/{id}/requests |
-| 429 | Wait out the code cooldown or hourly request limit |
-| 503 | Check Brevo credentials and verified sender configuration |
+| Status | What to check                                                               |
+| ------ | --------------------------------------------------------------------------- |
+| 400    | Body, path ID, cursor, code format or required reason                       |
+| 401    | Missing session, expired cookie or wrong onboarding stage                   |
+| 403    | Write header, college verification, staff role or participant permissions   |
+| 404    | Resource ID, college, visibility or current appointment state               |
+| 409    | Reload the latest revision, offer, booking or handover step before retrying |
+| 410    | Replace direct claiming with POST /items/{id}/requests                      |
+| 429    | Wait out the code cooldown or hourly request limit                          |
+| 503    | Check Brevo credentials and verified sender configuration                   |
 
 Errors can be JSON or plain text. Inspect the response content type before parsing. The integration suite uses a disposable local MongoDB database and mocked email. See [email behavior](NOTIFICATIONS.md) for delivery limitations.

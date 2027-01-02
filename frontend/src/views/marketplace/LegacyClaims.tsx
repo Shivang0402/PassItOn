@@ -3,7 +3,6 @@ import { useAction } from "../../hooks/useAction";
 import type { Listing } from "../../types/marketplace";
 import { api } from "../../services/api";
 
-// Direct claims predate scheduling. They have no exchange or appointment ID.
 export function LegacyClaims() {
   const { data } = useData<Listing[]>("items/claimed");
   const legacy = data?.filter((item) => !item.reservationId);

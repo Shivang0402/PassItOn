@@ -7,7 +7,13 @@ import type { Desk, Appointment, Handover } from "../../types/exchange";
 import { Progress } from "../exchanges/Handover";
 import { CreateDesk, Publish } from "./Administration";
 
-type Visit = { appointment: Appointment; title: string; buyer: string; seller: string; frozen: boolean };
+type Visit = {
+  appointment: Appointment;
+  title: string;
+  buyer: string;
+  seller: string;
+  frozen: boolean;
+};
 
 function CheckIn({ side, base, refresh }: { side: string; base: string; refresh: () => void }) {
   const { run, busy, error } = useAction();

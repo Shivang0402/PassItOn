@@ -12,14 +12,7 @@ const instant = (v: unknown): v is string =>
   new Date(v).toISOString() === v.replace(/:00Z$/, ":00.000Z");
 
 export const create: Handler = async (req, res) => {
-  const {
-    name,
-    location,
-    weekdays,
-    opensAt,
-    closesAt,
-    timeZone = "Asia/Kolkata",
-  } = req.body ?? {};
+  const { name, location, weekdays, opensAt, closesAt, timeZone = "Asia/Kolkata" } = req.body ?? {};
   if (
     !isText(name) ||
     name.length > 80 ||
@@ -60,9 +53,7 @@ export const create: Handler = async (req, res) => {
 
 export const list: Handler = async (_req, res) => {
   return res.json(
-    await Desk.find({ collegeId: res.locals.user.collegeId })
-      .select("-slots")
-      .sort("name"),
+    await Desk.find({ collegeId: res.locals.user.collegeId }).select("-slots").sort("name"),
   );
 };
 
@@ -79,8 +70,7 @@ function local(date: Date, timeZone: string) {
   }).formatToParts(date);
   const p = Object.fromEntries(parts.map((part) => [part.type, part.value]));
   return {
-    day:
-      ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].indexOf(p.weekday) + 1,
+    day: ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].indexOf(p.weekday) + 1,
     date: [p.year, p.month, p.day].join("-"),
     time: p.hour + ":" + p.minute,
   };
@@ -113,9 +103,7 @@ export const publish: Handler = async (req, res) => {
     from.time < desk.opensAt ||
     to.time > desk.closesAt
   ) {
-    return res
-      .status(400)
-      .json({ message: "Choose a future slot within desk hours." });
+    return res.status(400).json({ message: "Choose a future slot within desk hours." });
   }
   const updated = await Desk.findOneAndUpdate(
     {
@@ -129,8 +117,7 @@ export const publish: Handler = async (req, res) => {
     { $push: { slots: { startsAt: start, endsAt: end, capacity } } },
     { returnDocument: "after" },
   );
-  if (!updated)
-    return res.status(409).json({ message: "Desk slots cannot overlap." });
+  if (!updated) return res.status(409).json({ message: "Desk slots cannot overlap." });
   return res.status(201).json(updated.slots.at(-1));
 };
 

@@ -68,7 +68,14 @@ function Detail({ id, profile }: { id: string; profile: Profile }) {
                   >
                     <label>
                       Your offer (₹)
-                      <input name="amount" type="number" min="0.01" step="0.01" autoFocus required />
+                      <input
+                        name="amount"
+                        type="number"
+                        min="0.01"
+                        step="0.01"
+                        autoFocus
+                        required
+                      />
                     </label>
                     <div className="row">
                       <button disabled={action.busy}>Send offer</button>
@@ -101,5 +108,9 @@ function Detail({ id, profile }: { id: string; profile: Profile }) {
 
 export function Dashboard({ profile }: { profile: Profile }) {
   const id = useSearchParams()[0].get("item");
-  return id ? <Detail key={id} id={encodeURIComponent(id)} profile={profile} /> : <Discover profile={profile} />;
+  return id ? (
+    <Detail key={id} id={encodeURIComponent(id)} profile={profile} />
+  ) : (
+    <Discover profile={profile} />
+  );
 }

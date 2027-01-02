@@ -8,7 +8,15 @@ import { useData } from "../../hooks/useData";
 import { api } from "../../services/api";
 import type { Thread, Trade } from "../../types/exchange";
 
-function Negotiation({ trade, thread, refresh }: { trade: Trade; thread: Thread; refresh: () => void }) {
+function Negotiation({
+  trade,
+  thread,
+  refresh,
+}: {
+  trade: Trade;
+  thread: Thread;
+  refresh: () => void;
+}) {
   const { busy, error, run } = useAction();
   const [amount, setAmount] = useState("");
   const last = trade.offers[trade.offers.length - 1];
@@ -64,7 +72,8 @@ function Negotiation({ trade, thread, refresh }: { trade: Trade; thread: Thread;
         <summary>Offer history</summary>
         {trade.offers.map((o, i) => (
           <p key={i}>
-            {o.author === trade.buyer ? trade.buyerName : "Seller"} · {price(o.amount)} · {time(o.at)}
+            {o.author === trade.buyer ? trade.buyerName : "Seller"} · {price(o.amount)} ·{" "}
+            {time(o.at)}
           </p>
         ))}
       </details>
@@ -143,10 +152,16 @@ export function Requests({ exchanges = false }: { exchanges?: boolean }) {
         ? Boolean(trade.acceptedAt)
         : thread.seller === received && (!filter || thread.itemId === filter),
     );
-  const selected = id ? rows.find(row => row.trade._id === id)
-    : rows.find(({ trade, thread }) => exchanges ? trade.state === "accepted"
-      : trade.state === "open" && thread.seller === (trade.offers.at(-1)?.author === trade.buyer))
-      ?? rows.find(({ trade }) => trade.state === "open") ?? rows[0];
+  const selected = id
+    ? rows.find((row) => row.trade._id === id)
+    : (rows.find(({ trade, thread }) =>
+        exchanges
+          ? trade.state === "accepted"
+          : trade.state === "open" &&
+            thread.seller === (trade.offers.at(-1)?.author === trade.buyer),
+      ) ??
+      rows.find(({ trade }) => trade.state === "open") ??
+      rows[0]);
   const list = new URLSearchParams(params);
   list.delete("id");
   const base = exchanges ? "/exchanges.html" : "/requests.html";
@@ -154,20 +169,38 @@ export function Requests({ exchanges = false }: { exchanges?: boolean }) {
   return (
     <section className="measure stack">
       <PageHeading title={title}>
-        {!exchanges && <nav className="direction" aria-label="Request direction">
-          <Link aria-current={!received ? "page" : undefined} to={base}>Sent</Link>
-          <Link aria-current={received ? "page" : undefined} to={base + "?sent=no"}>Received</Link>
-        </nav>}
-        <button className="link" onClick={refresh}>Refresh</button>
+        {!exchanges && (
+          <nav className="direction" aria-label="Request direction">
+            <Link aria-current={!received ? "page" : undefined} to={base}>
+              Sent
+            </Link>
+            <Link aria-current={received ? "page" : undefined} to={base + "?sent=no"}>
+              Received
+            </Link>
+          </nav>
+        )}
+        <button className="link" onClick={refresh}>
+          Refresh
+        </button>
       </PageHeading>
-      {filter && !exchanges && <Link to={base + (received ? "?sent=no" : "")}>Show all listings</Link>}
+      {filter && !exchanges && (
+        <Link to={base + (received ? "?sent=no" : "")}>Show all listings</Link>
+      )}
       {error && <p role="alert">{error}</p>}
       {id && !selected ? (
-        <Empty>{exchanges ? "Exchange" : "Request"} unavailable.<Link to={back}>Back to list</Link></Empty>
+        <Empty>
+          {exchanges ? "Exchange" : "Request"} unavailable.<Link to={back}>Back to list</Link>
+        </Empty>
       ) : !selected ? (
         <Empty>
-          {exchanges ? "Accepted requests will appear here." : received ? "No incoming requests yet." : "You haven’t sent any requests yet."}
-          <Link to={exchanges ? "/requests.html" : received ? "/my-listings.html" : "/dashboard.html"}>
+          {exchanges
+            ? "Accepted requests will appear here."
+            : received
+              ? "No incoming requests yet."
+              : "You haven’t sent any requests yet."}
+          <Link
+            to={exchanges ? "/requests.html" : received ? "/my-listings.html" : "/dashboard.html"}
+          >
             {exchanges ? "View requests" : received ? "My listings" : "Discover listings"}
           </Link>
         </Empty>
@@ -178,28 +211,47 @@ export function Requests({ exchanges = false }: { exchanges?: boolean }) {
               const last = trade.offers[trade.offers.length - 1];
               const query = new URLSearchParams(list);
               query.set("id", trade._id);
-              const state = trade.frozen ? "Frozen" : trade.state === "accepted"
-                ? trade.appointmentId ? "Booked" : "Scheduling"
-                : trade.state === "open"
-                  ? thread.seller === (last.author === trade.buyer) ? "Your turn" : "Awaiting response"
-                  : trade.state;
+              const state = trade.frozen
+                ? "Frozen"
+                : trade.state === "accepted"
+                  ? trade.appointmentId
+                    ? "Booked"
+                    : "Scheduling"
+                  : trade.state === "open"
+                    ? thread.seller === (last.author === trade.buyer)
+                      ? "Your turn"
+                      : "Awaiting response"
+                    : trade.state;
               return (
-                <Link key={trade._id} to={base + "?" + query}
-                  aria-current={selected.trade._id === trade._id ? "page" : undefined}>
+                <Link
+                  key={trade._id}
+                  to={base + "?" + query}
+                  aria-current={selected.trade._id === trade._id ? "page" : undefined}
+                >
                   <ListingImage className="thumb" src={thread.imageUrl ?? ""} />
                   <span className="master-copy">
                     <strong>{thread.title || "Earlier listing"}</strong>
-                    <small>{thread.seller ? trade.buyerName : exchanges ? "Buying" : "Sent"} · {price(last.amount)}</small>
-                    <small>{state} · {time(exchanges && trade.acceptedAt || last.at)}</small>
+                    <small>
+                      {thread.seller ? trade.buyerName : exchanges ? "Buying" : "Sent"} ·{" "}
+                      {price(last.amount)}
+                    </small>
+                    <small>
+                      {state} · {time((exchanges && trade.acceptedAt) || last.at)}
+                    </small>
                   </span>
                 </Link>
               );
             })}
           </nav>
           <div className="detail-pane stack" ref={detail} tabIndex={-1}>
-            <Link className="return-list" to={back}>← All {title.toLowerCase()}</Link>
-            {exchanges ? <Exchange key={selected.trade._id} {...selected} refresh={refresh} />
-              : <Negotiation key={selected.trade._id} {...selected} refresh={refresh} />}
+            <Link className="return-list" to={back}>
+              ← All {title.toLowerCase()}
+            </Link>
+            {exchanges ? (
+              <Exchange key={selected.trade._id} {...selected} refresh={refresh} />
+            ) : (
+              <Negotiation key={selected.trade._id} {...selected} refresh={refresh} />
+            )}
           </div>
         </div>
       )}

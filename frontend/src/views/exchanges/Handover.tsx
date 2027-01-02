@@ -41,7 +41,17 @@ export function Progress({ record: r }: { record: Record }) {
   );
 }
 
-export function Handover({ id, seller, complete, onDecline }: { id: string; seller: boolean; complete: boolean; onDecline: () => void }) {
+export function Handover({
+  id,
+  seller,
+  complete,
+  onDecline,
+}: {
+  id: string;
+  seller: boolean;
+  complete: boolean;
+  onDecline: () => void;
+}) {
   const base = "appointments/" + id;
   const { data: r, error, refresh } = useData<Record>(base, complete ? 0 : 5000);
   const { data: desks } = useData<Desk[]>("desks");
@@ -99,7 +109,9 @@ export function Handover({ id, seller, complete, onDecline }: { id: string; sell
             <small>A new code replaces the old one. Staff can also verify your ID in person.</small>
           </>
         ) : (
-          <p className="note">Bring your college ID. Check-in is only available during your slot.</p>
+          <p className="note">
+            Bring your college ID. Check-in is only available during your slot.
+          </p>
         ))}
       {r.next === "inspection" &&
         (!seller ? (
@@ -141,7 +153,9 @@ export function Handover({ id, seller, complete, onDecline }: { id: string; sell
           <button
             disabled={busy}
             onClick={() => {
-              if (confirm("Have you independently verified receipt of " + price(r.agreedPrice) + "?"))
+              if (
+                confirm("Have you independently verified receipt of " + price(r.agreedPrice) + "?")
+              )
                 act("payment");
             }}
           >

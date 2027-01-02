@@ -1,13 +1,9 @@
 import { renderEmail } from "./emailTemplate.ts";
 
-export async function sendEmail(
-  email: string,
-  message: ReturnType<typeof renderEmail>,
-) {
+export async function sendEmail(email: string, message: ReturnType<typeof renderEmail>) {
   if (email.endsWith("@demo.invalid")) return;
   const { BREVO_API_KEY, OTP_FROM } = process.env;
-  if (!BREVO_API_KEY || !OTP_FROM)
-    throw new Error("Email delivery is not configured");
+  if (!BREVO_API_KEY || !OTP_FROM) throw new Error("Email delivery is not configured");
   const response = await fetch("https://api.brevo.com/v3/smtp/email", {
     method: "POST",
     headers: { "api-key": BREVO_API_KEY, "Content-Type": "application/json" },

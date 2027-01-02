@@ -10,7 +10,9 @@ const router = express.Router();
 router.use(auth);
 router.use(["/members", "/records"], (req, res, next) => {
   if (res.locals.user.collegeId === demoCollege && req.method !== "GET") {
-    return res.status(403).json({ message: "Student records and roles are read-only in the shared demo." });
+    return res
+      .status(403)
+      .json({ message: "Student records and roles are read-only in the shared demo." });
   }
   next();
 });

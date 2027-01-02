@@ -1,14 +1,28 @@
-.market-nav { flex: 1; }
-.market-nav .nav-item svg { display: none; }
+.market-nav {
+  flex: 1;
+}
+.market-nav .nav-item svg {
+  display: none;
+}
 .market-nav .create-link {
   margin-left: auto;
   color: var(--green);
   background: var(--pale);
 }
-.create-link svg { width: 16px; height: 16px; }
-.market-nav .create-link:hover { color: var(--deep); border-color: #99bfae; }
-.market-nav .create-link[aria-current] { border-color: #99bfae; }
-.member-tools { gap: 14px; }
+.create-link svg {
+  width: 16px;
+  height: 16px;
+}
+.market-nav .create-link:hover {
+  color: var(--deep);
+  border-color: #99bfae;
+}
+.market-nav .create-link[aria-current] {
+  border-color: #99bfae;
+}
+.member-tools {
+  gap: 14px;
+}
 .identity {
   background: var(--lime);
   color: var(--deep);
@@ -20,11 +34,19 @@
   font-weight: 700;
 }
 @media (max-width: 1200px) {
-  .member-tools .staff-suffix { display: none; }
-  .market-nav .nav-item { padding-inline: 10px; }
+  .member-tools .staff-suffix {
+    display: none;
+  }
+  .market-nav .nav-item {
+    padding-inline: 10px;
+  }
 }
 @media (max-width: 1080px) {
-  .identity::before { content: ""; position: absolute; inset: -5px; }
+  .identity::before {
+    content: "";
+    position: absolute;
+    inset: -5px;
+  }
   .market-nav {
     position: fixed;
     inset: auto 0 0;
@@ -43,7 +65,11 @@
     padding: 5px 0;
     font-size: clamp(0.625rem, 2.85vw, 0.8rem);
   }
-  .market-nav .nav-item svg { display: block; width: 18px; height: 18px; }
+  .market-nav .nav-item svg {
+    display: block;
+    width: 18px;
+    height: 18px;
+  }
   .market-nav .create-link {
     grid-area: 1 / 3;
     justify-self: center;
@@ -52,10 +78,23 @@
     width: 44px;
     border-radius: 50%;
   }
-  .market-nav .create-link span { display: none; }
-  .market-nav .create-link svg { width: 21px; height: 21px; }
-  .member-tools { gap: 6px; }
-  .member-tools .nav-item { padding-inline: 10px; }
-  html:has(.market-nav) { scroll-padding-bottom: calc(68px + env(safe-area-inset-bottom)); }
-  .mast + .workspace { padding-bottom: calc(78px + env(safe-area-inset-bottom)); }
+  .market-nav .create-link span {
+    display: none;
+  }
+  .market-nav .create-link svg {
+    width: 21px;
+    height: 21px;
+  }
+  .member-tools {
+    gap: 6px;
+  }
+  .member-tools .nav-item {
+    padding-inline: 10px;
+  }
+  html:has(.market-nav) {
+    scroll-padding-bottom: calc(68px + env(safe-area-inset-bottom));
+  }
+  .mast + .workspace {
+    padding-bottom: calc(78px + env(safe-area-inset-bottom));
+  }
 }

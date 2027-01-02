@@ -2,13 +2,13 @@
 
 PassItOn creates a separate inbox entry and sends an individual email for each eligible recipient in the originating college. The inbox uses the same event details as the HTML and plain-text email templates. OTPs are sent only by email.
 
-| Event | Recipients |
-| --- | --- |
-| Listing decision or new request | Listing owner |
-| Counteroffer | Other participant |
-| Reservation, booking, rescheduling, cancellation or handover | Both participants |
-| Issue opened | Both participants and independent college staff, with separate messages |
-| Issue resolved | Both participants |
+| Event                                                        | Recipients                                                              |
+| ------------------------------------------------------------ | ----------------------------------------------------------------------- |
+| Listing decision or new request                              | Listing owner                                                           |
+| Counteroffer                                                 | Other participant                                                       |
+| Reservation, booking, rescheduling, cancellation or handover | Both participants                                                       |
+| Issue opened                                                 | Both participants and independent college staff, with separate messages |
+| Issue resolved                                               | Both participants                                                       |
 
 Set BREVO_API_KEY and OTP_FROM in backend/.env. OTP_FROM_NAME defaults to PassItOn. Set PUBLIC_SITE_URL to the HTTPS origin of the frontend to enable email buttons. Without a valid origin, messages name the section to open.
 

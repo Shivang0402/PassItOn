@@ -8,11 +8,13 @@ const desk = new mongoose.Schema({
   opensAt: { type: String, required: true },
   closesAt: { type: String, required: true },
   timeZone: { type: String, default: "Asia/Kolkata" },
-  slots: [{
-    startsAt: { type: Date, required: true },
-    endsAt: { type: Date, required: true },
-    capacity: { type: Number, required: true },
-  }],
+  slots: [
+    {
+      startsAt: { type: Date, required: true },
+      endsAt: { type: Date, required: true },
+      capacity: { type: Number, required: true },
+    },
+  ],
 });
 desk.index({ collegeId: 1, name: 1 }, { unique: true });
 desk.index({ collegeId: 1, "slots._id": 1 });

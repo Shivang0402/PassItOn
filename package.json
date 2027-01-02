@@ -6,6 +6,8 @@
     "build": "npm --prefix frontend run build",
     "start": "npm --prefix backend start",
     "test": "npm run build && npm --prefix backend test",
-    "typecheck": "npm --prefix backend run typecheck && node backend/node_modules/typescript/bin/tsc -p frontend"
+    "typecheck": "npm --prefix backend run typecheck && node backend/node_modules/typescript/bin/tsc -p frontend",
+    "format": "npx --yes prettier@3.7.4 --write .",
+    "format:check": "npx --yes prettier@3.7.4 --check ."
   }
 }

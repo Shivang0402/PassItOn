@@ -19,17 +19,12 @@ function escapeHtml(value: string) {
     .replaceAll("'", "&#39;");
 }
 
-export function renderEmail(
-  message: Message,
-  site = process.env.PUBLIC_SITE_URL,
-) {
+export function renderEmail(message: Message, site = process.env.PUBLIC_SITE_URL) {
   const { heading, text, details, page, code, warning } = message;
   const rows = Object.entries(details ?? {});
   const base = site && URL.canParse(site) ? new URL(site) : null;
   const link =
-    page && base?.protocol === "https:"
-      ? new URL("/pages" + pages[page], base.origin).href
-      : "";
+    page && base?.protocol === "https:" ? new URL("/pages" + pages[page], base.origin).href : "";
   const action = page ? "Open " + page : "";
   const textContent = [
     heading,

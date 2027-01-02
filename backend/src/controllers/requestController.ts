@@ -3,26 +3,19 @@ import Item from "../models/Item.ts";
 import * as notices from "../services/notifications.ts";
 import { release, schedulingDeadline } from "../services/reservations.ts";
 import type { Handler } from "../types/http.ts";
-import {
-  isObjectId,
-  isRevision,
-  matchRevision,
-  validAmount,
-} from "../validation.ts";
+import { isObjectId, isRevision, matchRevision, validAmount } from "../validation.ts";
 
 const conflict = {
   message: "Request or listing changed. Refresh before trying again.",
 };
 const maxRequests = 500;
-const maxOfferVersion = 5; // Initial offer plus two counters per participant.
+const maxOfferVersion = 5;
 
 export const create: Handler = async (req, res) => {
   const { id, collegeId, name } = res.locals.user;
   const { revision, amount } = req.body ?? {};
   if (!isRevision(revision)) {
-    return res
-      .status(400)
-      .json({ message: "Supply the current listing revision." });
+    return res.status(400).json({ message: "Supply the current listing revision." });
   }
   const filter = {
     _id: req.params.id,
@@ -35,12 +28,9 @@ export const create: Handler = async (req, res) => {
   if (!item) return res.status(409).json(conflict);
   if (item.owner.equals(id)) return res.sendStatus(403);
   if (amount !== undefined && (item.price === 0 || !validAmount(amount))) {
-    return res
-      .status(400)
-      .json({
-        message:
-          "Use a positive numeric offer for sales. Omit it for donations.",
-      });
+    return res.status(400).json({
+      message: "Use a positive numeric offer for sales. Omit it for donations.",
+    });
   }
 
   const offered = amount === undefined ? item.price : amount;
@@ -79,22 +69,15 @@ export const mine: Handler = async (req, res) => {
   const items = await Item.find({
     collegeId,
     ...(before ? { _id: { $lt: before } } : {}),
-    $or: [
-      { owner: id, "requests.0": { $exists: true } },
-      { "requests.buyer": id },
-    ],
+    $or: [{ owner: id, "requests.0": { $exists: true } }, { "requests.buyer": id }],
   })
-    .select(
-      "owner title imageUrl revision status expiresAt appointment._id +requests",
-    )
+    .select("owner title imageUrl revision status expiresAt appointment._id +requests")
     .sort("-_id")
     .limit(25);
   return res.json(
     items.map((item) => {
       const seller = item.owner.equals(id);
-      const visible = (item.requests ?? []).filter(
-        (r) => seller || r.buyer.equals(id),
-      );
+      const visible = (item.requests ?? []).filter((r) => seller || r.buyer.equals(id));
       const requests = visible.map((r) => {
         const current = r.revision === item.revision;
         let state: string = r.state;
@@ -107,19 +90,12 @@ export const mine: Handler = async (req, res) => {
           state,
           version: r.offers.length,
           frozen: state === "accepted" && item.status === "frozen",
-          expiresAt:
-            state === "accepted" && item.status === "claimed"
-              ? item.expiresAt
-              : undefined,
+          expiresAt: state === "accepted" && item.status === "claimed" ? item.expiresAt : undefined,
           appointmentId:
-            state === "accepted" || state === "completed"
-              ? item.appointment?._id
-              : undefined,
+            state === "accepted" || state === "completed" ? item.appointment?._id : undefined,
         };
       });
-      // A buyer must never see the text of an unapproved replacement revision.
-      const showTitle =
-        seller || visible.some((r) => r.revision === item.revision);
+      const showTitle = seller || visible.some((r) => r.revision === item.revision);
       return {
         itemId: item._id,
         seller,
@@ -145,9 +121,7 @@ export const respond: Handler = async (req, res) => {
     !["counter", "accept", "decline", "withdraw", "cancel"].includes(action) ||
     (action !== "counter" && amount !== undefined)
   ) {
-    return res
-      .status(400)
-      .json({ message: "Invalid request action or offer version." });
+    return res.status(400).json({ message: "Invalid request action or offer version." });
   }
   const scope = {
     _id: req.params.id,
@@ -156,26 +130,17 @@ export const respond: Handler = async (req, res) => {
   };
   const item = await Item.findOne(scope).select("+requests");
   const request = item?.requests?.id(requestId);
-  if (
-    !item ||
-    !request ||
-    (!item.owner.equals(id) && !request.buyer.equals(id))
-  )
+  if (!item || !request || (!item.owner.equals(id) && !request.buyer.equals(id)))
     return res.sendStatus(404);
   const last = request.offers.at(-1);
-  if (
-    !last ||
-    request.offers.length !== version ||
-    request.revision !== item.revision
-  ) {
+  if (!last || request.offers.length !== version || request.revision !== item.revision) {
     return res.status(409).json(conflict);
   }
   const now = new Date();
   if (action === "cancel") {
     if (
       !item.reservationId?.equals(requestId) ||
-      !(await release(item.id, collegeId, requestId, "cancelled", now))
-        .modifiedCount
+      !(await release(item.id, collegeId, requestId, "cancelled", now)).modifiedCount
     ) {
       return res.status(409).json(conflict);
     }
@@ -183,10 +148,8 @@ export const respond: Handler = async (req, res) => {
     return res.json({ state: "cancelled" });
   }
   if (request.state !== "open") return res.status(409).json(conflict);
-  if (action === "withdraw" && !request.buyer.equals(id))
-    return res.sendStatus(403);
-  if (action === "decline" && !item.owner.equals(id))
-    return res.sendStatus(403);
+  if (action === "withdraw" && !request.buyer.equals(id)) return res.sendStatus(403);
+  if (action === "decline" && !item.owner.equals(id)) return res.sendStatus(403);
   if ((action === "counter" || action === "accept") && last.author.equals(id))
     return res.sendStatus(403);
 
@@ -203,8 +166,7 @@ export const respond: Handler = async (req, res) => {
     },
   };
   if (action === "counter") {
-    if (!item.price || !validAmount(amount) || amount === last.amount)
-      return res.sendStatus(400);
+    if (!item.price || !validAmount(amount) || amount === last.amount) return res.sendStatus(400);
     if (version >= maxOfferVersion)
       return res.status(409).json({ message: "Counteroffer limit reached." });
     const result = await Item.updateOne(filter, {

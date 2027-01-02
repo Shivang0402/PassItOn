@@ -7,7 +7,6 @@ const {
   CLOUDINARY_API_SECRET: secret,
 } = process.env;
 
-// Only completely unconfigured development installs use local storage.
 export const useCloudinary = Boolean(cloud || key || secret);
 if (useCloudinary && !(cloud && key && secret)) {
   throw new Error("Set all three CLOUDINARY_ variables in backend/.env.");
@@ -15,14 +14,9 @@ if (useCloudinary && !(cloud && key && secret)) {
 
 const cloudPhoto = /^\/uploads\/(passiton_[a-f0-9-]{36})\.(jpg|png|gif)$/;
 
-async function post(
-  action: "upload" | "destroy",
-  publicId: string,
-  file?: Express.Multer.File,
-) {
+async function post(action: "upload" | "destroy", publicId: string, file?: Express.Multer.File) {
   const timestamp = String(Math.floor(Date.now() / 1000));
   const fields = { public_id: publicId, timestamp, type: "authenticated" };
-  // Cloudinary signs the sorted parameters, excluding file and API key.
   const params = new URLSearchParams(fields).toString();
   const body = new FormData();
   for (const [name, value] of Object.entries(fields)) body.set(name, value);
@@ -39,18 +33,12 @@ async function post(
       new Blob([new Uint8Array(file.buffer)], { type: file.mimetype }),
       file.filename,
     );
-  const response = await fetch(
-    "https://api.cloudinary.com/v1_1/" + cloud + "/image/" + action,
-    {
-      method: "POST",
-      body,
-      signal: AbortSignal.timeout(30000),
-    },
-  );
-  if (!response.ok)
-    throw new Error(
-      "Cloudinary " + action + " failed (" + response.status + ")",
-    );
+  const response = await fetch("https://api.cloudinary.com/v1_1/" + cloud + "/image/" + action, {
+    method: "POST",
+    body,
+    signal: AbortSignal.timeout(30000),
+  });
+  if (!response.ok) throw new Error("Cloudinary " + action + " failed (" + response.status + ")");
   return response.json();
 }
 
@@ -71,7 +59,6 @@ export async function removePhoto(url: string) {
   }
 }
 
-// Only called after authorizeImage. Never send a reusable signed URL to the browser.
 export const serveCloudPhoto: RequestHandler = async (req, res, next) => {
   const match = cloudPhoto.exec("/uploads" + req.path);
   if (!match) return next();
@@ -83,16 +70,10 @@ export const serveCloudPhoto: RequestHandler = async (req, res, next) => {
     .slice(0, 8);
   try {
     const response = await fetch(
-      "https://res.cloudinary.com/" +
-        cloud +
-        "/image/authenticated/s--" +
-        signature +
-        "--/" +
-        name,
+      "https://res.cloudinary.com/" + cloud + "/image/authenticated/s--" + signature + "--/" + name,
       { signal: AbortSignal.timeout(15000) },
     );
-    if (!response.ok)
-      return res.sendStatus(response.status === 404 ? 404 : 502);
+    if (!response.ok) return res.sendStatus(response.status === 404 ? 404 : 502);
     res.type(match[2]).send(Buffer.from(await response.arrayBuffer()));
   } catch {
     res.sendStatus(502);

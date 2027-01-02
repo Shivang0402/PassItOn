@@ -16,8 +16,17 @@ const icons = {
 
 function Icon({ name }: { name: keyof typeof icons }) {
   return (
-    <svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none"
-      stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 24 24"
+      width="18"
+      height="18"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
       <path d={icons[name]} />
     </svg>
   );
@@ -40,25 +49,51 @@ function Search({ query, submit }: { query: string; submit: (text: string) => vo
     field.current?.focus();
   }
   return (
-    <form className="catalog-search" role="search" onSubmit={e => {
-      e.preventDefault();
-      submit(text.trim());
-      if (!text.trim()) field.current?.focus();
-    }}>
+    <form
+      className="catalog-search"
+      role="search"
+      onSubmit={(e) => {
+        e.preventDefault();
+        submit(text.trim());
+        if (!text.trim()) field.current?.focus();
+      }}
+    >
       <label className="search-icon" htmlFor="catalog-query">
-        <svg aria-hidden="true" width="20" height="20" viewBox="0 0 20 20" fill="none"
-          stroke="currentColor" strokeWidth="1.6" strokeLinecap="round">
+        <svg
+          aria-hidden="true"
+          width="20"
+          height="20"
+          viewBox="0 0 20 20"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.6"
+          strokeLinecap="round"
+        >
           <circle cx="8.5" cy="8.5" r="6.25" />
           <path d="M13 13l4.5 4.5" />
         </svg>
       </label>
-      <input id="catalog-query" ref={field} type="search" value={text} maxLength={100} aria-label="Search item titles and descriptions"
-        placeholder="Search items" onChange={e => setText(e.target.value)}
-        onKeyDown={e => { if (e.key === "Escape") clear(); }} />
-      {text && <button type="button" className="clear-search" aria-label="Clear search" onClick={clear}>
-        <Icon name="clear" />
-      </button>}
-      <button type="submit" className="submit-search">Search</button>
+      <input
+        id="catalog-query"
+        ref={field}
+        type="search"
+        value={text}
+        maxLength={100}
+        aria-label="Search item titles and descriptions"
+        placeholder="Search items"
+        onChange={(e) => setText(e.target.value)}
+        onKeyDown={(e) => {
+          if (e.key === "Escape") clear();
+        }}
+      />
+      {text && (
+        <button type="button" className="clear-search" aria-label="Clear search" onClick={clear}>
+          <Icon name="clear" />
+        </button>
+      )}
+      <button type="submit" className="submit-search">
+        Search
+      </button>
     </form>
   );
 }
@@ -66,15 +101,29 @@ function Search({ query, submit }: { query: string; submit: (text: string) => vo
 export function Seller({ item, mine }: { item: Summary; mine: boolean }) {
   const date = item.createdAt ? new Date(item.createdAt) : null;
   const name = mine ? "You" : item.ownerName;
-  const initials = name.trim().split(/\s+/).slice(0, 2).map(word => word[0]).join("");
+  const initials = name
+    .trim()
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((word) => word[0])
+    .join("");
   return (
     <span className="seller-line">
-      <span className="seller-mark" aria-hidden="true">{initials}</span>
-      <span className="seller-name" title={name}>{name}</span>
-      {date && <time dateTime={item.createdAt} title={date.toLocaleString("en-IN")}>
-        {date.toLocaleDateString("en-IN", { day: "numeric", month: "short",
-          year: date.getFullYear() === new Date().getFullYear() ? undefined : "numeric" })}
-      </time>}
+      <span className="seller-mark" aria-hidden="true">
+        {initials}
+      </span>
+      <span className="seller-name" title={name}>
+        {name}
+      </span>
+      {date && (
+        <time dateTime={item.createdAt} title={date.toLocaleString("en-IN")}>
+          {date.toLocaleDateString("en-IN", {
+            day: "numeric",
+            month: "short",
+            year: date.getFullYear() === new Date().getFullYear() ? undefined : "numeric",
+          })}
+        </time>
+      )}
     </span>
   );
 }
@@ -84,83 +133,146 @@ function ProductCard({ item, mine, to }: { item: Summary; mine: boolean; to: str
     <Link className="listing-card" to={to}>
       <div className="listing-photo">
         <ListingImage src={item.imageUrl} alt="" />
-        {item.imageUrls && item.imageUrls.length > 1 && <span className="photo-count">{item.imageUrls.length} photos</span>}
-        <span className="open-item"><Icon name="arrow" /></span>
+        {item.imageUrls && item.imageUrls.length > 1 && (
+          <span className="photo-count">{item.imageUrls.length} photos</span>
+        )}
+        <span className="open-item">
+          <Icon name="arrow" />
+        </span>
       </div>
       <div className="listing-copy">
         <div className="listing-heading">
           <h2>{item.title}</h2>
-          <strong className={item.price ? "asking-price" : "gift-price"}>{price(item.price)}</strong>
+          <strong className={item.price ? "asking-price" : "gift-price"}>
+            {price(item.price)}
+          </strong>
         </div>
-        <p>{item.condition && <strong>{item.condition} &middot; </strong>}{item.description}</p>
+        <p>
+          {item.condition && <strong>{item.condition} &middot; </strong>}
+          {item.description}
+        </p>
         <Seller item={item} mine={mine} />
       </div>
     </Link>
   );
 }
 
-const filters = [["all", "All items"], ["free", "Free"], ["paid", "For sale"]] as const;
+const filters = [
+  ["all", "All items"],
+  ["free", "Free"],
+  ["paid", "For sale"],
+] as const;
 
 export function Discover({ profile }: { profile: Profile }) {
-  const { query, kind, sort, layout, page, pages, data, error, refresh, change, reset, itemLink } = useMarketplace();
+  const { query, kind, sort, layout, page, pages, data, error, refresh, change, reset, itemLink } =
+    useMarketplace();
   const filtered = query || kind !== "all" || page > 1;
   return (
     <section className="catalog">
       <div className="catalog-header">
         <div>
-          <p className="campus-name"><Icon name="campus" />{profile.college}</p>
+          <p className="campus-name">
+            <Icon name="campus" />
+            {profile.college}
+          </p>
           <h1>Campus marketplace</h1>
         </div>
-        <Search query={query} submit={value => change("q", value)} />
+        <Search query={query} submit={(value) => change("q", value)} />
       </div>
       <div className="catalog-tools">
         <div className="price-tabs" role="group" aria-label="Price filter">
           {filters.map(([value, label]) => (
             <button key={value} aria-pressed={kind === value} onClick={() => change("kind", value)}>
-              {label}<span>{data?.counts[value] ?? "–"}</span>
+              {label}
+              <span>{data?.counts[value] ?? "–"}</span>
             </button>
           ))}
         </div>
         <div className="catalog-options">
           <label className="catalog-sort">
             <Icon name="sort" />
-            <select aria-label="Sort listings" value={sort} onChange={e => change("sort", e.target.value)}>
+            <select
+              aria-label="Sort listings"
+              value={sort}
+              onChange={(e) => change("sort", e.target.value)}
+            >
               <option value="newest">Newest first</option>
               <option value="low">Price: low to high</option>
               <option value="high">Price: high to low</option>
             </select>
           </label>
           <div className="view-switch" role="group" aria-label="Listing layout">
-            {(["grid", "list"] as const).map(view => (
-              <button key={view} aria-label={view === "grid" ? "Grid view" : "List view"}
-                aria-pressed={layout === view} onClick={() => change("view", view)}>
+            {(["grid", "list"] as const).map((view) => (
+              <button
+                key={view}
+                aria-label={view === "grid" ? "Grid view" : "List view"}
+                aria-pressed={layout === view}
+                onClick={() => change("view", view)}
+              >
                 <Icon name={view} />
               </button>
             ))}
           </div>
         </div>
       </div>
-      {query && <p className="match-summary" role="status">
-        {data ? data.counts[kind] + (data.counts[kind] === 1 ? " result" : " results") : "Searching"} for <strong>“{query}”</strong>
-      </p>}
-      {error ? <Loading error={error} retry={refresh} /> : data && !data.items.length ? (
+      {query && (
+        <p className="match-summary" role="status">
+          {data
+            ? data.counts[kind] + (data.counts[kind] === 1 ? " result" : " results")
+            : "Searching"}{" "}
+          for <strong>“{query}”</strong>
+        </p>
+      )}
+      {error ? (
+        <Loading error={error} retry={refresh} />
+      ) : data && !data.items.length ? (
         <div className="catalog-empty">
           <h2>{filtered ? "No items match these filters" : "No listings yet"}</h2>
-          {filtered ? <button className="secondary" onClick={reset}>Show all items</button> :
-            <Link className="button" to="/list-item.html">List the first item</Link>}
+          {filtered ? (
+            <button className="secondary" onClick={reset}>
+              Show all items
+            </button>
+          ) : (
+            <Link className="button" to="/list-item.html">
+              List the first item
+            </Link>
+          )}
         </div>
       ) : (
         <div className={"catalog-results " + layout} aria-busy={!data}>
-          {data ? data.items.map(item => (
-            <ProductCard key={item._id} item={item} mine={profile.id === item.owner} to={itemLink(item._id)} />
-          )) : Array.from({ length: 4 }, (_, i) => <div key={i} className="listing-placeholder" />)}
+          {data
+            ? data.items.map((item) => (
+                <ProductCard
+                  key={item._id}
+                  item={item}
+                  mine={profile.id === item.owner}
+                  to={itemLink(item._id)}
+                />
+              ))
+            : Array.from({ length: 4 }, (_, i) => <div key={i} className="listing-placeholder" />)}
         </div>
       )}
-      {pages > 1 && page <= pages && <nav className="catalog-pages" aria-label="Listing pages">
-        <button className="secondary" disabled={page === 1} onClick={() => change("page", String(page - 1))}>Previous</button>
-        <span>Page {page} of {pages}</span>
-        <button className="secondary" disabled={page === pages} onClick={() => change("page", String(page + 1))}>Next</button>
-      </nav>}
+      {pages > 1 && page <= pages && (
+        <nav className="catalog-pages" aria-label="Listing pages">
+          <button
+            className="secondary"
+            disabled={page === 1}
+            onClick={() => change("page", String(page - 1))}
+          >
+            Previous
+          </button>
+          <span>
+            Page {page} of {pages}
+          </span>
+          <button
+            className="secondary"
+            disabled={page === pages}
+            onClick={() => change("page", String(page + 1))}
+          >
+            Next
+          </button>
+        </nav>
+      )}
     </section>
   );
 }

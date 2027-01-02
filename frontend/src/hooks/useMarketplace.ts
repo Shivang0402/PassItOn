@@ -3,8 +3,19 @@ import { useData } from "./useData";
 import type { Listing } from "../types/marketplace";
 
 type Kind = "all" | "free" | "paid";
-export type Summary = Pick<Listing, "_id" | "title" | "description" | "imageUrl" | "imageUrls" | "condition" |
-  "price" | "owner" | "ownerName" | "createdAt">;
+export type Summary = Pick<
+  Listing,
+  | "_id"
+  | "title"
+  | "description"
+  | "imageUrl"
+  | "imageUrls"
+  | "condition"
+  | "price"
+  | "owner"
+  | "ownerName"
+  | "createdAt"
+>;
 type Catalog = { items: Summary[]; counts: Record<Kind, number> };
 
 export function useMarketplace() {
@@ -35,7 +46,16 @@ export function useMarketplace() {
   }
 
   return {
-    query, kind, sort, page, layout, data, error, refresh, change, itemLink,
+    query,
+    kind,
+    sort,
+    page,
+    layout,
+    data,
+    error,
+    refresh,
+    change,
+    itemLink,
     pages: data ? Math.ceil(data.counts[kind] / 24) : 0,
     reset: () => setParams(layout === "list" ? { view: "list" } : {}, { replace: true }),
   } as const;

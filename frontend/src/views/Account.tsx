@@ -45,18 +45,37 @@ export function Account({
         </section>
         <div className="profile-details">
           <dl>
-            <div><dt>Email</dt><dd>{profile.email}</dd></div>
-            {profile.course && <div><dt>Course</dt><dd>{profile.course}</dd></div>}
+            <div>
+              <dt>Email</dt>
+              <dd>{profile.email}</dd>
+            </div>
+            {profile.course && (
+              <div>
+                <dt>Course</dt>
+                <dd>{profile.course}</dd>
+              </div>
+            )}
             {profile.graduationYear > 0 && (
-              <div><dt>Graduation</dt><dd>Class of {profile.graduationYear}</dd></div>
+              <div>
+                <dt>Graduation</dt>
+                <dd>Class of {profile.graduationYear}</dd>
+              </div>
             )}
             <div>
               <dt>Verification</dt>
               <dd>
                 {profile.verificationStatus === "verified" && <span aria-hidden="true">✓ </span>}
-                {{ verified: "Verified", review: "In review", rejected: "Rejected", unverified: "Not verified" }[profile.verificationStatus]}
-                {profile.verificationStatus !== "verified" && profile.verificationReason &&
-                  <p>{profile.verificationReason}</p>}
+                {
+                  {
+                    verified: "Verified",
+                    review: "In review",
+                    rejected: "Rejected",
+                    unverified: "Not verified",
+                  }[profile.verificationStatus]
+                }
+                {profile.verificationStatus !== "verified" && profile.verificationReason && (
+                  <p>{profile.verificationReason}</p>
+                )}
               </dd>
             </div>
           </dl>
@@ -66,8 +85,12 @@ export function Account({
       <ProfileActivity />
       <footer className="row between">
         <nav className="row" aria-label="PassItOn information">
-          <Link state={{ fromAccount: true }} to="/about.html">About PassItOn</Link>
-          <Link state={{ fromAccount: true }} to="/privacy.html">Privacy policy</Link>
+          <Link state={{ fromAccount: true }} to="/about.html">
+            About PassItOn
+          </Link>
+          <Link state={{ fromAccount: true }} to="/privacy.html">
+            Privacy policy
+          </Link>
         </nav>
         <button className="link" disabled={busy} onClick={() => run(logout)}>
           {busy ? "Signing out…" : "Sign out"}
@@ -81,35 +104,55 @@ export function Account({
 function ProfileActivity() {
   const listings = useData<Listing[]>("items/mine");
   const threads = useData<Thread[]>("items/requests", 0, {
-    size: 25, key: "itemId", cursor: "before",
+    size: 25,
+    key: "itemId",
+    cursor: "before",
   });
-  const trades = threads.data?.flatMap(thread => thread.requests);
-  const sent = threads.data?.filter(thread => !thread.seller)
-    .flatMap(thread => thread.requests).filter(request => request.state === "open").length;
-  const available = listings.data?.filter(item =>
-    item.status === "available" && item.moderationStatus === "approved").length;
-  const pending = listings.data?.filter(item => item.moderationStatus === "pending").length;
-  const open = trades?.filter(request => request.state === "open").length;
-  const active = trades?.filter(request => request.state === "accepted").length;
-  const completed = trades?.filter(request => request.state === "completed").length;
+  const trades = threads.data?.flatMap((thread) => thread.requests);
+  const sent = threads.data
+    ?.filter((thread) => !thread.seller)
+    .flatMap((thread) => thread.requests)
+    .filter((request) => request.state === "open").length;
+  const available = listings.data?.filter(
+    (item) => item.status === "available" && item.moderationStatus === "approved",
+  ).length;
+  const pending = listings.data?.filter((item) => item.moderationStatus === "pending").length;
+  const open = trades?.filter((request) => request.state === "open").length;
+  const active = trades?.filter((request) => request.state === "accepted").length;
+  const completed = trades?.filter((request) => request.state === "completed").length;
 
   return (
     <section className="profile-activity">
       <h2>Marketplace activity</h2>
       <Link to="/my-listings.html">
         <strong>My listings</strong>
-        <span>{listings.data ? `${available} available · ${pending} pending review`
-          : listings.error ? "View listings" : "Loading…"}</span>
+        <span>
+          {listings.data
+            ? `${available} available · ${pending} pending review`
+            : listings.error
+              ? "View listings"
+              : "Loading…"}
+        </span>
       </Link>
       <Link to={open && open !== sent ? "/requests.html?sent=no" : "/requests.html"}>
         <strong>Open requests</strong>
-        <span>{open !== undefined && sent !== undefined ? `${open - sent} received · ${sent} sent`
-          : threads.error ? "View requests" : "Loading…"}</span>
+        <span>
+          {open !== undefined && sent !== undefined
+            ? `${open - sent} received · ${sent} sent`
+            : threads.error
+              ? "View requests"
+              : "Loading…"}
+        </span>
       </Link>
       <Link to="/exchanges.html">
         <strong>Exchanges</strong>
-        <span>{trades ? `${active} active · ${completed} completed`
-          : threads.error ? "View exchanges" : "Loading…"}</span>
+        <span>
+          {trades
+            ? `${active} active · ${completed} completed`
+            : threads.error
+              ? "View exchanges"
+              : "Loading…"}
+        </span>
       </Link>
     </section>
   );
@@ -147,21 +190,31 @@ function EditName({ name, onProfile }: { name: string; onProfile: () => void }) 
   const [editing, setEditing] = useState(false);
 
   const [saved, setSaved] = useState(false);
-  if (!editing) return (
-    <div className="row">
-      {saved && <small role="status">Name updated</small>}
-      <button className="secondary" onClick={() => {
-        setSaved(false);
-        setEditing(true);
-      }}>Edit name</button>
-    </div>
-  );
+  if (!editing)
+    return (
+      <div className="row">
+        {saved && <small role="status">Name updated</small>}
+        <button
+          className="secondary"
+          onClick={() => {
+            setSaved(false);
+            setEditing(true);
+          }}
+        >
+          Edit name
+        </button>
+      </div>
+    );
   return (
-    <NameForm name={name} cancel={() => setEditing(false)} save={() => {
-      onProfile();
-      setEditing(false);
-      setSaved(true);
-    }} />
+    <NameForm
+      name={name}
+      cancel={() => setEditing(false)}
+      save={() => {
+        onProfile();
+        setEditing(false);
+        setSaved(true);
+      }}
+    />
   );
 }
 
@@ -169,22 +222,36 @@ function NameForm({ name, cancel, save }: { name: string; cancel: () => void; sa
   const [draft, setDraft] = useState(name);
   const { run, busy, error } = useAction();
   return (
-    <form className="profile-editor" onSubmit={event => {
-      event.preventDefault();
-      void run(async () => {
-        await api("auth/me", "PUT", { name: draft.trim() });
-        save();
-      });
-    }}>
-      <label>Display name
-        <input autoFocus required maxLength={100} disabled={busy} value={draft}
-          onChange={event => setDraft(event.target.value)}
-          onKeyDown={event => {
+    <form
+      className="profile-editor"
+      onSubmit={(event) => {
+        event.preventDefault();
+        void run(async () => {
+          await api("auth/me", "PUT", { name: draft.trim() });
+          save();
+        });
+      }}
+    >
+      <label>
+        Display name
+        <input
+          autoFocus
+          required
+          maxLength={100}
+          disabled={busy}
+          value={draft}
+          onChange={(event) => setDraft(event.target.value)}
+          onKeyDown={(event) => {
             if (event.key === "Escape") cancel();
-          }} />
+          }}
+        />
       </label>
-      <button disabled={busy || !draft.trim() || draft.trim() === name}>{busy ? "Saving…" : "Save"}</button>
-      <button type="button" className="secondary" disabled={busy} onClick={cancel}>Cancel</button>
+      <button disabled={busy || !draft.trim() || draft.trim() === name}>
+        {busy ? "Saving…" : "Save"}
+      </button>
+      <button type="button" className="secondary" disabled={busy} onClick={cancel}>
+        Cancel
+      </button>
       {error && <p role="alert">{error}</p>}
     </form>
   );

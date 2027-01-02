@@ -12,7 +12,9 @@ const PORT = Number(process.env.PORT || 3000);
 connectDatabase().then(async () => {
   const hello = await User.db.db!.admin().command({ hello: 1 });
   if (!hello.setName && hello.msg !== "isdbgrid")
-    throw new Error("Student registration requires MongoDB transactions. Configure a replica set in MONGO_URI.");
+    throw new Error(
+      "Student registration requires MongoDB transactions. Configure a replica set in MONGO_URI.",
+    );
   await Promise.all([User.init(), StudentRecord.init(), RosterEvent.init(), Notification.init()]);
   await seedDemo();
   const sweep = async () => {

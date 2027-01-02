@@ -24,19 +24,13 @@ const present = {
 };
 const settled = {
   "handover.inspectedAt": { $ne: null },
-  $or: [
-    { agreedPrice: 0 },
-    { agreedPrice: { $gt: 0 }, "handover.paidAt": { $ne: null } },
-  ],
+  $or: [{ agreedPrice: 0 }, { agreedPrice: { $gt: 0 }, "handover.paidAt": { $ne: null } }],
 };
-const digest = (code: string) =>
-  createHash("sha256").update(code).digest("hex");
+const digest = (code: string) => createHash("sha256").update(code).digest("hex");
 const conflict = {
-  message:
-    "Action unavailable. Refresh the appointment and check its current step.",
+  message: "Action unavailable. Refresh the appointment and check its current step.",
 };
 
-// Include unresolved past appointments so staff can record no-shows.
 export const deskAppointments: Handler = async (req, res) => {
   const { collegeId, id } = res.locals.user;
   const items = await Item.find({
@@ -61,9 +55,7 @@ export const deskAppointments: Handler = async (req, res) => {
   );
 };
 
-function nextStep(
-  item: Pick<ItemRecord, "status" | "handover" | "agreedPrice">,
-) {
+function nextStep(item: Pick<ItemRecord, "status" | "handover" | "agreedPrice">) {
   const h = item.handover;
   if (item.status === "frozen") return "frozen";
   if (h?.closedAt) return "completed";
@@ -86,7 +78,6 @@ export const summary: Handler = async (req, res) => {
     return res.sendStatus(404);
   const h = item.handover;
   const next = nextStep(item);
-  // Never return pass digests, staff notes or other requests.
   return res.json({
     reference: item.appointment._id,
     exchangeId: item.reservationId,
@@ -141,11 +132,7 @@ export const checkIn: Handler = async (req, res) => {
   if (side !== "buyer" && side !== "seller") return res.sendStatus(400);
   const manual = manualReason !== undefined;
   if (manual) {
-    if (
-      code !== undefined ||
-      !isText(manualReason) ||
-      manualReason.length > 300
-    )
+    if (code !== undefined || !isText(manualReason) || manualReason.length > 300)
       return res.sendStatus(400);
   } else if (typeof code !== "string" || !/^[a-f0-9]{32}$/.test(code)) {
     return res.sendStatus(400);
@@ -184,14 +171,10 @@ export const checkIn: Handler = async (req, res) => {
   return res.json({ side, checkedInAt: now });
 };
 
-// Only an inspection refusal or incomplete attendance can release an in-progress booking.
 export const inspect: Handler = async (req, res) => {
   const { collegeId, id } = res.locals.user;
   const { accepted, reason } = req.body ?? {};
-  if (
-    typeof accepted !== "boolean" ||
-    (!accepted && (!isText(reason) || reason.length > 300))
-  ) {
+  if (typeof accepted !== "boolean" || (!accepted && (!isText(reason) || reason.length > 300))) {
     return res.sendStatus(400);
   }
   const now = new Date();
@@ -212,8 +195,7 @@ export const inspect: Handler = async (req, res) => {
           $set: {
             ...unclaimed,
             moderationStatus: "rejected",
-            rejectionReason:
-              "Inspection declined. Correct the listing and resubmit.",
+            rejectionReason: "Inspection declined. Correct the listing and resubmit.",
             "requests.$.state": "rejected",
             "requests.$.endedAt": now,
           },

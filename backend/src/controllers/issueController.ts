@@ -1,11 +1,7 @@
 import { Types } from "mongoose";
 import Item from "../models/Item.ts";
 import * as notices from "../services/notifications.ts";
-import {
-  reservationFields,
-  schedulingDeadline,
-  unclaimed,
-} from "../services/reservations.ts";
+import { reservationFields, schedulingDeadline, unclaimed } from "../services/reservations.ts";
 import type { Handler } from "../types/http.ts";
 import { isObjectId, isText } from "../validation.ts";
 
@@ -15,9 +11,7 @@ export const report: Handler = async (req, res) => {
   const { id, collegeId } = res.locals.user;
   const description = req.body?.description;
   if (!isText(description) || description.length > 1000) {
-    return res
-      .status(400)
-      .json({ message: "Describe the problem in 1 to 1000 characters." });
+    return res.status(400).json({ message: "Describe the problem in 1 to 1000 characters." });
   }
   const scope = {
     collegeId,
@@ -29,7 +23,6 @@ export const report: Handler = async (req, res) => {
 
   const openedAt = new Date();
   const issueId = new Types.ObjectId();
-  // All reservation and handover writes require claimed status. Freeze in the report write.
   const result = await Item.updateOne(
     {
       ...scope,
@@ -60,16 +53,10 @@ export const history: Handler = async (req, res) => {
   const { id, collegeId } = res.locals.user;
   const item = await Item.findOne({
     collegeId,
-    $or: [
-      { reservationId: req.params.id },
-      { "issues.exchangeId": req.params.id },
-    ],
+    $or: [{ reservationId: req.params.id }, { "issues.exchangeId": req.params.id }],
   }).select("owner claimedBy reservationId +issues");
   if (!item) return res.sendStatus(404);
-  const reports = (item.issues ?? []).filter((i) =>
-    i.exchangeId.equals(req.params.id),
-  );
-  // A listing may have a different buyer after a cancellation.
+  const reports = (item.issues ?? []).filter((i) => i.exchangeId.equals(req.params.id));
   const buyer = reports[0]?.buyer ?? item.claimedBy;
   if (!item.owner.equals(id) && !buyer?.equals(id)) return res.sendStatus(404);
   return res.json(
@@ -125,8 +112,7 @@ export const resolve: Handler = async (req, res) => {
     resolution.length > 500
   ) {
     return res.status(400).json({
-      message:
-        "Choose resume or cancel and give a reason of up to 500 characters.",
+      message: "Choose resume or cancel and give a reason of up to 500 characters.",
     });
   }
   const scope = {
@@ -146,7 +132,6 @@ export const resolve: Handler = async (req, res) => {
   const report = { "report._id": issue._id };
   const filter = { ...scope, reservationId: issue.exchangeId };
   if (outcome === "cancel") {
-    // After inspection, money or property may have changed hands. Never release automatically.
     const result = await Item.updateOne(
       {
         ...filter,
@@ -159,8 +144,7 @@ export const resolve: Handler = async (req, res) => {
           ...decision,
           ...unclaimed,
           moderationStatus: "rejected",
-          rejectionReason:
-            "Exchange cancelled after review. Edit and resubmit before publishing.",
+          rejectionReason: "Exchange cancelled after review. Edit and resubmit before publishing.",
           "requests.$[winner].state": "cancelled",
           "requests.$[winner].endedAt": now,
         },
@@ -175,7 +159,6 @@ export const resolve: Handler = async (req, res) => {
       });
   } else {
     const paused = now.getTime() - issue.openedAt.getTime();
-    // A slot missed during review should not count as a no-show.
     const rebook =
       item.appointment &&
       item.appointment.endsAt > issue.openedAt &&

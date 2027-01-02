@@ -19,8 +19,14 @@ try {
   } else if (action === "link" && (!args.length || (args.length === 1 && args[0] === "--apply"))) {
     await Promise.all([User.init(), StudentRecord.init()]);
     const apply = args[0] === "--apply";
-    const candidates = User.find({ isEmailVerified: true, verificationStatus: "verified",
-      verificationMethod: { $ne: "roster" }, role: { $in: ["student", null] } }).select("_id").cursor();
+    const candidates = User.find({
+      isEmailVerified: true,
+      verificationStatus: "verified",
+      verificationMethod: { $ne: "roster" },
+      role: { $in: ["student", null] },
+    })
+      .select("_id")
+      .cursor();
     for await (const user of candidates) {
       const matched = await linkVerifiedStudent(user.id, apply);
       console.log(user.id, matched ? (apply ? "linked" : "match") : "check manually");

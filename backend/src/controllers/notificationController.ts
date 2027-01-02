@@ -7,7 +7,8 @@ const pageSize = 15;
 
 function scope(user: { id: string; collegeId: string; role: string }) {
   return {
-    recipient: user.id, collegeId: user.collegeId,
+    recipient: user.id,
+    collegeId: user.collegeId,
     ...(user.role === "student" && { page: { $ne: "Staff issues" } }),
   };
 }
@@ -25,10 +26,16 @@ export const list: Handler = async (req, res) => {
     ...scope(res.locals.user),
     ...(unread && { read: false }),
     ...(before && { _id: { $lt: before } }),
-  }).select("heading text details page read createdAt").sort({ _id: -1 }).limit(pageSize + 1).lean();
+  })
+    .select("heading text details page read createdAt")
+    .sort({ _id: -1 })
+    .limit(pageSize + 1)
+    .lean();
   res.json({
     more: rows.length > pageSize,
-    items: rows.slice(0, pageSize).map(row => ({ ...row, path: pages[row.page as keyof typeof pages] })),
+    items: rows
+      .slice(0, pageSize)
+      .map((row) => ({ ...row, path: pages[row.page as keyof typeof pages] })),
   });
 };
 

@@ -52,5 +52,9 @@
   }
 }
 
-.entry form { overflow-wrap: anywhere; }
-.entry summary { cursor: pointer; }
+.entry form {
+  overflow-wrap: anywhere;
+}
+.entry summary {
+  cursor: pointer;
+}

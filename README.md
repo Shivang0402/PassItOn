@@ -16,15 +16,27 @@ Start with the [API walkthrough](backend/docs/GUIDE.md). For details see [roles 
 
 ## Local development
 
-Build the React 19 frontend first. Run npm ci and npm run build in frontend/.
-Express serves the built login, registration, dashboard, profile and listing pages
-at their existing URLs. The landing page is static. About uses the shared React navigation. The React build is required for account and marketplace pages.
-For development run npm run dev in frontend/ alongside Express on port 3000.
-Vite transpiles TypeScript without a separate type check.
+Use Node 24 or newer and a [MongoDB replica set](backend/docs/ROSTER.md). Run these commands from the repository root.
 
-Use Node 24 and a [MongoDB replica set](backend/docs/ROSTER.md). In backend/, run npm ci, copy .env.example
-to .env if needed and set JWT_SECRET to a unique random secret of 32 or more
-characters. Run npm start and open http://localhost:3000. Run npm run test:replica for isolated integration tests.
+```sh
+npm ci --prefix backend
+npm ci --prefix frontend
+npm run build
+```
+
+If you don't have a `backend/.env` file, copy `backend/.env.example` to `backend/.env`. Set `JWT_SECRET` to a unique random secret of at least 32 characters. Run `npm start` and open [PassItOn](http://localhost:3000).
+
+| Root command           | Purpose                                                           |
+| ---------------------- | ----------------------------------------------------------------- |
+| `npm run dev`          | Restart Express on backend changes                                |
+| `npm run dev:frontend` | Run Vite in a second terminal for React development               |
+| `npm run build`        | Build the React pages served by Express                           |
+| `npm run typecheck`    | Check both projects after [TypeScript setup](#backend-typescript) |
+| `npm test`             | Build the frontend and test against an isolated MongoDB replica   |
+| `npm run format`       | Apply Prettier 3.7.4 across the repository                        |
+| `npm run format:check` | Check formatting without changing files                           |
+
+The landing page lives in [frontend/static](frontend/static). Start with [App.tsx](frontend/src/App.tsx) for React routes and [app.ts](backend/src/app.ts) for Express routes. See the [project structure](#project-structure) for the full directory guide.
 
 ### Passwordless sign-in and campus setup
 
@@ -75,27 +87,27 @@ The React interface includes discovery, listing management, requests, supervised
 Express handles models and controllers. React renders the views in the browser.
 The two projects communicate through the existing JSON API.
 
-| Directory | Responsibility |
-| --- | --- |
-| backend/docs | API reference, OpenAPI schema and workflow guides |
-| backend/scripts | Local replica setup and demo seeding |
-| backend/src/models | Mongoose schemas for users, colleges, items, verification codes and rate limits |
+| Directory               | Responsibility                                                                           |
+| ----------------------- | ---------------------------------------------------------------------------------------- |
+| backend/docs            | API reference, OpenAPI schema and workflow guides                                        |
+| backend/scripts         | Local replica setup and demo seeding                                                     |
+| backend/src/models      | Mongoose schemas for users, colleges, items, verification codes and rate limits          |
 | backend/src/controllers | Authentication, profiles, enrollment, catalog queries, listing changes and page delivery |
-| backend/src/routes | HTTP methods and URLs mapped to middleware and controllers |
-| backend/src/middleware | Authentication, upload processing and campus access checks for images |
-| backend/src/services | Listing validation, campus membership, notifications, storage, reservations and sessions |
-| backend/src/config | Database, secrets and filesystem paths |
-| backend/src/types | Typed HTTP handlers |
-| backend/test | Integration suites and a shared MongoDB and email fixture |
-| frontend/src/views | Account, About and feature folders for auth, marketplace, exchanges and staff |
-| frontend/src/layouts | Public and signed-in navigation |
-| frontend/src/components | Shared presentation and image fallbacks |
-| frontend/src/hooks | Search, cursor pagination, polling and mutation state |
-| frontend/src/services | HTTP client and logout |
-| frontend/src/types | Profile and listing types and CSS declarations |
-| frontend/src/styles | Page-specific styles |
-| frontend/static | Landing page, shared CSS and bundled images |
-| uploads | Local user uploads, excluded from Git |
+| backend/src/routes      | HTTP methods and URLs mapped to middleware and controllers                               |
+| backend/src/middleware  | Authentication, upload processing and campus access checks for images                    |
+| backend/src/services    | Listing validation, campus membership, notifications, storage, reservations and sessions |
+| backend/src/config      | Database, secrets and filesystem paths                                                   |
+| backend/src/types       | Typed HTTP handlers                                                                      |
+| backend/test            | Integration suites and a shared MongoDB and email fixture                                |
+| frontend/src/views      | Account, About and feature folders for auth, marketplace, exchanges and staff            |
+| frontend/src/layouts    | Public and signed-in navigation                                                          |
+| frontend/src/components | Shared presentation and image fallbacks                                                  |
+| frontend/src/hooks      | Search, cursor pagination, polling and mutation state                                    |
+| frontend/src/services   | HTTP client and logout                                                                   |
+| frontend/src/types      | Profile and listing types and CSS declarations                                           |
+| frontend/src/styles     | Page-specific styles                                                                     |
+| frontend/static         | Landing page, shared CSS and bundled images                                              |
+| uploads                 | Local user uploads, excluded from Git                                                    |
 
 After installing both packages and the backend compiler tools, run the following from the repository root.
 
@@ -117,20 +129,19 @@ The documentation test compares the mounted API routes to the OpenAPI operations
 
 ## Objectives
 
-* Build a trusted marketplace exclusively for college students.
-* Encourage sustainable reuse of educational resources.
-* Reduce unnecessary expenditure on academic essentials.
-* Minimize waste by extending the lifecycle of reusable products.
-* Provide a secure, scalable, and user-friendly platform.
+- Build a trusted marketplace exclusively for college students.
+- Encourage sustainable reuse of educational resources.
+- Reduce unnecessary expenditure on academic essentials.
+- Minimize waste by extending the lifecycle of reusable products.
+- Provide a secure, scalable, and user-friendly platform.
 
 ## Future Enhancements
 
-* Real-time chat between buyers and sellers
-* Product categories and advanced filters
-* Wishlist functionality
-* Real-time notifications
-* ERP enrollment verification
-  
+- Real-time chat between buyers and sellers
+- Product categories and advanced filters
+- Wishlist functionality
+- Real-time notifications
+- ERP enrollment verification
 
 ## Author
 
